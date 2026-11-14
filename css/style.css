@@ -42,10 +42,10 @@ font-display: swap;
 1. Shared Global Styles & Reset
 ========================================================================== */
 :root {
---primary-bg-color: linear-gradient(90deg, #00ffa6c9, #15ff00);
---primary-solid: #ff7e5f; /* colore pieno per outline e altri punti dove il gradiente non funziona */
---secondary-color: #000;
---tertiary-color: #fff;
+--primary-bg-color: linear-gradient(90deg, #00ff1e,#00ca79);
+--primary-solid: #00ca83; /* colore pieno per outline e altri punti dove il gradiente non funziona */
+--secondary-color: #000000;
+--tertiary-color: #ffffff;
 color: var(--tertiary-color);
 background: var(--secondary-color);
 font-family: "Funnel Display", sans-serif;
@@ -274,7 +274,7 @@ outline: none;
 position: relative;
 z-index: 1;
 color: var(--secondary-color);
-mix-blend-mode: multiply;
+/*mix-blend-mode: multiply;*/
 }
 
 .primary-nav .about-link {
