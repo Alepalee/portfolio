@@ -438,3 +438,100 @@ body.cms-active .project-reveal {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   EDITOR A DUE COLONNE (schermi da 900px in su)
+   Sinistra: colonna fissa con "Testi e dati" in alto e impostazioni immagine in basso.
+   Destra: anteprima della pagina ridotta in proporzione (vedi setupStage in js/cms.js).
+   ========================================================================== */
+.cms-sidebar {
+  display: contents; /* su schermi stretti i pannelli restano finestre a comparsa */
+}
+
+.cms-panel-empty {
+  margin: 0;
+  color: #bbb;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cms-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.cms-move > span {
+  margin-right: 4px;
+  color: #bbb;
+}
+
+.cms-move .cms-btn--danger {
+  margin-left: auto;
+}
+
+body.cms-split {
+  --cms-side: clamp(360px, 30vw, 472px);
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+body.cms-split .cms-only-narrow {
+  display: none;
+}
+
+body.cms-split .cms-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: var(--cms-toolbar-h, 64px);
+  left: 0;
+  z-index: 2001;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: var(--cms-side);
+  padding: 16px;
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+  background: #000;
+}
+
+body.cms-split .cms-sidebar .cms-panel {
+  position: static;
+  inset: auto;
+  width: auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body.cms-split .cms-panel--content {
+  flex: 1.3 1 0;
+}
+
+body.cms-split .cms-panel--image {
+  flex: 1 1 0;
+}
+
+body.cms-split .cms-stage {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: var(--cms-toolbar-h, 64px);
+  left: var(--cms-side);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 16px;
+  background: #1a1a1a;
+}
+
+body.cms-split .cms-stage-inner {
+  position: relative;
+  overflow: hidden;
+  outline: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+body.cms-split .cms-stage-inner > .landing-page {
+  transform-origin: top left;
+}

@@ -494,24 +494,59 @@
     renderGallery();
   };
 
-  /* ---------- Pannello laterale ---------- */
-  const renderPanel = () => {
-    const panel = ui.panel;
-    if (!panel) return;
-    panel.replaceChildren();
-    panel.classList.toggle("cms-panel--content", state.view === "content");
+  /* ---------- Pannelli laterali ----------
+     Schermi ampi: colonna fissa a sinistra con "Testi e dati" in alto e le impostazioni
+     dell'immagine selezionata in basso; a destra l'anteprima della pagina, ridotta in scala.
+     Schermi stretti: i pannelli compaiono uno alla volta dal basso. */
+  const SPLIT_QUERY = window.matchMedia("(min-width: 900px)");
+  const isSplit = () => SPLIT_QUERY.matches;
 
-    if (state.view === "content") {
-      renderContentPanel(panel);
-      panel.hidden = false;
-      return;
-    }
-
+  const selectedImage = () => {
     const sel = state.selected;
-    const img = state.view === "image" && sel && state.rows[sel.row] && state.rows[sel.row].images[sel.index];
-    panel.hidden = !img;
-    if (img) renderImagePanel(panel, img, sel);
+    return sel && state.rows[sel.row] ? state.rows[sel.row].images[sel.index] || null : null;
   };
+
+  const updatePanels = () => {
+    if (!ui.contentPanel) return;
+    if (isSplit()) {
+      ui.contentPanel.hidden = false;
+      ui.imagePanel.hidden = false;
+    } else {
+      ui.contentPanel.hidden = state.view !== "content";
+      ui.imagePanel.hidden = !(state.view === "image" && selectedImage());
+    }
+  };
+
+  // Ridisegna un pannello mantenendo la posizione di scorrimento
+  const refill = (panel, fill) => {
+    const scroll = panel.scrollTop;
+    panel.replaceChildren();
+    fill(panel);
+    panel.scrollTop = scroll;
+    updatePanels();
+  };
+
+  const renderContent = () => {
+    if (ui.contentPanel) refill(ui.contentPanel, renderContentPanel);
+  };
+
+  const renderImageSettings = () => {
+    if (!ui.imagePanel) return;
+    refill(ui.imagePanel, (panel) => {
+      const img = selectedImage();
+      if (img) {
+        renderImagePanel(panel, img, state.selected);
+        return;
+      }
+      panel.append(
+        $("div", { class: "cms-panel-head" }, [$("strong", { text: "Impostazioni immagine" })]),
+        $("p", { class: "cms-panel-empty", text: "Seleziona un'immagine nell'anteprima per modificarne dimensioni, posizione, proporzioni e ritaglio." }),
+      );
+    });
+  };
+
+  // Chiamata dalla galleria a ogni modifica: aggiorna solo il pannello dell'immagine
+  const renderPanel = () => renderImageSettings();
 
   const closePanel = () => {
     state.view = null;
@@ -548,13 +583,37 @@
         }),
       );
 
+    const row = state.rows[sel.row];
+    const r = sel.row;
+    const i = sel.index;
+    const sectionTitle = (text) => $("h3", { class: "cms-section-title", text });
+
     panel.append(
       $("div", { class: "cms-panel-head" }, [
-        $("strong", { text: `Immagine · riga ${sel.row + 1}` }),
-        button("Chiudi", closePanel),
+        $("strong", { text: `Impostazioni immagine · riga ${r + 1}, n. ${i + 1}` }),
+        button("Deseleziona", closePanel),
       ]),
       $("p", { class: "cms-panel-path", text: img.file ? `Nuova: ${img.file.name}` : repoPath(img.src) || img.src }),
-      field("Testo alternativo", $("input", { type: "text", value: img.alt, oninput: (event) => { img.alt = event.target.value; markDirty(); } })),
+      $("section", { class: "cms-section" }, [
+        sectionTitle("Dimensioni e posizione"),
+        $("div", { class: "cms-two" }, [
+          field("Disposizione riga", select(Object.entries(LAYOUTS), row.layout, (value) => { row.layout = value; refresh(); }, "Disposizione della riga")),
+          field("Larghezza riga", select(WIDTHS.map((w) => [w, w || "Standard"]), row.width, (value) => { row.width = value; refresh(); }, "Larghezza della riga")),
+        ]),
+        $("div", { class: "cms-move" }, [
+          $("span", { text: "Sposta" }),
+          button("←", () => { if (i > 0) moveImage(r, i, r, i - 1); }, { title: "Sposta a sinistra", disabled: i === 0 ? "" : null }),
+          button("→", () => { if (i < row.images.length - 1) moveImage(r, i, r, i + 2); }, { title: "Sposta a destra", disabled: i === row.images.length - 1 ? "" : null }),
+          button("↑", () => { if (r > 0) moveImage(r, i, r - 1, state.rows[r - 1].images.length); }, { title: "Sposta nella riga sopra", disabled: r === 0 ? "" : null }),
+          button("↓", () => { if (r < state.rows.length - 1) moveImage(r, i, r + 1, state.rows[r + 1].images.length); }, { title: "Sposta nella riga sotto", disabled: r === state.rows.length - 1 ? "" : null }),
+          button("Rimuovi", () => {
+            row.images.splice(i, 1);
+            state.selected = null;
+            refresh();
+          }, { class: "cms-btn cms-btn--danger" }),
+        ]),
+      ]),
+      sectionTitle("Proporzioni e ritaglio"),
       field(
         "Proporzioni",
         select(RATIOS.map((r) => [r, r ? r.replace(/\s/g, "") : "Originali"]), img.ratio.replace(/\s*\/\s*/, " / "), (value) => {
@@ -573,6 +632,8 @@
       range("Ritaglio orizzontale", posX, (x) => livePos(x, posY)),
       range("Ritaglio verticale", posY, (y) => livePos(posX, y)),
       cropping ? null : $("p", { class: "cms-hint", text: "Il ritaglio è attivo quando scegli una proporzione e la modalità “Ritaglia”." }),
+      sectionTitle("File"),
+      field("Testo alternativo", $("input", { type: "text", value: img.alt, oninput: (event) => { img.alt = event.target.value; markDirty(); } })),
       button("Sostituisci file…", () =>
         filePicker(false, ([file]) => {
           if (img.blobUrl) URL.revokeObjectURL(img.blobUrl);
@@ -643,14 +704,14 @@
             if (yearInput) yearInput.value = v;
           }
         }, { "aria-label": "Valore", placeholder: "Valore", "data-meta-value": String(i) }),
-        button("↑", () => { if (i > 0) { state.meta.splice(i - 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderPanel(); } }, { title: "Sposta su", disabled: i === 0 ? "" : null }),
-        button("↓", () => { if (i < state.meta.length - 1) { state.meta.splice(i + 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderPanel(); } }, { title: "Sposta giù", disabled: i === state.meta.length - 1 ? "" : null }),
-        button("✕", () => { state.meta.splice(i, 1); textChanged(); renderPanel(); }, { title: "Rimuovi", class: "cms-btn cms-btn--danger" }),
+        button("↑", () => { if (i > 0) { state.meta.splice(i - 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta su", disabled: i === 0 ? "" : null }),
+        button("↓", () => { if (i < state.meta.length - 1) { state.meta.splice(i + 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta giù", disabled: i === state.meta.length - 1 ? "" : null }),
+        button("✕", () => { state.meta.splice(i, 1); textChanged(); renderContent(); }, { title: "Rimuovi", class: "cms-btn cms-btn--danger" }),
       ]),
     );
     const metaSection = section("Dati del progetto", [
       ...metaRows,
-      button("+ Aggiungi dato", () => { state.meta.push({ label: "", value: "" }); textChanged(); renderPanel(); }),
+      button("+ Aggiungi dato", () => { state.meta.push({ label: "", value: "" }); textChanged(); renderContent(); }),
     ]);
 
     // Testo introduttivo
@@ -665,13 +726,13 @@
       $("div", { class: "cms-block" }, [
         $("div", { class: "cms-block-head" }, [
           $("strong", { text: `Blocco ${i + 1}` }),
-          button("↑", () => { if (i > 0) { state.details.splice(i - 1, 0, state.details.splice(i, 1)[0]); textChanged(); renderPanel(); } }, { title: "Sposta su", disabled: i === 0 ? "" : null }),
-          button("↓", () => { if (i < state.details.length - 1) { state.details.splice(i + 1, 0, state.details.splice(i, 1)[0]); textChanged(); renderPanel(); } }, { title: "Sposta giù", disabled: i === state.details.length - 1 ? "" : null }),
+          button("↑", () => { if (i > 0) { state.details.splice(i - 1, 0, state.details.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta su", disabled: i === 0 ? "" : null }),
+          button("↓", () => { if (i < state.details.length - 1) { state.details.splice(i + 1, 0, state.details.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta giù", disabled: i === state.details.length - 1 ? "" : null }),
           button("Elimina", () => {
             if ((block.title || block.text) && !confirm(`Eliminare il blocco "${block.title || i + 1}"?`)) return;
             state.details.splice(i, 1);
             textChanged();
-            renderPanel();
+            renderContent();
           }, { class: "cms-btn cms-btn--danger" }),
         ]),
         field("Titolo del blocco", input(block.title, (v) => { block.title = v; })),
@@ -680,7 +741,7 @@
     );
     const detailsSection = section("Blocchi di testo", [
       ...blocks,
-      button("+ Aggiungi blocco di testo", () => { state.details.push({ title: "", text: "" }); textChanged(); renderPanel(); }),
+      button("+ Aggiungi blocco di testo", () => { state.details.push({ title: "", text: "" }); textChanged(); renderContent(); }),
     ]);
 
     // Copertina
@@ -698,7 +759,7 @@
     ]);
 
     panel.append(
-      $("div", { class: "cms-panel-head" }, [$("strong", { text: "Testi e dati del progetto" }), button("Chiudi", closePanel)]),
+      $("div", { class: "cms-panel-head" }, [$("strong", { text: "Testi e dati del progetto" }), button("Chiudi", closePanel, { class: "cms-btn cms-only-narrow" })]),
       listingSection,
       titleSection,
       coverSection,
@@ -715,7 +776,7 @@
       state.cover = { src: state.cover ? state.cover.src : "", file, blobUrl: URL.createObjectURL(file) };
       if (coverEl) coverEl.src = state.cover.blobUrl;
       markDirty();
-      renderPanel();
+      renderContent();
     });
 
   /* ---------- Barra degli strumenti ---------- */
@@ -750,7 +811,7 @@
         state.view = state.view === "content" ? null : "content";
         state.selected = null;
         renderGallery();
-      }, { class: "cms-btn cms-btn--accent" }),
+      }, { class: "cms-btn cms-btn--accent cms-only-narrow" }),
       $("label", { class: "cms-inline" }, [$("span", { text: "Cartella immagini" }), ui.folder]),
       $("label", { class: "cms-inline", title: "Converte JPG/PNG in WebP con lato massimo 2400px" }, [ui.optimize, $("span", { text: "Ottimizza (WebP)" })]),
       ui.status,
@@ -760,8 +821,54 @@
       button("Esci", exit),
     ]);
 
-    ui.panel = $("aside", { class: "cms-panel", "aria-label": "Impostazioni", hidden: "" });
-    document.body.append(ui.toolbar, ui.panel);
+    ui.contentPanel = $("aside", { class: "cms-panel cms-panel--content", "aria-label": "Testi e dati del progetto", hidden: "" });
+    ui.imagePanel = $("aside", { class: "cms-panel cms-panel--image", "aria-label": "Impostazioni immagine", hidden: "" });
+    ui.sidebar = $("div", { class: "cms-sidebar" }, [ui.contentPanel, ui.imagePanel]);
+    document.body.append(ui.sidebar, ui.toolbar);
+    setupStage();
+  };
+
+  /* ---------- Anteprima in scala ----------
+     La pagina viene impaginata alla larghezza reale della finestra (stesso layout del sito)
+     e poi ridotta in proporzione per stare nell'area a destra: nessuna deformazione,
+     scorrimento solo verticale. */
+  const setupStage = () => {
+    const main = document.querySelector("main.landing-page");
+    if (!main) return;
+    ui.stage = $("div", { class: "cms-stage" });
+    ui.stageInner = $("div", { class: "cms-stage-inner" });
+    main.before(ui.stage);
+    ui.stage.append(ui.stageInner);
+    ui.stageInner.append(main);
+
+    const fit = () => {
+      document.body.style.setProperty("--cms-toolbar-h", `${ui.toolbar.offsetHeight}px`);
+      const split = isSplit();
+      document.body.classList.toggle("cms-split", split);
+      if (!split) {
+        main.style.width = "";
+        main.style.transform = "";
+        ui.stageInner.style.height = "";
+        return;
+      }
+      const layoutWidth = window.innerWidth;
+      const scale = Math.min(1, ui.stageInner.clientWidth / layoutWidth);
+      main.style.width = `${layoutWidth}px`;
+      main.style.transform = `scale(${scale})`;
+      ui.stageInner.style.height = `${Math.ceil(main.offsetHeight * scale)}px`;
+    };
+
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(() => fit());
+      observer.observe(main);
+      observer.observe(ui.toolbar);
+    }
+    window.addEventListener("resize", fit);
+    SPLIT_QUERY.addEventListener("change", () => {
+      fit();
+      updatePanels();
+    });
+    fit();
   };
 
   /* ---------- Preparazione file caricati ---------- */
@@ -914,7 +1021,7 @@
       state.dirty = false;
       state.busy = false;
       updateToolbar();
-      if (state.view === "content") renderPanel();
+      renderContent();
       setStatus("Salvato. Il sito pubblico si aggiorna entro 1–2 minuti.", "ok");
     } catch (error) {
       // Ripristina i percorsi: un nuovo "Salva" ricarica tutto da capo
@@ -988,6 +1095,7 @@
 
       buildToolbar();
       renderGallery();
+      renderContent();
       setStatus("Pronto");
     } catch (error) {
       document.body.classList.remove("cms-active");
