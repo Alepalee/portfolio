@@ -200,12 +200,37 @@
   };
 
   const commit = async (ctx, changes, message) => {
-    const tree = changes.map((change) => {
-      if (change.delete) return { path: change.path, mode: "100644", type: "blob", sha: null };
-      if (change.sha) return { path: change.path, mode: "100644", type: "blob", sha: change.sha };
-      return { path: change.path, mode: "100644", type: "blob", content: change.content };
-    });
-    const newTree = await gh(`${repoUrl}/git/trees`, { method: "POST", body: { base_tree: ctx.treeSha, tree } });
+    // Un solo cambiamento per percorso (vale l'ultimo); niente eliminazioni di file inesistenti
+    const byPath = new Map();
+    changes.forEach((change) => byPath.set(change.path, change));
+    const list = [...byPath.values()].filter((change) => !change.delete || ctx.entries.has(change.path));
+
+    // Per i file già presenti si usa il loro modo reale (alcuni file del repository sono
+    // salvati come "eseguibili", 100755: con un modo diverso GitHub non li trova)
+    const modeOf = (path) => (ctx.entries.has(path) ? ctx.entries.get(path).mode : "100644");
+    const toTree = (items) =>
+      items.map((change) => {
+        const mode = modeOf(change.path);
+        if (change.delete) return { path: change.path, mode, type: "blob", sha: null };
+        if (change.sha) return { path: change.path, mode, type: "blob", sha: change.sha };
+        return { path: change.path, mode, type: "blob", content: change.content };
+      });
+
+    let newTree;
+    let skippedDeletes = [];
+    try {
+      newTree = await gh(`${repoUrl}/git/trees`, { method: "POST", body: { base_tree: ctx.treeSha, tree: toTree(list) } });
+    } catch (error) {
+      // Se GitHub rifiuta le eliminazioni, si salva comunque tutto il resto e i file restano
+      const deletes = list.filter((change) => change.delete);
+      if (!deletes.length || error.status !== 422) throw error;
+      skippedDeletes = deletes.map((change) => change.path);
+      newTree = await gh(`${repoUrl}/git/trees`, {
+        method: "POST",
+        body: { base_tree: ctx.treeSha, tree: toTree(list.filter((change) => !change.delete)) },
+      });
+    }
+
     const created = await gh(`${repoUrl}/git/commits`, {
       method: "POST",
       body: { message, tree: newTree.sha, parents: [ctx.headSha] },
@@ -218,7 +243,7 @@
       }
       throw error;
     }
-    return created.sha;
+    return { sha: created.sha, skippedDeletes };
   };
 
   /* Restituisce, tra i percorsi indicati, quelli non più usati da nessun file del sito.

@@ -1007,7 +1007,7 @@
 
       // 5. Commit
       setStatus("Salvataggio…");
-      await core.commit(ctx, changes, `CMS: aggiornato ${pageFile}`);
+      const result = await core.commit(ctx, changes, `CMS: aggiornato ${pageFile}`);
 
       const fresh = await core.readFile(pageFile);
       state.source = fresh.text;
@@ -1022,7 +1022,12 @@
       state.busy = false;
       updateToolbar();
       renderContent();
-      setStatus("Salvato. Il sito pubblico si aggiorna entro 1–2 minuti.", "ok");
+      setStatus(
+        result.skippedDeletes.length
+          ? `Salvato, ma GitHub non ha eliminato: ${result.skippedDeletes.join(", ")} (i file restano nel repository).`
+          : "Salvato. Il sito pubblico si aggiorna entro 1–2 minuti.",
+        "ok",
+      );
     } catch (error) {
       // Ripristina i percorsi: un nuovo "Salva" ricarica tutto da capo
       pending.forEach((item) => {
