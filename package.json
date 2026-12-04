@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && find . -maxdepth 1 -type f -name '*.html' ! -name 'index.html' -exec cp '{}' dist/ ';' && cp -R css images dist/"
+    "build": "vite build && find . -maxdepth 1 -type f -name '*.html' ! -name 'index.html' -exec cp '{}' dist/ ';' && cp -R css images js script.js dist/"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.4",

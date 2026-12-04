@@ -42,8 +42,9 @@ font-display: swap;
 1. Shared Global Styles & Reset
 ========================================================================== */
 :root {
---primary-bg-color: linear-gradient(90deg, #00ff1e,#00ca79);
---primary-solid: #00ca83; /* colore pieno per outline e altri punti dove il gradiente non funziona */
+--accent: #6eff45; /* verde acido: unico colore di accento del sito */
+--primary-bg-color: var(--accent);
+--primary-solid: var(--accent);
 --secondary-color: #000000;
 --tertiary-color: #ffffff;
 color: var(--tertiary-color);
@@ -307,22 +308,67 @@ line-height: 1;
 text-transform: uppercase;
 }
 
-.intro-line {
-display: grid;
-grid-template-columns: 60.65fr 39.35fr;
+.intro-line,
+.name-line {
+display: flex;
+justify-content: space-between;
+align-items: baseline;
+gap: 0 1em;
 width: 100%;
 }
 
-.intro-line > span:last-child {
+.intro-line > span:last-child,
+.name-line > span:last-child {
 text-align: right;
 }
 
 .name-line {
 position: relative;
+color: var(--accent);
+}
+
+/* Illustrazione SVG di sfondo: grande, centrata e ancorata al bordo superiore della pagina.
+   La parte alta esce dallo schermo (viene tagliata da .landing-page, che ha overflow: hidden). */
+.landing-page:has(> .home-mascot) {
+position: relative;
+isolation: isolate;
+}
+
+/* Tutti i contenuti della home stanno sopra l'illustrazione */
+.landing-page > .landing-canvas {
+position: relative;
+z-index: 1;
+}
+
+.home-mascot {
+position: absolute;
+top: 0;
+left: 50%;
+z-index: 0;
+width: 47%;
+transform: translate(-50%, -42%);
+pointer-events: none;
+}
+
+.home-mascot svg {
 display: block;
 width: 100%;
-color: var(--primary-bg-color);
-text-align: right;
+height: auto;
+max-width: none;
+overflow: visible;
+transform: scaleY(-1); /* capovolta come nel riferimento */
+}
+
+.home-mascot path {
+fill: none;
+stroke: var(--accent);
+stroke-width: 26;
+stroke-miterlimit: 10;
+}
+
+.introduction {
+position: relative;
+z-index: 1;
 }
 
 .portrait-slot {
@@ -429,24 +475,28 @@ padding-bottom: 6px;
 .unified-project-link {
 position: relative;
 display: grid;
-grid-template-columns: minmax(0, 1000px) 70px minmax(0, 1fr);
+grid-template-columns: minmax(0, 1000px) 70px minmax(12rem, 1fr);
 align-items: center;
 width: 100%;
 min-height: 52px;
-/* Il bordo inferiore e' la parte bassa dello sfondo sfumato: allo hover lo sfondo cresce fino a coprire tutto il box */
-background-image: var(--primary-bg-color);
-background-repeat: no-repeat;
-background-position: left bottom;
-background-size: 100% 3px;
 font-size: clamp(1.75rem, 2vw, 2.5rem);
 font-weight: 300;
 line-height: 1.08;
 text-decoration: none;
 text-transform: uppercase;
 isolation: isolate;
-transition:
-color 180ms ease,
-background-size 320ms cubic-bezier(0.22, 1, 0.36, 1);
+transition: color 180ms ease;
+}
+
+/* Il bordo inferiore e' la parte bassa dello sfondo verde: allo hover cresce fino a coprire tutto il box */
+.unified-project-link::before {
+content: "";
+position: absolute;
+inset: auto 0 0;
+z-index: -1;
+height: var(--rule, 3px);
+background: var(--accent);
+transition: height 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .unified-project-number,
@@ -477,7 +527,11 @@ color: var(--secondary-color);
 .unified-project-link:hover,
 .unified-project-link:focus-visible {
 color: var(--secondary-color);
-background-size: 100% 100%;
+}
+
+.unified-project-link:hover::before,
+.unified-project-link:focus-visible::before {
+height: 100%;
 }
 
 .unified-project-link:hover .unified-project-number,
@@ -495,7 +549,7 @@ outline-offset: 5px;
 /* Intestazioni di ordinamento */
 .unified-sort {
 display: grid;
-grid-template-columns: minmax(0, 1000px) 70px minmax(0, 1fr);
+grid-template-columns: minmax(0, 1000px) 70px minmax(12rem, 1fr);
 align-items: center;
 margin-bottom: 14px;
 }
@@ -595,7 +649,11 @@ width: 0.28em;
 --sequence-delay: 650ms;
 }
 
-.name-line > span:last-child .animated-copy {
+.intro-line + .intro-line .animated-copy {
+--sequence-delay: 765ms;
+}
+
+.name-line .animated-copy {
 --sequence-delay: 880ms;
 }
 
@@ -828,7 +886,7 @@ display: none;
 body:not(.lavori-page) .landing-content {
 flex: 1;
 height: auto;
-padding: 14vh 0 10vh;
+padding: 14vh 0 4vh;
 }
 
 body.lavori-page .landing-content {
@@ -853,26 +911,30 @@ font-size: clamp(2.5rem, 10vw, 5rem);
 
 .introduction {
 margin-top: auto;
-padding-top: 24vh;
+padding-top: 0;
 }
 
+.home-mascot {
+width: 70%;
+}
+
+/* Tablet: le due colonne restano affiancate come su desktop */
 .introduction h1 {
-gap: 0.22em;
-font-size: clamp(2.7rem, 11vw, 5.5rem);
+gap: 0;
+font-size: clamp(2.7rem, 8.2vw, 5.5rem);
 }
 
-.intro-line {
-display: flex;
-flex-direction: column;
+/* "About me" non deve essere tagliato quando la navigazione è più stretta */
+.primary-nav {
+gap: 1rem;
 }
 
-.intro-line > span:last-child {
-text-align: right;
+.primary-nav .about-link {
+max-width: none;
 }
 
-.name-line {
-padding-left: 0.95em;
-text-wrap: balance;
+.primary-nav a {
+font-size: clamp(2.5rem, 8.6vw, 5rem);
 }
 
 .portrait-slot {
@@ -891,7 +953,7 @@ margin-top: 2rem;
 .unified-project-link {
 grid-template-columns: minmax(0, 1fr) 58px minmax(104px, max-content);
 min-height: 46px;
-background-size: 100% 2px;
+--rule: 2px;
 font-size: clamp(1.2rem, 3.7vw, 2rem);
 }
 
@@ -908,6 +970,25 @@ font-size: 0.68rem;
 }
 
 @media (max-width: 620px) {
+.home-mascot {
+width: 92%;
+}
+
+.introduction h1 {
+font-size: clamp(2.5rem, 11vw, 4rem);
+}
+
+.intro-line,
+.name-line {
+flex-direction: column;
+gap: 0;
+}
+
+.intro-line > span:last-child,
+.name-line > span:last-child {
+align-self: flex-end;
+}
+
 .works-mode-header a {
 font-size: clamp(2rem, 10.5vw, 3.2rem);
 }
@@ -974,9 +1055,6 @@ body.about-page .works-title {
 font-size: clamp(2.75rem, 15.5vw, 4.75rem);
 }
 
-.introduction {
-padding-top: 19vh;
-}
 }
 
 /* ==========================================================================
@@ -1301,8 +1379,7 @@ text-transform: uppercase;
 .link-green {
 color: var(--neon-green);
 text-decoration: none;
-border-bottom: 1px solid;
-border-image: var(--primary-bg-color) 1;
+border-bottom: 1px solid currentColor;
 box-decoration-break: clone;
 -webkit-box-decoration-break: clone;
 }
@@ -1583,6 +1660,21 @@ width: 56%;
 margin: 0 auto;
 }
 
+/* Larghezza personalizzata di una riga (impostata dal CMS con style="--row-width: 70%") */
+.project-gallery-row[style*="--row-width"] {
+width: var(--row-width);
+margin-inline: auto;
+}
+
+.project-gallery-row--center[style*="--row-width"] img {
+width: 100%;
+}
+
+/* Immagini con proporzione forzata dal CMS: ritaglio di default */
+.project-gallery-row img[style*="aspect-ratio"] {
+object-fit: cover;
+}
+
 body.project-page footer.project-footer {
 justify-content: space-between;
 padding-top: 0;
@@ -1619,8 +1711,8 @@ max-width: 100%;
 }
 
 .project-cover {
-width: 60%;
-height: calc(var(--project-title-size) * 2.8);
+width: 100%;
+height: clamp(9rem, 45vw, 20rem);
 object-position: left center;
 }
 
@@ -1659,7 +1751,8 @@ font-size: 1.1rem;
 width: 100%;
 }
 
-.project-gallery-row--grid {
+.project-gallery-row--grid,
+.project-gallery-row[style*="--row-width"] {
 width: 100%;
 }
 }
@@ -1794,48 +1887,21 @@ display: none;
 }
 
 /* =========================================
-TESTI CON SFUMATURA
-Il gradiente non e' un colore: il testo diventa trasparente e lo sfondo viene ritagliato a forma di lettere.
-Per le lettere animate (.letter) script.js imposta --gx (posizione della lettera) e --gw (larghezza dell'intera scritta),
-cosi' la sfumatura scorre in modo continuo su tutta la parola invece di ripartire a ogni lettera.
+TESTI IN VERDE (colore pieno, nessuna sfumatura)
 ========================================= */
-:is(.name-line, .text-green, .link-green, .text-accent, .green-text, .unified-project-number, .unified-project-meta) :is(.letter, .works-reveal-letter) {
-color: transparent;
-background-image: var(--primary-bg-color);
-background-size: var(--gw, 100%) 100%;
-background-position: calc(var(--gx, 0px) * -1) 0;
-background-repeat: no-repeat;
--webkit-background-clip: text;
-background-clip: text;
-}
-
-/* Elementi senza lettere animate */
 .graphic-role sup,
-.unified-sort-button,
-:is(.text-green, .link-green, .text-accent, .green-text, .unified-project-number, .unified-project-meta):not(:has(.letter, .works-reveal-letter)) {
-color: transparent;
-background-image: var(--primary-bg-color);
--webkit-background-clip: text;
-background-clip: text;
+.unified-sort-button {
+color: var(--accent);
 }
 
-.name-line {
-color: inherit;
-}
-
-/* Hover: testo nero a tinta unita sulla riga sfumata */
-.unified-project-link:hover :is(.unified-project-number, .unified-project-meta),
-.unified-project-link:focus-visible :is(.unified-project-number, .unified-project-meta),
-.unified-project-link:hover :is(.unified-project-number, .unified-project-meta) :is(.letter, .works-reveal-letter),
-.unified-project-link:focus-visible :is(.unified-project-number, .unified-project-meta) :is(.letter, .works-reveal-letter) {
+.unified-project-link:hover .unified-project-meta,
+.unified-project-link:focus-visible .unified-project-meta {
 color: var(--secondary-color);
-background-image: none;
 }
 
 .unified-sort-button:hover,
 .unified-sort-button[aria-sort] {
 color: var(--tertiary-color);
-background-image: none;
 }
 
 
@@ -1993,3 +2059,192 @@ Righe supportate: fino a 40. Lettere per scritta: fino a 100.
 .works-letter-99 { --works-letter-index: 99; }
 .letter-100 { --letter-index: 100; }
 .works-letter-100 { --works-letter-index: 100; }
+/* =========================================
+OTTIMIZZAZIONE SMARTPHONE E TABLET
+========================================= */
+
+/* Immagini e media non escono mai dal contenitore */
+img,
+svg,
+video {
+max-width: 100%;
+}
+
+/* Testi lunghi: niente parole che sforano la larghezza dello schermo */
+.project-intro,
+.project-details-text,
+.about-intro,
+.about-col-text {
+overflow-wrap: break-word;
+}
+
+@media (max-width: 900px) {
+/* Footer: va a capo invece di uscire dallo schermo, link più facili da toccare */
+footer,
+body:not(.lavori-page) footer,
+body.about-page footer,
+body.lavori-page footer {
+flex-wrap: wrap;
+align-items: center;
+gap: 0.5rem 1.5rem;
+font-size: 0.8rem;
+line-height: 1.4;
+white-space: normal;
+}
+
+footer a {
+display: inline-block;
+padding: 0.6rem 0;
+}
+
+body.about-page footer,
+body.lavori-page footer {
+margin-top: 6rem;
+}
+
+/* Titoli dei progetti: le parole lunghe vanno a capo */
+body.project-page .works-title {
+overflow-wrap: anywhere;
+hyphens: auto;
+}
+
+.project-meta {
+gap: 1rem;
+}
+
+.project-tag {
+max-width: 100%;
+overflow-wrap: anywhere;
+}
+
+.project-gallery {
+gap: clamp(1rem, 4vw, 2rem);
+}
+
+.project-gallery-row {
+gap: 0.75rem;
+}
+}
+
+@media (max-width: 620px) {
+/* Navigazione delle pagine interne: se i due box non stanno su una riga vanno a capo */
+.works-mode-header {
+flex-wrap: wrap;
+row-gap: 0.35rem;
+}
+
+.works-mode-header a {
+flex-shrink: 0;
+max-width: 100%;
+}
+
+.works-mode-header a:last-child {
+margin-left: auto;
+}
+
+footer,
+body:not(.lavori-page) footer,
+body.about-page footer,
+body.lavori-page footer {
+flex-direction: column;
+flex-wrap: nowrap;
+align-items: flex-start;
+height: auto;
+}
+
+/* Ordinamento elenco lavori: pulsanti con area di tocco adeguata */
+.unified-sort-button {
+min-height: 44px;
+font-size: 0.9rem;
+}
+
+.unified-project-link {
+min-height: 56px;
+padding-top: 6px;
+}
+
+/* Coppie di immagini una sotto l'altra su smartphone */
+.project-gallery-row--pair {
+grid-template-columns: 1fr;
+}
+
+.project-meta-item {
+align-items: flex-start;
+}
+
+.project-meta dt {
+text-align: left;
+}
+}
+
+/* Dispositivi touch: niente effetti pensati solo per il mouse.
+   Lo stato "premuto" (:active) sostituisce l'hover come feedback al tocco. */
+@media (hover: none) {
+.primary-nav a:hover:not(:focus-visible)::before,
+.works-mode-header a:hover:not(:focus-visible)::before {
+transform: scaleY(0);
+}
+
+.primary-nav a:active::before,
+.works-mode-header a:active::before {
+transform: scaleY(1);
+transition-duration: 80ms;
+}
+
+.unified-project-link:hover:not(:focus-visible)::before {
+height: var(--rule, 3px);
+}
+
+.unified-project-link:hover:not(:focus-visible) .unified-project-name {
+color: var(--tertiary-color);
+}
+
+.unified-project-link:hover:not(:focus-visible) .unified-project-meta {
+color: var(--accent);
+}
+
+.unified-project-link:active::before {
+height: 100%;
+transition-duration: 80ms;
+}
+
+.unified-project-link:active .unified-project-name,
+.unified-project-link:active .unified-project-meta {
+color: var(--secondary-color);
+}
+
+/* Le lettere non si rianimano al tocco */
+body.motion-loaded .primary-nav a:hover .letter,
+body.works-animation-complete .works-mode-header a:hover .works-reveal-letter,
+body.works-animation-complete .unified-project-link:hover .works-reveal-letter {
+animation: none;
+}
+
+.unified-sort-button:hover:not([aria-sort]) {
+color: var(--accent);
+}
+
+a,
+button {
+-webkit-tap-highlight-color: transparent;
+}
+}
+
+/* Riduzione del movimento: nessuna animazione o transizione decorativa */
+@media (prefers-reduced-motion: reduce) {
+*,
+*::before,
+*::after {
+animation-duration: 1ms !important;
+animation-delay: 0ms !important;
+transition-duration: 1ms !important;
+transition-delay: 0ms !important;
+scroll-behavior: auto !important;
+}
+
+.works-content {
+opacity: 1;
+transform: none;
+pointer-events: auto;
+}
+}

@@ -119,8 +119,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const loaderInterval = 50;
     let loaderElapsed = 0;
     let loaderTimer = null;
+    // Il conteggio viene saltato anche se l'utente preferisce ridurre il movimento
     const shouldSkipLoader =
-      document.documentElement.classList.contains("skip-home-loader");
+      document.documentElement.classList.contains("skip-home-loader") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const getLoadingValue = (progress) => {
       const nextIndex = loadingSteps.findIndex((step) => step.time >= progress);
@@ -497,32 +499,35 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-// Sfumatura continua sui testi animati: ogni lettera riceve la sua posizione (--gx) e la larghezza totale della scritta (--gw)
+/* ==========================================================================
+   CMS PRIVATO
+   Solo chi ha effettuato l'accesso da admin.html ha un token in questo browser:
+   in quel caso si caricano gli strumenti di modifica. I visitatori non scaricano nulla.
+   ========================================================================== */
 (() => {
-  const groups = ".name-line, .text-green, .link-green, .text-accent, .green-text, .unified-project-number, .unified-project-meta";
+  let hasToken = false;
+  try {
+    hasToken = Boolean(sessionStorage.getItem("cms-token") || localStorage.getItem("cms-token"));
+  } catch (error) {
+    hasToken = false;
+  }
+  if (!hasToken) return;
 
-  const alignGradient = () => {
-    document.querySelectorAll(groups).forEach((group) => {
-      const letters = group.querySelectorAll(".letter, .works-reveal-letter");
-      if (!letters.length) return;
-
-      const rects = Array.from(letters, (letter) => letter.getBoundingClientRect());
-      const left = Math.min(...rects.map((rect) => rect.left));
-      const width = Math.max(...rects.map((rect) => rect.right)) - left;
-
-      letters.forEach((letter, index) => {
-        letter.style.setProperty("--gx", `${rects[index].left - left}px`);
-        letter.style.setProperty("--gw", `${width}px`);
-      });
-    });
+  const load = () => {
+    if (!document.body.classList.contains("project-page")) return;
+    const style = document.createElement("link");
+    style.rel = "stylesheet";
+    style.href = "css/cms.css";
+    document.head.appendChild(style);
+    const script = document.createElement("script");
+    script.src = "js/cms.js";
+    script.defer = true;
+    document.body.appendChild(script);
   };
 
-  const run = () => requestAnimationFrame(alignGradient);
-
-  window.addEventListener("load", run);
-  window.addEventListener("resize", run);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
-  // le lettere vengono create dopo il caricamento (e le righe dell'elenco si riordinano): ricalcolo anche poco dopo
-  [300, 1500, 3500].forEach((delay) => setTimeout(run, delay));
-  document.addEventListener("click", () => setTimeout(run, 50));
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", load);
+  } else {
+    load();
+  }
 })();

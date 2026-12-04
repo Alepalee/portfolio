@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Accesso CMS — Alessio Palermo</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .admin-wrap { width: min(40rem, 100% - 32px); margin: 0 auto; padding: 8vh 0 4rem; font-family: "Funnel Sans", sans-serif; }
+    .admin-wrap h1 { margin: 0 0 2rem; font-family: "Funnel Display", sans-serif; font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 600; line-height: 1; text-transform: uppercase; }
+    .admin-wrap h1 span { color: var(--accent); }
+    .admin-form { display: flex; flex-direction: column; gap: 1rem; }
+    .admin-form label { display: flex; flex-direction: column; gap: 0.4rem; font-size: 1rem; }
+    .admin-form input[type="password"] { min-height: 48px; padding: 0 12px; border: 1px solid #fff; border-radius: 0; color: #fff; background: #000; font: inherit; }
+    .admin-form .admin-check { flex-direction: row; align-items: center; gap: 0.6rem; min-height: 44px; }
+    .admin-form .admin-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+    .admin-btn { min-height: 48px; padding: 0 20px; border: 0; color: #000; background: var(--accent); font: 700 1rem "Funnel Sans", sans-serif; text-transform: uppercase; cursor: pointer; }
+    .admin-btn--ghost { color: #fff; background: none; border: 1px solid #fff; }
+    .admin-msg { min-height: 1.5em; margin: 0; }
+    .admin-msg[data-kind="error"] { font-weight: 700; }
+    .admin-msg[data-kind="error"]::before { content: "Errore: "; color: var(--accent); }
+    .admin-help { margin-top: 2.5rem; color: #bbb; font-size: 0.95rem; line-height: 1.5; }
+    .admin-help a { color: var(--accent); }
+    .admin-pages { display: grid; gap: 0; margin: 0 0 2rem; padding: 0; list-style: none; }
+    .admin-pages a { display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid var(--accent); font: 300 clamp(1.2rem, 3vw, 1.8rem) "Funnel Display", sans-serif; text-decoration: none; text-transform: uppercase; }
+    .admin-pages a:hover, .admin-pages a:focus-visible { color: #000; background: var(--accent); outline: none; }
+  </style>
+</head>
+<body>
+  <main class="admin-wrap">
+    <h1>Area <span>riservata</span></h1>
+
+    <!-- Accesso -->
+    <section id="login" hidden>
+      <form class="admin-form" id="login-form" autocomplete="off">
+        <label>
+          Token di accesso GitHub
+          <input type="password" id="token" required spellcheck="false" autocomplete="off">
+        </label>
+        <label class="admin-check">
+          <input type="checkbox" id="remember">
+          Ricorda su questo dispositivo
+        </label>
+        <button class="admin-btn" type="submit">Accedi</button>
+        <p class="admin-msg" id="login-msg" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="admin-help">
+        <p>L'accesso usa un <strong>token personale di GitHub</strong> con permesso di scrittura sul solo repository del sito. Il token non è scritto nel codice: resta solo in questo browser.</p>
+        <p>Per crearne uno: GitHub → Settings → Developer settings → <em>Fine-grained tokens</em> → Generate new token → Repository access: <em>Only select repositories</em> → <code>portfolio</code> → Permissions: <em>Contents: Read and write</em>.</p>
+      </div>
+    </section>
+
+    <!-- Dopo l'accesso -->
+    <section id="dashboard" hidden>
+      <p>Accesso effettuato. Scegli la pagina da modificare:</p>
+      <ul class="admin-pages" id="pages"></ul>
+      <button class="admin-btn admin-btn--ghost" type="button" id="logout">Esci</button>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const KEY = "cms-token";
+      const REPO = "/repos/Alepalee/portfolio";
+      const $ = (id) => document.getElementById(id);
+
+      const store = {
+        get() {
+          try { return sessionStorage.getItem(KEY) || localStorage.getItem(KEY); } catch (e) { return null; }
+        },
+        set(token, remember) {
+          try {
+            this.clear();
+            (remember ? localStorage : sessionStorage).setItem(KEY, token);
+            return true;
+          } catch (e) { return false; }
+        },
+        clear() {
+          try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (e) { /* niente */ }
+        },
+      };
+
+      // La verifica è fatta da GitHub: il token deve avere permesso di scrittura sul repository
+      const verify = async (token) => {
+        const res = await fetch(`https://api.github.com${REPO}`, {
+          cache: "no-store",
+          headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) throw new Error("token non valido o scaduto.");
+        if (!res.ok) throw new Error(`GitHub ha risposto ${res.status}.`);
+        const repo = await res.json();
+        if (!repo.permissions || !repo.permissions.push) throw new Error("il token non ha il permesso di scrittura sul repository.");
+      };
+
+      const showDashboard = async () => {
+        $("login").hidden = true;
+        $("dashboard").hidden = false;
+        const list = $("pages");
+        list.replaceChildren();
+        try {
+          const html = await (await fetch("lavori.html", { cache: "no-store" })).text();
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          doc.querySelectorAll(".unified-project-link").forEach((link) => {
+            const li = document.createElement("li");
+            const a = document.createElement("a");
+            a.href = `${link.getAttribute("href")}?edit`;
+            a.textContent = link.querySelector(".unified-project-name").textContent.trim();
+            li.append(a);
+            list.append(li);
+          });
+        } catch (e) {
+          list.innerHTML = "<li>Apri una pagina progetto e usa il pulsante “Modifica immagini”.</li>";
+        }
+      };
+
+      const showLogin = () => {
+        $("dashboard").hidden = true;
+        $("login").hidden = false;
+      };
+
+      $("login-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const token = $("token").value.trim();
+        const msg = $("login-msg");
+        msg.dataset.kind = "";
+        msg.textContent = "Verifica in corso…";
+        try {
+          await verify(token);
+          if (!store.set(token, $("remember").checked)) throw new Error("il browser non consente di salvare la sessione.");
+          $("token").value = "";
+          msg.textContent = "";
+          showDashboard();
+        } catch (error) {
+          msg.dataset.kind = "error";
+          msg.textContent = error.message;
+        }
+      });
+
+      $("logout").addEventListener("click", () => {
+        store.clear();
+        showLogin();
+      });
+
+      const existing = store.get();
+      if (existing) {
+        verify(existing).then(showDashboard, () => { store.clear(); showLogin(); });
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
