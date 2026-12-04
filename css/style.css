@@ -2105,7 +2105,7 @@ margin-top: 6rem;
 /* Titoli dei progetti: le parole lunghe vanno a capo */
 body.project-page .works-title {
 overflow-wrap: anywhere;
-hyphens: auto;
+hyphens: manual;
 }
 
 .project-meta {

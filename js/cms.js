@@ -1,64 +1,41 @@
 /* ==========================================================================
-   CMS PRIVATO — gestione immagini delle pagine progetto
+   CMS PRIVATO — modifica delle pagine progetto
    --------------------------------------------------------------------------
-   Viene caricato da script.js SOLO se nel browser è presente un token di accesso
-   (salvato dalla pagina admin.html). I visitatori non scaricano questo file.
+   Caricato da script.js SOLO se nel browser c'è un token di accesso (vedi admin.html),
+   dopo js/cms-core.js. I visitatori non scaricano questo file.
 
-   Come funziona la sicurezza:
-   - il sito è statico (GitHub Pages): non esiste un server proprio;
-   - ogni modifica (upload, eliminazione, layout) diventa un commit nel repository
-     tramite l'API di GitHub;
-   - è GitHub, lato server, a verificare che il token abbia i permessi di scrittura
-     sul repository: senza un token valido nessuna operazione è possibile,
-     anche manipolando il codice del browser;
-   - nessuna credenziale è scritta nel codice.
+   Si possono modificare: nome nell'elenco lavori, anno e tipologia (usati
+   dall'ordinamento della pagina Lavori), titolo, dati del progetto, testo introduttivo,
+   blocchi di testo con titolo, copertina e galleria di immagini.
+   Ogni salvataggio è un unico commit nel repository (verificato lato server da GitHub).
    ========================================================================== */
 
 (() => {
   "use strict";
 
-  const REPO = { owner: "Alepalee", repo: "portfolio", branch: "main" };
-  const TOKEN_KEY = "cms-token";
-  const API = "https://api.github.com";
-  const MAX_SIDE = 2400; // lato massimo delle immagini ottimizzate (px)
-  const TEXT_EXT = /\.(html|css|js)$/i; // file in cui cercare riferimenti prima di eliminare un'immagine
+  const core = window.CMSCore;
+  if (!core || !core.getToken()) return;
 
-  const LAYOUTS = {
-    full: "Intera",
-    pair: "Coppia",
-    center: "Centrata",
-    grid: "Griglia",
-  };
+  const { escAttr, escHtml, repoPath, encodePath, slugify, richToHtml, htmlToRich } = core;
+
+  const MAX_SIDE = 2400; // lato massimo delle immagini ottimizzate (px)
+  const LAYOUTS = { full: "Intera", pair: "Coppia", center: "Centrata", grid: "Griglia" };
   const WIDTHS = ["", "100%", "90%", "80%", "70%", "60%", "56%", "50%", "40%"];
   const RATIOS = ["", "1 / 1", "4 / 5", "3 / 4", "2 / 3", "4 / 3", "3 / 2", "16 / 9", "21 / 9"];
 
-  /* ---------- Token ---------- */
-  const getToken = () => {
-    try {
-      return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
-    } catch (error) {
-      return null;
-    }
-  };
+  /* ---------- Pagina corrente ---------- */
+  const pageFile = decodeURIComponent(location.pathname.split("/").pop() || "index.html");
+  const gallery = document.querySelector(".project-gallery");
+  const coverEl = document.querySelector(".project-cover");
+  if (!document.body.classList.contains("project-page") || !gallery) return;
 
-  const clearToken = () => {
-    try {
-      sessionStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(TOKEN_KEY);
-    } catch (error) {
-      /* niente da fare */
-    }
-  };
-
-  const token = getToken();
-  if (!token) return;
-
-  /* ---------- Utilità ---------- */
+  /* ---------- Utilità DOM ---------- */
   const $ = (tag, attrs = {}, children = []) => {
     const el = document.createElement(tag);
     Object.entries(attrs).forEach(([key, value]) => {
       if (key === "class") el.className = value;
       else if (key === "text") el.textContent = value;
+      else if (key === "value") el.value = value;
       else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
       else if (value !== undefined && value !== null && value !== false) el.setAttribute(key, value);
     });
@@ -66,131 +43,65 @@
     return el;
   };
 
-  const escAttr = (value) =>
-    String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const button = (text, onClick, extra = {}) =>
+    $("button", { type: "button", class: "cms-btn", text, onclick: onClick, ...extra });
 
-  const escRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const select = (options, value, onChange, label) =>
+    $(
+      "select",
+      { class: "cms-select", "aria-label": label, onchange: (event) => onChange(event.target.value) },
+      options.map(([val, text]) => {
+        const option = $("option", { value: val, text });
+        if (val === value) option.selected = true;
+        return option;
+      }),
+    );
 
-  const bytesToBase64 = (bytes) => {
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    }
-    return btoa(binary);
-  };
+  const field = (label, control, hint) =>
+    $("label", { class: "cms-field" }, [$("span", { text: label }), control, hint ? $("small", { class: "cms-hint", text: hint }) : null]);
 
-  const base64ToText = (b64) => {
-    const binary = atob(b64.replace(/\s/g, ""));
-    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-    return new TextDecoder("utf-8").decode(bytes);
-  };
-
-  // Stesso hash che Git usa per i file: serve a riconoscere immagini già presenti (niente duplicati)
-  const gitBlobSha = async (bytes) => {
-    const header = new TextEncoder().encode(`blob ${bytes.length}\0`);
-    const data = new Uint8Array(header.length + bytes.length);
-    data.set(header);
-    data.set(bytes, header.length);
-    const hash = await crypto.subtle.digest("SHA-1", data);
-    return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  };
-
-  const slugify = (name) =>
-    name
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "immagine";
-
-  // Percorso nel repository a partire dall'attributo src (relativo alla radice del sito)
-  const repoPath = (src) => {
-    if (!src || /^(https?:|data:|blob:|\/\/)/.test(src)) return null;
-    try {
-      return decodeURIComponent(src.replace(/^\.\//, "").split(/[?#]/)[0]);
-    } catch (error) {
-      return src;
-    }
-  };
-
-  const encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
-
-  /* ---------- API GitHub ---------- */
-  const gh = async (path, options = {}) => {
-    const response = await fetch(`${API}${path}`, {
-      method: options.method || "GET",
-      cache: "no-store",
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
+  const filePicker = (multiple, onFiles) => {
+    const input = $("input", {
+      type: "file",
+      accept: "image/*",
+      multiple: multiple ? "" : null,
+      hidden: "",
+      onchange: () => {
+        if (input.files.length) onFiles([...input.files]);
+        input.value = "";
       },
-      body: options.body ? JSON.stringify(options.body) : undefined,
     });
-
-    if (response.status === 401) {
-      clearToken();
-      throw new Error("Sessione non valida o scaduta: accedi di nuovo da admin.html.");
-    }
-    if (!response.ok) {
-      let message = `${response.status}`;
-      try {
-        message = (await response.json()).message || message;
-      } catch (error) {
-        /* risposta senza JSON */
-      }
-      const error = new Error(`GitHub: ${message}`);
-      error.status = response.status;
-      throw error;
-    }
-    return response.status === 204 ? null : response.json();
+    document.body.append(input);
+    input.click();
+    setTimeout(() => input.remove(), 60000);
   };
-
-  const repoUrl = `/repos/${REPO.owner}/${REPO.repo}`;
-
-  const readFile = async (path) => {
-    const data = await gh(`${repoUrl}/contents/${encodePath(path)}?ref=${REPO.branch}`);
-    return { text: base64ToText(data.content), sha: data.sha };
-  };
-
-  const listFolder = async (folder) => {
-    try {
-      const items = await gh(`${repoUrl}/contents/${encodePath(folder)}?ref=${REPO.branch}`);
-      return Array.isArray(items) ? items.filter((item) => item.type === "file") : [];
-    } catch (error) {
-      if (error.status === 404) return [];
-      throw error;
-    }
-  };
-
-  /* ---------- Pagina corrente ---------- */
-  const pageFile = decodeURIComponent(location.pathname.split("/").pop() || "index.html");
-  const gallery = document.querySelector(".project-gallery");
-  const coverEl = document.querySelector(".project-cover");
-  const isProjectPage = document.body.classList.contains("project-page") && gallery;
-
-  if (!isProjectPage) return;
-
-  const projectTitle = (document.querySelector(".works-title")?.getAttribute("aria-label") ||
-    document.querySelector(".works-title")?.textContent ||
-    document.title).trim();
 
   /* ---------- Stato ---------- */
   const state = {
-    active: false,
     source: "",
     sha: "",
+    // testi
+    title: "",
+    meta: [], // { label, value }
+    intro: "",
+    hasIntro: false,
+    details: [], // { title, text }
+    listing: null, // { name, year, category } nell'elenco lavori
+    categories: [],
+    // immagini
     rows: [],
     cover: null, // { src, file?, blobUrl? }
     originalSrcs: new Set(),
-    selected: null, // { row, index }
+    selected: null,
+    // interfaccia
+    view: null, // "image" | "content" | null
     dirty: false,
     busy: false,
   };
 
   let ui = {};
+
+  const plainTitle = () => state.title.replace(/\s*\n\s*/g, " ").trim();
 
   const markDirty = () => {
     state.dirty = true;
@@ -212,7 +123,23 @@
       })),
     }));
     const cover = doc.querySelector(".project-cover");
-    return { rows, cover: cover ? { src: cover.getAttribute("src") || "" } : null };
+    const title = doc.querySelector(".works-title");
+    const intro = doc.querySelector(".project-intro");
+    return {
+      rows,
+      cover: cover ? { src: cover.getAttribute("src") || "" } : null,
+      title: title ? htmlToRich(title) : "",
+      meta: [...doc.querySelectorAll(".project-meta .project-meta-item")].map((item) => ({
+        label: (item.querySelector("dt")?.textContent || "").trim(),
+        value: (item.querySelector("dd")?.textContent || "").trim(),
+      })),
+      hasIntro: Boolean(intro),
+      intro: intro ? htmlToRich(intro) : "",
+      details: [...doc.querySelectorAll(".project-details")].map((block) => ({
+        title: (block.querySelector("h2")?.textContent || "").trim(),
+        text: [...block.querySelectorAll(".project-details-text p")].map(htmlToRich).join("\n\n"),
+      })),
+    };
   };
 
   const collectSrcs = () => {
@@ -222,7 +149,7 @@
     return srcs;
   };
 
-  // Cartella di destinazione proposta: quella più usata dalle immagini della pagina (copertina inclusa)
+  // Cartella proposta per le nuove immagini: quella più usata dalla pagina (copertina inclusa)
   const guessFolder = () => {
     const counts = new Map();
     const add = (src, weight = 1) => {
@@ -237,7 +164,7 @@
     return best && best[0] !== "images" ? best[0] : `images/${slugify(pageFile.replace(/\.html$/, ""))}`;
   };
 
-  /* ---------- Generazione HTML pulito (quello che viene salvato) ---------- */
+  /* ---------- Generazione HTML (quello che viene salvato) ---------- */
   const imageStyle = (img) => {
     const parts = [];
     if (img.ratio) parts.push(`aspect-ratio: ${img.ratio}`);
@@ -246,74 +173,175 @@
     return parts.join("; ");
   };
 
-  const galleryMarkup = (indent) => {
-    const i1 = indent;
-    const i2 = `${indent}  `;
-    return state.rows
+  const galleryMarkup = (indent) =>
+    state.rows
       .filter((row) => row.images.length > 0)
       .map((row) => {
         const rowStyle = row.width ? ` style="--row-width: ${escAttr(row.width)}"` : "";
         const images = row.images
           .map((img) => {
             const style = imageStyle(img);
-            return `${i2}<img src="${escAttr(img.src)}" alt="${escAttr(img.alt)}" loading="lazy"${
-              style ? ` style="${escAttr(style)}"` : ""
-            }>`;
+            return `${indent}  <img src="${escAttr(img.src)}" alt="${escAttr(img.alt)}" loading="lazy"${style ? ` style="${escAttr(style)}"` : ""}>`;
           })
           .join("\n");
-        return `${i1}<div class="project-gallery-row project-gallery-row--${row.layout}"${rowStyle}>\n${images}\n${i1}</div>`;
+        return `${indent}<div class="project-gallery-row project-gallery-row--${row.layout}"${rowStyle}>\n${images}\n${indent}</div>`;
       })
       .join("\n");
-  };
+
+  const metaMarkup = (indent) =>
+    state.meta
+      .filter((item) => item.label.trim() || item.value.trim())
+      .map((item) =>
+        [
+          `${indent}<div class="project-meta-item">`,
+          `${indent}  <dt>${escHtml(item.label.trim())}</dt>`,
+          `${indent}  <dd class="project-tag">${escHtml(item.value.trim())}</dd>`,
+          `${indent}</div>`,
+        ].join("\n"),
+      )
+      .join("\n");
+
+  const detailsMarkup = (indent) =>
+    state.details
+      .filter((block) => block.title.trim() || block.text.trim())
+      .map((block) => {
+        const paragraphs = block.text
+          .split(/\n\s*\n/)
+          .map((p) => p.trim())
+          .filter(Boolean)
+          .map((p) => `${indent}    <p>${richToHtml(p)}</p>`)
+          .join("\n");
+        return [
+          `${indent}<div class="project-details">`,
+          `${indent}  <h2 class="project-tag">${escHtml(block.title.trim())}</h2>`,
+          `${indent}  <div class="project-details-text">`,
+          paragraphs,
+          `${indent}  </div>`,
+          `${indent}</div>`,
+        ]
+          .filter((line) => line !== "")
+          .join("\n");
+      })
+      .join("\n\n");
 
   const buildPageSource = (source) => {
-    const match = source.match(/(<section\b[^>]*class="project-gallery"[^>]*>)([\s\S]*?)(\n([ \t]*)<\/section>)/);
-    if (!match) throw new Error("Galleria non trovata nel file della pagina.");
-    const indent = `${match[4]}  `;
-    let next = source.replace(match[0], `${match[1]}\n${galleryMarkup(indent)}${match[3]}`);
+    let next = source;
+    const title = plainTitle();
 
-    if (state.cover) {
-      next = next.replace(/<img\b[^>]*class="project-cover"[^>]*>/, (tag) =>
-        tag.replace(/\bsrc="[^"]*"/, `src="${escAttr(state.cover.src)}"`),
-      );
+    // Titolo della pagina, scheda del browser e descrizione
+    next = next.replace(/(<h1 class="works-title">)[\s\S]*?(<\/h1>)/, `$1${richToHtml(state.title)}$2`);
+    next = next.replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(title)} — Alessio Palermo</title>`);
+    next = next.replace(
+      /(<meta name="description" content=")[^"]*(")/,
+      `$1${escAttr(title)} — progetto di Alessio Palermo.$2`,
+    );
+
+    // Copertina (percorso e testo alternativo)
+    next = next.replace(/<img\b[^>]*class="project-cover"[^>]*>/, (tag) => {
+      let updated = tag.replace(/\balt="[^"]*"/, `alt="Copertina del progetto ${escAttr(title)}"`);
+      if (state.cover) updated = updated.replace(/\bsrc="[^"]*"/, `src="${escAttr(state.cover.src)}"`);
+      return updated;
+    });
+
+    // Dati del progetto
+    next = next.replace(/(<dl class="project-meta">)([\s\S]*?)(\n([ \t]*)<\/dl>)/, (all, open, inner, close, indent) => {
+      const markup = metaMarkup(`${indent}  `);
+      return `${open}${markup ? `\n${markup}` : ""}${close}`;
+    });
+
+    // Testo introduttivo
+    next = next.replace(/(\n([ \t]*)<p class="project-intro">)[\s\S]*?(<\/p>)/, (all, open, indent, close) =>
+      `${open}\n${indent}  ${richToHtml(state.intro)}\n${indent}${close}`,
+    );
+
+    // Blocchi di testo: sostituiti tutti insieme nella posizione del primo
+    const blockRe = /([ \t]*)<div class="project-details">[\s\S]*?<\/div>\s*<\/div>/g;
+    const blocks = [...next.matchAll(blockRe)];
+    if (blocks.length) {
+      const first = blocks[0];
+      const last = blocks[blocks.length - 1];
+      const indent = first[1];
+      const start = first.index;
+      const end = last.index + last[0].length;
+      const markup = detailsMarkup(indent);
+      // senza blocchi si rimuove anche la riga vuota che li seguiva
+      const tail = markup ? end : end + (next.slice(end).match(/^\n[ \t]*\n/) || [""])[0].length - 1;
+      next = next.slice(0, start) + markup + next.slice(Math.max(end, tail));
+    } else if (state.details.some((b) => b.title.trim() || b.text.trim())) {
+      const anchor = next.match(/\n([ \t]*)(<!-- Galleria|<section\b[^>]*class="project-gallery")/);
+      if (anchor) {
+        const pos = anchor.index + 1;
+        next = `${next.slice(0, pos)}${detailsMarkup(anchor[1])}\n\n${anchor[1]}${next.slice(pos + anchor[1].length)}`;
+      }
     }
+
+    // Galleria
+    const match = next.match(/(<section\b[^>]*class="project-gallery"[^>]*>)([\s\S]*?)(\n([ \t]*)<\/section>)/);
+    if (!match) throw new Error("Galleria non trovata nel file della pagina.");
+    const markup = galleryMarkup(`${match[4]}  `);
+    next = next.replace(match[0], `${match[1]}${markup ? `\n${markup}` : ""}${match[3]}`);
+
     return next;
   };
 
-  /* ---------- Rendering dell'editor ---------- */
-  const select = (options, value, onChange, label) =>
-    $(
-      "select",
-      { class: "cms-select", "aria-label": label, onchange: (event) => onChange(event.target.value) },
-      options.map(([val, text]) => {
-        const option = $("option", { value: val, text });
-        if (val === value) option.selected = true;
-        return option;
-      }),
-    );
+  /* ---------- Anteprima dal vivo dei testi ---------- */
+  const previewTexts = () => {
+    const titleEl = document.querySelector(".works-title");
+    if (titleEl) {
+      titleEl.innerHTML = richToHtml(state.title);
+      titleEl.removeAttribute("aria-label");
+    }
 
-  const button = (text, onClick, extra = {}) =>
-    $("button", { type: "button", class: "cms-btn", text, onclick: onClick, ...extra });
+    const dl = document.querySelector(".project-meta");
+    if (dl) {
+      dl.replaceChildren(
+        ...state.meta
+          .filter((item) => item.label.trim() || item.value.trim())
+          .map((item) =>
+            $("div", { class: "project-meta-item" }, [
+              $("dt", { text: item.label }),
+              $("dd", { class: "project-tag", text: item.value }),
+            ]),
+          ),
+      );
+    }
 
-  const filePicker = (multiple, onFiles) => {
-    const input = $("input", {
-      type: "file",
-      accept: "image/*",
-      multiple: multiple ? "" : null,
-      hidden: "",
-      onchange: () => {
-        if (input.files.length) onFiles([...input.files]);
-        input.value = "";
-      },
-    });
-    document.body.append(input);
-    input.click();
-    setTimeout(() => input.remove(), 60000);
+    const intro = document.querySelector(".project-intro");
+    if (intro) {
+      intro.innerHTML = richToHtml(state.intro);
+      intro.classList.remove("project-reveal");
+    }
+
+    document.querySelectorAll(".landing-content > .project-details").forEach((el) => el.remove());
+    const anchor = intro || document.querySelector(".project-hero");
+    let after = anchor;
+    state.details
+      .filter((block) => block.title.trim() || block.text.trim())
+      .forEach((block) => {
+        const el = $("div", { class: "project-details" }, [
+          $("h2", { class: "project-tag", text: block.title }),
+          $(
+            "div",
+            { class: "project-details-text" },
+            block.text
+              .split(/\n\s*\n/)
+              .filter((p) => p.trim())
+              .map((p) => {
+                const para = document.createElement("p");
+                para.innerHTML = richToHtml(p);
+                return para;
+              }),
+          ),
+        ]);
+        after.after(el);
+        after = el;
+      });
   };
 
+  /* ---------- Galleria in modifica ---------- */
   const newImage = (file) => ({
     src: "",
-    alt: projectTitle,
+    alt: plainTitle(),
     ratio: "",
     fit: "",
     pos: "",
@@ -327,22 +355,26 @@
     state.rows[toRow].images.splice(Math.max(0, Math.min(toIndex, state.rows[toRow].images.length)), 0, img);
     state.selected = { row: toRow, index: state.rows[toRow].images.indexOf(img) };
     markDirty();
-    render();
+    renderGallery();
+  };
+
+  const selectImage = (r, i) => {
+    state.selected = { row: r, index: i };
+    state.view = "image";
+    renderGallery();
   };
 
   let drag = null;
 
-  const render = () => {
+  const renderGallery = () => {
     gallery.replaceChildren();
 
     state.rows.forEach((row, r) => {
-      const rowEl = $("div", {
-        class: `project-gallery-row project-gallery-row--${row.layout}`,
-      });
+      const rowEl = $("div", { class: `project-gallery-row project-gallery-row--${row.layout}` });
       if (row.width) rowEl.style.setProperty("--row-width", row.width);
 
       row.images.forEach((img, i) => {
-        const isSelected = state.selected && state.selected.row === r && state.selected.index === i;
+        const isSelected = state.view === "image" && state.selected && state.selected.row === r && state.selected.index === i;
         const imageEl = $("img", { src: img.blobUrl || img.src, alt: img.alt, draggable: "false" });
         const style = imageStyle(img);
         if (style) imageEl.setAttribute("style", style);
@@ -354,14 +386,20 @@
             draggable: "true",
             tabindex: "0",
             "aria-label": `Immagine ${i + 1} della riga ${r + 1}`,
-            onclick: () => {
-              state.selected = { row: r, index: i };
-              render();
+            onclick: () => selectImage(r, i),
+            onkeydown: (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                selectImage(r, i);
+              }
             },
             ondragstart: (event) => {
               drag = { row: r, index: i };
               event.dataTransfer.effectAllowed = "move";
               event.dataTransfer.setData("text/plain", "");
+            },
+            ondragend: () => {
+              drag = null;
             },
             ondragover: (event) => {
               if (!drag) return;
@@ -376,16 +414,6 @@
               moveImage(drag.row, drag.index, r, i);
               drag = null;
             },
-            ondragend: () => {
-              drag = null;
-            },
-            onkeydown: (event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                state.selected = { row: r, index: i };
-                render();
-              }
-            },
           },
           [
             imageEl,
@@ -399,7 +427,7 @@
                 row.images.splice(i, 1);
                 state.selected = null;
                 markDirty();
-                render();
+                renderGallery();
               }, { title: "Rimuovi immagine", class: "cms-btn cms-btn--danger" }),
             ]),
           ],
@@ -408,7 +436,7 @@
       });
 
       if (row.images.length === 0) {
-        rowEl.append($("div", { class: "cms-empty", text: "Riga vuota: aggiungi immagini (le righe vuote non vengono salvate)" }));
+        rowEl.append($("div", { class: "cms-empty", text: "Riga vuota: aggiungi immagini o trascinale qui (le righe vuote non vengono salvate)" }));
       }
 
       rowEl.addEventListener("dragover", (event) => {
@@ -427,17 +455,17 @@
 
       const bar = $("div", { class: "cms-row-bar" }, [
         $("span", { class: "cms-row-label", text: `Riga ${r + 1}` }),
-        select(Object.entries(LAYOUTS), row.layout, (value) => { row.layout = value; markDirty(); render(); }, "Disposizione"),
-        select(WIDTHS.map((w) => [w, w ? `Larghezza ${w}` : "Larghezza standard"]), row.width, (value) => { row.width = value; markDirty(); render(); }, "Larghezza"),
-        button("↑", () => { if (r > 0) { state.rows.splice(r - 1, 0, state.rows.splice(r, 1)[0]); state.selected = null; markDirty(); render(); } }, { title: "Sposta riga in alto", disabled: r === 0 ? "" : null }),
-        button("↓", () => { if (r < state.rows.length - 1) { state.rows.splice(r + 1, 0, state.rows.splice(r, 1)[0]); state.selected = null; markDirty(); render(); } }, { title: "Sposta riga in basso", disabled: r === state.rows.length - 1 ? "" : null }),
+        select(Object.entries(LAYOUTS), row.layout, (value) => { row.layout = value; markDirty(); renderGallery(); }, "Disposizione"),
+        select(WIDTHS.map((w) => [w, w ? `Larghezza ${w}` : "Larghezza standard"]), row.width, (value) => { row.width = value; markDirty(); renderGallery(); }, "Larghezza"),
+        button("↑", () => { if (r > 0) { state.rows.splice(r - 1, 0, state.rows.splice(r, 1)[0]); state.selected = null; markDirty(); renderGallery(); } }, { title: "Sposta riga in alto", disabled: r === 0 ? "" : null }),
+        button("↓", () => { if (r < state.rows.length - 1) { state.rows.splice(r + 1, 0, state.rows.splice(r, 1)[0]); state.selected = null; markDirty(); renderGallery(); } }, { title: "Sposta riga in basso", disabled: r === state.rows.length - 1 ? "" : null }),
         button("+ Immagini", () => filePicker(true, (files) => addFiles(r, files))),
         button("Elimina riga", () => {
           if (row.images.length && !confirm(`Eliminare la riga ${r + 1} e le sue ${row.images.length} immagini?`)) return;
           state.rows.splice(r, 1);
           state.selected = null;
           markDirty();
-          render();
+          renderGallery();
         }, { class: "cms-btn cms-btn--danger" }),
       ]);
 
@@ -446,10 +474,10 @@
 
     gallery.append(
       $("div", { class: "cms-add-row" }, [
-        button("+ Nuova riga", () => {
+        button("+ Nuova riga di immagini", () => {
           state.rows.push({ layout: "full", width: "", images: [] });
           markDirty();
-          render();
+          renderGallery();
         }),
       ]),
     );
@@ -463,29 +491,52 @@
     if (!images.length) return;
     state.rows[rowIndex].images.push(...images.map(newImage));
     markDirty();
-    render();
+    renderGallery();
   };
 
-  /* ---------- Pannello impostazioni immagine ---------- */
+  /* ---------- Pannello laterale ---------- */
   const renderPanel = () => {
     const panel = ui.panel;
+    if (!panel) return;
     panel.replaceChildren();
-    const sel = state.selected;
-    const img = sel && state.rows[sel.row] && state.rows[sel.row].images[sel.index];
-    panel.hidden = !img;
-    if (!img) return;
+    panel.classList.toggle("cms-panel--content", state.view === "content");
 
+    if (state.view === "content") {
+      renderContentPanel(panel);
+      panel.hidden = false;
+      return;
+    }
+
+    const sel = state.selected;
+    const img = state.view === "image" && sel && state.rows[sel.row] && state.rows[sel.row].images[sel.index];
+    panel.hidden = !img;
+    if (img) renderImagePanel(panel, img, sel);
+  };
+
+  const closePanel = () => {
+    state.view = null;
+    state.selected = null;
+    renderGallery();
+  };
+
+  const renderImagePanel = (panel, img, sel) => {
     const refresh = () => {
       markDirty();
-      render();
+      renderGallery();
     };
 
     const [posX, posY] = (img.pos || "50% 50%").split(/\s+/).map((v) => parseFloat(v) || 50);
     const cropping = Boolean(img.ratio) && img.fit !== "contain";
 
+    const livePos = (x, y) => {
+      img.pos = `${x}% ${y}%`;
+      const live = gallery.querySelector(".cms-item.is-selected img");
+      if (live) live.style.objectPosition = img.pos;
+    };
+
     const range = (label, value, onInput) =>
-      $("label", { class: "cms-field" }, [
-        $("span", { text: label }),
+      field(
+        label,
         $("input", {
           type: "range",
           min: "0",
@@ -495,39 +546,30 @@
           oninput: (event) => onInput(Number(event.target.value)),
           onchange: refresh,
         }),
-      ]);
-
-    const livePos = (x, y) => {
-      img.pos = `${x}% ${y}%`;
-      const live = gallery.querySelector(".cms-item.is-selected img");
-      if (live) live.style.objectPosition = img.pos;
-    };
+      );
 
     panel.append(
       $("div", { class: "cms-panel-head" }, [
         $("strong", { text: `Immagine · riga ${sel.row + 1}` }),
-        button("Chiudi", () => { state.selected = null; render(); }),
+        button("Chiudi", closePanel),
       ]),
       $("p", { class: "cms-panel-path", text: img.file ? `Nuova: ${img.file.name}` : repoPath(img.src) || img.src }),
-      $("label", { class: "cms-field" }, [
-        $("span", { text: "Testo alternativo" }),
-        $("input", { type: "text", value: img.alt, oninput: (event) => { img.alt = event.target.value; markDirty(); } }),
-      ]),
-      $("label", { class: "cms-field" }, [
-        $("span", { text: "Proporzioni" }),
+      field("Testo alternativo", $("input", { type: "text", value: img.alt, oninput: (event) => { img.alt = event.target.value; markDirty(); } })),
+      field(
+        "Proporzioni",
         select(RATIOS.map((r) => [r, r ? r.replace(/\s/g, "") : "Originali"]), img.ratio.replace(/\s*\/\s*/, " / "), (value) => {
           img.ratio = value;
           if (!value) img.pos = "";
           refresh();
         }, "Proporzioni"),
-      ]),
-      $("label", { class: "cms-field" }, [
-        $("span", { text: "Visualizzazione" }),
+      ),
+      field(
+        "Visualizzazione",
         select([["", "Ritaglia (riempi)"], ["contain", "Intera (adatta)"]], img.fit === "contain" ? "contain" : "", (value) => {
           img.fit = value;
           refresh();
         }, "Visualizzazione"),
-      ]),
+      ),
       range("Ritaglio orizzontale", posX, (x) => livePos(x, posY)),
       range("Ritaglio verticale", posY, (y) => livePos(posX, y)),
       cropping ? null : $("p", { class: "cms-hint", text: "Il ritaglio è attivo quando scegli una proporzione e la modalità “Ritaglia”." }),
@@ -542,8 +584,143 @@
     );
   };
 
+  // Sincronizza l'anno tra l'elenco lavori e il dato "Anno" della pagina
+  const yearMetaIndex = () => state.meta.findIndex((item) => /^anno$/i.test(item.label.trim()));
+
+  const renderContentPanel = (panel) => {
+    const textChanged = () => {
+      markDirty();
+      previewTexts();
+    };
+
+    const input = (value, onInput, attrs = {}) =>
+      $("input", { type: "text", value, oninput: (event) => { onInput(event.target.value); textChanged(); }, ...attrs });
+
+    const textarea = (value, onInput, rows = 4) =>
+      $("textarea", { rows: String(rows), oninput: (event) => { onInput(event.target.value); textChanged(); } }, [document.createTextNode(value)]);
+
+    const section = (title, children) =>
+      $("section", { class: "cms-section" }, [$("h3", { class: "cms-section-title", text: title }), ...children]);
+
+    // Elenco lavori (ordinamento)
+    const listingSection = state.listing
+      ? section("Elenco lavori", [
+          field("Nome nell'elenco", input(state.listing.name, (v) => { state.listing.name = v; })),
+          $("div", { class: "cms-two" }, [
+            field(
+              "Anno",
+              input(state.listing.year, (v) => {
+                state.listing.year = v;
+                const idx = yearMetaIndex();
+                if (idx >= 0) {
+                  state.meta[idx].value = v;
+                  const metaInput = panel.querySelector(`[data-meta-value="${idx}"]`);
+                  if (metaInput) metaInput.value = v;
+                }
+              }, { inputmode: "numeric", maxlength: "4", pattern: "\\d{4}" }),
+            ),
+            field("Tipologia", input(state.listing.category, (v) => { state.listing.category = v; }, { list: "cms-categories" })),
+          ]),
+          $("datalist", { id: "cms-categories" }, state.categories.map((c) => $("option", { value: c }))),
+          $("p", { class: "cms-hint", text: "Anno e tipologia servono all'ordinamento della pagina Lavori: l'elenco viene riordinato automaticamente per anno." }),
+        ])
+      : section("Elenco lavori", [$("p", { class: "cms-hint", text: "Questa pagina non è presente in lavori.html." })]);
+
+    // Titolo
+    const titleSection = section("Titolo", [
+      field("Titolo della pagina", textarea(state.title, (v) => { state.title = v; }, 2), "Vai a capo per spezzare il titolo su più righe."),
+    ]);
+
+    // Dati del progetto
+    const metaRows = state.meta.map((item, i) =>
+      $("div", { class: "cms-list-row" }, [
+        input(item.label, (v) => { item.label = v; }, { "aria-label": "Etichetta", placeholder: "Etichetta" }),
+        input(item.value, (v) => {
+          item.value = v;
+          if (i === yearMetaIndex() && state.listing) {
+            state.listing.year = v;
+            const yearInput = panel.querySelector('[inputmode="numeric"]');
+            if (yearInput) yearInput.value = v;
+          }
+        }, { "aria-label": "Valore", placeholder: "Valore", "data-meta-value": String(i) }),
+        button("↑", () => { if (i > 0) { state.meta.splice(i - 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderPanel(); } }, { title: "Sposta su", disabled: i === 0 ? "" : null }),
+        button("↓", () => { if (i < state.meta.length - 1) { state.meta.splice(i + 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderPanel(); } }, { title: "Sposta giù", disabled: i === state.meta.length - 1 ? "" : null }),
+        button("✕", () => { state.meta.splice(i, 1); textChanged(); renderPanel(); }, { title: "Rimuovi", class: "cms-btn cms-btn--danger" }),
+      ]),
+    );
+    const metaSection = section("Dati del progetto", [
+      ...metaRows,
+      button("+ Aggiungi dato", () => { state.meta.push({ label: "", value: "" }); textChanged(); renderPanel(); }),
+    ]);
+
+    // Testo introduttivo
+    const introSection = state.hasIntro
+      ? section("Testo introduttivo", [
+          field("Testo", textarea(state.intro, (v) => { state.intro = v; }, 6), "Metti tra *asterischi* le parti da evidenziare in verde."),
+        ])
+      : null;
+
+    // Blocchi di testo
+    const blocks = state.details.map((block, i) =>
+      $("div", { class: "cms-block" }, [
+        $("div", { class: "cms-block-head" }, [
+          $("strong", { text: `Blocco ${i + 1}` }),
+          button("↑", () => { if (i > 0) { state.details.splice(i - 1, 0, state.details.splice(i, 1)[0]); textChanged(); renderPanel(); } }, { title: "Sposta su", disabled: i === 0 ? "" : null }),
+          button("↓", () => { if (i < state.details.length - 1) { state.details.splice(i + 1, 0, state.details.splice(i, 1)[0]); textChanged(); renderPanel(); } }, { title: "Sposta giù", disabled: i === state.details.length - 1 ? "" : null }),
+          button("Elimina", () => {
+            if ((block.title || block.text) && !confirm(`Eliminare il blocco "${block.title || i + 1}"?`)) return;
+            state.details.splice(i, 1);
+            textChanged();
+            renderPanel();
+          }, { class: "cms-btn cms-btn--danger" }),
+        ]),
+        field("Titolo del blocco", input(block.title, (v) => { block.title = v; })),
+        field("Testo", textarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde."),
+      ]),
+    );
+    const detailsSection = section("Blocchi di testo", [
+      ...blocks,
+      button("+ Aggiungi blocco di testo", () => { state.details.push({ title: "", text: "" }); textChanged(); renderPanel(); }),
+    ]);
+
+    // Copertina
+    const coverSection = coverEl
+      ? section("Copertina", [
+          $("p", { class: "cms-panel-path", text: state.cover && state.cover.file ? `Nuova: ${state.cover.file.name}` : repoPath(state.cover && state.cover.src) || "Nessuna copertina" }),
+          button("Sostituisci copertina…", pickCover),
+        ])
+      : null;
+
+    // Eliminazione del progetto
+    const dangerSection = section("Elimina progetto", [
+      $("p", { class: "cms-hint", text: "Elimina questa pagina e la sua voce dall'elenco lavori. Operazione definitiva." }),
+      button("Elimina questo progetto…", removeProject, { class: "cms-btn cms-btn--danger" }),
+    ]);
+
+    panel.append(
+      $("div", { class: "cms-panel-head" }, [$("strong", { text: "Testi e dati del progetto" }), button("Chiudi", closePanel)]),
+      listingSection,
+      titleSection,
+      coverSection,
+      metaSection,
+      introSection,
+      detailsSection,
+      dangerSection,
+    );
+  };
+
+  const pickCover = () =>
+    filePicker(false, ([file]) => {
+      if (state.cover && state.cover.blobUrl) URL.revokeObjectURL(state.cover.blobUrl);
+      state.cover = { src: state.cover ? state.cover.src : "", file, blobUrl: URL.createObjectURL(file) };
+      if (coverEl) coverEl.src = state.cover.blobUrl;
+      markDirty();
+      renderPanel();
+    });
+
   /* ---------- Barra degli strumenti ---------- */
   const setStatus = (text, kind = "") => {
+    if (!ui.status) return;
     ui.status.textContent = text;
     ui.status.dataset.kind = kind;
   };
@@ -561,29 +738,29 @@
     ui.status = $("span", { class: "cms-status", role: "status", "aria-live": "polite" });
     ui.save = button("Salva", save, { class: "cms-btn cms-btn--primary" });
     ui.discard = button("Annulla modifiche", () => {
-      if (confirm("Annullare tutte le modifiche non salvate?")) start();
+      if (confirm("Annullare tutte le modifiche non salvate?")) {
+        state.dirty = false;
+        location.reload();
+      }
     });
 
-    ui.toolbar = $("div", { class: "cms-toolbar", role: "toolbar", "aria-label": "Modifica immagini" }, [
+    ui.toolbar = $("div", { class: "cms-toolbar", role: "toolbar", "aria-label": "Modifica progetto" }, [
       $("strong", { class: "cms-title", text: `CMS · ${pageFile}` }),
-      $("label", { class: "cms-inline" }, [$("span", { text: "Cartella" }), ui.folder]),
+      button("Testi e dati", () => {
+        state.view = state.view === "content" ? null : "content";
+        state.selected = null;
+        renderGallery();
+      }, { class: "cms-btn cms-btn--accent" }),
+      $("label", { class: "cms-inline" }, [$("span", { text: "Cartella immagini" }), ui.folder]),
       $("label", { class: "cms-inline", title: "Converte JPG/PNG in WebP con lato massimo 2400px" }, [ui.optimize, $("span", { text: "Ottimizza (WebP)" })]),
-      coverEl
-        ? button("Copertina…", () =>
-            filePicker(false, ([file]) => {
-              state.cover = { src: state.cover ? state.cover.src : "", file, blobUrl: URL.createObjectURL(file) };
-              coverEl.src = state.cover.blobUrl;
-              markDirty();
-            }),
-          )
-        : null,
       ui.status,
       ui.discard,
       ui.save,
+      $("a", { class: "cms-btn", href: "admin.html", text: "Progetti" }),
       button("Esci", exit),
     ]);
 
-    ui.panel = $("aside", { class: "cms-panel", "aria-label": "Impostazioni immagine", hidden: "" });
+    ui.panel = $("aside", { class: "cms-panel", "aria-label": "Impostazioni", hidden: "" });
     document.body.append(ui.toolbar, ui.panel);
   };
 
@@ -591,7 +768,7 @@
   const prepareFile = async (file) => {
     const optimizable = /^image\/(jpeg|png|webp)$/.test(file.type);
     const original = new Uint8Array(await file.arrayBuffer());
-    const baseName = slugify(file.name.replace(/\.[^.]+$/, ""));
+    const baseName = slugify(file.name.replace(/\.[^.]+$/, "")).replace(/^progetto$/, "immagine");
     const originalExt = (file.name.match(/\.([^.]+)$/) || [, "jpg"])[1].toLowerCase().replace("jpeg", "jpg");
 
     if (ui.optimize.checked && optimizable && "createImageBitmap" in window) {
@@ -615,150 +792,158 @@
   };
 
   /* ---------- Salvataggio (un unico commit) ---------- */
+  const validate = () => {
+    if (!plainTitle()) return "Il titolo non può essere vuoto.";
+    if (state.listing) {
+      if (!state.listing.name.trim()) return "Il nome nell'elenco lavori non può essere vuoto.";
+      if (!/^\d{4}$/.test(state.listing.year.trim())) return "L'anno deve essere di 4 cifre (es. 2026).";
+      if (!state.listing.category.trim()) return "Indica la tipologia del progetto.";
+    }
+    const folder = ui.folder.value.trim().replace(/^\/+|\/+$/g, "");
+    if (!/^images(\/[\w.-]+)*$/.test(folder)) return "La cartella deve trovarsi dentro images/ (es. images/progetto).";
+    return null;
+  };
+
   const save = async () => {
     if (state.busy) return;
-    const folder = ui.folder.value.trim().replace(/^\/+|\/+$/g, "");
-    if (!/^images(\/[\w.-]+)*$/.test(folder)) {
-      setStatus("La cartella deve trovarsi dentro images/ (es. images/progetto)", "error");
+    const problem = validate();
+    if (problem) {
+      setStatus(problem, "error");
       return;
     }
+    const folder = ui.folder.value.trim().replace(/^\/+|\/+$/g, "");
 
     state.busy = true;
     updateToolbar();
 
+    const pending = [];
     try {
       setStatus("Controllo del repository…");
-      const ref = await gh(`${repoUrl}/git/ref/heads/${REPO.branch}`);
-      const headSha = ref.object.sha;
-      const headCommit = await gh(`${repoUrl}/git/commits/${headSha}`);
-      const tree = await gh(`${repoUrl}/git/trees/${headCommit.tree.sha}?recursive=1`);
-      const entries = new Map(tree.tree.filter((e) => e.type === "blob").map((e) => [e.path, e]));
-
-      const current = entries.get(pageFile);
+      const ctx = await core.begin();
+      const current = ctx.entries.get(pageFile);
       if (!current) throw new Error(`${pageFile} non esiste nel repository.`);
       if (current.sha !== state.sha) {
         throw new Error("La pagina è stata modificata altrove nel frattempo. Ricarica la pagina e ripeti le modifiche.");
       }
 
-      // 1. Caricamento delle nuove immagini (senza duplicati e senza sovrascrivere file diversi)
-      const pending = [];
+      // 1. Nuove immagini (senza duplicati e senza sovrascrivere file diversi)
       state.rows.forEach((row) => row.images.forEach((img) => img.file && pending.push(img)));
       if (state.cover && state.cover.file) pending.push(state.cover);
 
-      const existing = await listFolder(folder);
-      const shaToPath = new Map(existing.map((f) => [f.sha, f.path]));
-      const usedNames = new Set(existing.map((f) => f.name));
-      const treeChanges = [];
+      const changes = [];
+      if (pending.length) {
+        const existing = await core.listFolder(folder);
+        const shaToPath = new Map(existing.map((f) => [f.sha, f.path]));
+        const usedNames = new Set(existing.map((f) => f.name));
 
-      for (let n = 0; n < pending.length; n += 1) {
-        const item = pending[n];
-        setStatus(`Caricamento immagine ${n + 1} di ${pending.length}…`);
-        const prepared = await prepareFile(item.file);
-        const sha = await gitBlobSha(prepared.bytes);
+        for (let n = 0; n < pending.length; n += 1) {
+          const item = pending[n];
+          setStatus(`Caricamento immagine ${n + 1} di ${pending.length}…`);
+          const prepared = await prepareFile(item.file);
+          const sha = await core.gitBlobSha(prepared.bytes);
 
-        let path = shaToPath.get(sha);
-        if (!path) {
-          let name = `${prepared.baseName}.${prepared.ext}`;
-          for (let k = 2; usedNames.has(name); k += 1) name = `${prepared.baseName}-${k}.${prepared.ext}`;
-          usedNames.add(name);
-          path = `${folder}/${name}`;
-          const blob = await gh(`${repoUrl}/git/blobs`, {
-            method: "POST",
-            body: { content: bytesToBase64(prepared.bytes), encoding: "base64" },
-          });
-          treeChanges.push({ path, mode: "100644", type: "blob", sha: blob.sha });
-          shaToPath.set(sha, path);
+          let path = shaToPath.get(sha);
+          if (!path) {
+            let name = `${prepared.baseName}.${prepared.ext}`;
+            for (let k = 2; usedNames.has(name); k += 1) name = `${prepared.baseName}-${k}.${prepared.ext}`;
+            usedNames.add(name);
+            path = `${folder}/${name}`;
+            changes.push({ path, sha: await core.uploadBlob(prepared.bytes) });
+            shaToPath.set(sha, path);
+          }
+          item.pendingSrc = encodePath(path);
         }
-        item.pendingSrc = encodePath(path);
-      }
-
-      // I percorsi nelle pagine vengono aggiornati solo ora che i file sono pronti
-      pending.forEach((item) => {
-        item.src = item.pendingSrc;
-      });
-
-      // 2. Nuovo HTML della pagina (galleria + copertina)
-      setStatus("Aggiornamento della pagina…");
-      const nextSource = buildPageSource(state.source);
-      treeChanges.push({ path: pageFile, mode: "100644", type: "blob", content: nextSource });
-
-      // La copertina è usata anche come anteprima in lavori.html
-      const changedTexts = new Map([[pageFile, nextSource]]);
-      if (state.cover && state.cover.file && entries.has("lavori.html")) {
-        const lavori = await readFile("lavori.html");
-        const pattern = new RegExp(`(<a\\b[^>]*href="${escRegex(pageFile)}"[^>]*\\bdata-preview=")[^"]*(")`);
-        if (pattern.test(lavori.text)) {
-          const updated = lavori.text.replace(pattern, `$1${escAttr(state.cover.src)}$2`);
-          treeChanges.push({ path: "lavori.html", mode: "100644", type: "blob", content: updated });
-          changedTexts.set("lavori.html", updated);
-        }
-      }
-
-      // 3. Eliminazione dei file non più usati da nessuna pagina
-      const nowUsed = collectSrcs();
-      const removed = [...state.originalSrcs]
-        .filter((src) => !nowUsed.has(src))
-        .map(repoPath)
-        .filter((path) => path && path.startsWith("images/") && entries.has(path));
-
-      const toDelete = [];
-      if (removed.length) {
-        setStatus("Verifica dei riferimenti alle immagini rimosse…");
-        const textFiles = [...entries.keys()].filter((path) => TEXT_EXT.test(path) && !path.startsWith("node_modules/") && !path.startsWith("src/"));
-        const texts = await Promise.all(
-          textFiles.map(async (path) => {
-            if (changedTexts.has(path)) return changedTexts.get(path);
-            const blob = await gh(`${repoUrl}/git/blobs/${entries.get(path).sha}`);
-            return base64ToText(blob.content);
-          }),
-        );
-        const corpus = texts.join("\n");
-        removed.forEach((path) => {
-          const encoded = encodePath(path);
-          const name = path.split("/").pop();
-          const stillUsed =
-            corpus.includes(path) || corpus.includes(encoded) || corpus.includes(encodeURI(path)) ||
-            (name.includes(" ") && corpus.includes(path.replace(/ /g, "%20")));
-          if (!stillUsed) toDelete.push(path);
+        pending.forEach((item) => {
+          item.previousSrc = item.src;
+          item.src = item.pendingSrc;
         });
       }
 
-      if (toDelete.length) {
-        const ok = confirm(
-          `Queste immagini non sono più usate in nessuna pagina e verranno eliminate dal repository:\n\n${toDelete.join("\n")}\n\nAnnulla = mantieni i file.`,
-        );
-        if (ok) toDelete.forEach((path) => treeChanges.push({ path, mode: "100644", type: "blob", sha: null }));
+      // 2. Pagina del progetto
+      setStatus("Aggiornamento della pagina…");
+      const nextSource = buildPageSource(state.source);
+      changes.push({ path: pageFile, content: nextSource });
+      const changedTexts = new Map([[pageFile, nextSource]]);
+
+      // 3. Elenco lavori: nome, anno, tipologia, anteprima della copertina; ordinato per anno
+      if (state.listing && ctx.entries.has("lavori.html")) {
+        const lavori = await core.readBlobText(ctx, "lavori.html");
+        const items = core.parseLavori(lavori);
+        const entry = items.find((item) => item.href === pageFile);
+        if (entry) {
+          entry.name = state.listing.name.trim();
+          entry.year = state.listing.year.trim();
+          entry.category = state.listing.category.trim();
+          if (state.cover && repoPath(state.cover.src)) entry.preview = state.cover.src;
+          const updated = core.renderLavori(lavori, items);
+          if (updated !== lavori) {
+            changes.push({ path: "lavori.html", content: updated });
+            changedTexts.set("lavori.html", updated);
+          }
+        }
       }
 
-      // 4. Commit
-      setStatus("Salvataggio…");
-      const newTree = await gh(`${repoUrl}/git/trees`, {
-        method: "POST",
-        body: { base_tree: headCommit.tree.sha, tree: treeChanges },
-      });
-      const commit = await gh(`${repoUrl}/git/commits`, {
-        method: "POST",
-        body: { message: `CMS: aggiornate le immagini di ${pageFile}`, tree: newTree.sha, parents: [headSha] },
-      });
-      await gh(`${repoUrl}/git/refs/heads/${REPO.branch}`, { method: "PATCH", body: { sha: commit.sha, force: false } });
+      // 4. Immagini non più usate da nessuna pagina
+      const nowUsed = collectSrcs();
+      pending.forEach((item) => nowUsed.add(item.src));
+      const removed = [...state.originalSrcs].filter((src) => !nowUsed.has(src)).map(repoPath);
+      if (removed.length) {
+        setStatus("Verifica dei riferimenti alle immagini rimosse…");
+        const unused = await core.findUnreferenced(ctx, removed, changedTexts);
+        if (
+          unused.length &&
+          confirm(`Queste immagini non sono più usate in nessuna pagina e verranno eliminate dal repository:\n\n${unused.join("\n")}\n\nAnnulla = mantieni i file.`)
+        ) {
+          unused.forEach((path) => changes.push({ path, delete: true }));
+        }
+      }
 
-      // Stato aggiornato: il prossimo salvataggio parte da questa versione
-      const fresh = await readFile(pageFile);
+      // 5. Commit
+      setStatus("Salvataggio…");
+      await core.commit(ctx, changes, `CMS: aggiornato ${pageFile}`);
+
+      const fresh = await core.readFile(pageFile);
       state.source = fresh.text;
       state.sha = fresh.sha;
       pending.forEach((item) => {
         delete item.file;
         delete item.pendingSrc;
+        delete item.previousSrc;
       });
       state.originalSrcs = collectSrcs();
       state.dirty = false;
       state.busy = false;
       updateToolbar();
+      if (state.view === "content") renderPanel();
       setStatus("Salvato. Il sito pubblico si aggiorna entro 1–2 minuti.", "ok");
     } catch (error) {
+      // Ripristina i percorsi: un nuovo "Salva" ricarica tutto da capo
+      pending.forEach((item) => {
+        if (item.pendingSrc && "previousSrc" in item) item.src = item.previousSrc;
+        delete item.pendingSrc;
+        delete item.previousSrc;
+      });
       state.busy = false;
-      // I file eventualmente già preparati restano in attesa: un nuovo "Salva" riprova tutto
-      state.rows.forEach((row) => row.images.forEach((img) => delete img.pendingSrc));
+      updateToolbar();
+      setStatus(error.message || String(error), "error");
+    }
+  };
+
+  /* ---------- Eliminazione del progetto ---------- */
+  const removeProject = async () => {
+    const name = (state.listing && state.listing.name) || plainTitle();
+    if (!confirm(`Eliminare definitivamente il progetto "${name}"?\n\nLa pagina ${pageFile} e la sua voce nell'elenco lavori verranno rimosse.`)) return;
+    state.busy = true;
+    updateToolbar();
+    setStatus("Eliminazione del progetto…");
+    try {
+      await core.deleteProject(pageFile, async (paths) =>
+        confirm(`Eliminare anche le immagini usate solo da questo progetto?\n\n${paths.join("\n")}\n\nAnnulla = mantieni le immagini.`),
+      );
+      state.dirty = false;
+      location.href = "admin.html?eliminato=" + encodeURIComponent(name);
+    } catch (error) {
+      state.busy = false;
       updateToolbar();
       setStatus(error.message || String(error), "error");
     }
@@ -768,27 +953,41 @@
   const start = async () => {
     document.body.classList.add("cms-active");
     try {
-      const repo = await gh(repoUrl);
-      if (!repo.permissions || !repo.permissions.push) {
-        clearToken();
-        throw new Error("Il token non ha i permessi di scrittura su questo repository.");
-      }
-      const file = await readFile(pageFile);
+      await core.verifyAccess();
+      const [file, lavori] = await Promise.all([
+        core.readFile(pageFile),
+        core.readFile("lavori.html").catch(() => null),
+      ]);
       const parsed = parseSource(file.text);
+      const items = lavori ? core.parseLavori(lavori.text) : [];
+      const entry = items.find((item) => item.href === pageFile);
+
       Object.assign(state, {
-        active: true,
         source: file.text,
         sha: file.sha,
         rows: parsed.rows,
         cover: parsed.cover,
+        title: parsed.title,
+        meta: parsed.meta,
+        intro: parsed.intro,
+        hasIntro: parsed.hasIntro,
+        details: parsed.details,
+        listing: entry ? { name: entry.name, year: entry.year, category: entry.category } : null,
+        categories: [...new Set(items.map((item) => item.category).filter(Boolean))].sort(),
         selected: null,
+        view: "content",
         dirty: false,
         busy: false,
       });
       state.originalSrcs = collectSrcs();
       if (coverEl && state.cover) coverEl.src = state.cover.src;
-      if (!ui.toolbar) buildToolbar();
-      render();
+
+      // Mostra tutto subito (senza le comparse allo scroll) e con i testi del file salvato
+      document.querySelectorAll(".project-reveal").forEach((el) => el.classList.add("is-visible"));
+      previewTexts();
+
+      buildToolbar();
+      renderGallery();
       setStatus("Pronto");
     } catch (error) {
       document.body.classList.remove("cms-active");
@@ -811,11 +1010,11 @@
     }
   });
 
-  // Pulsante di accesso alla modalità modifica (visibile solo a chi ha il token)
+  // Pulsante di accesso alla modalità modifica (visibile solo a chi ha effettuato l'accesso)
   const launcher = $("button", {
     type: "button",
     class: "cms-launcher",
-    text: "Modifica immagini",
+    text: "Modifica progetto",
     onclick: () => {
       launcher.remove();
       start();

@@ -6,25 +6,35 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Accesso CMS — Alessio Palermo</title>
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/cms-core.js"></script>
   <style>
-    .admin-wrap { width: min(40rem, 100% - 32px); margin: 0 auto; padding: 8vh 0 4rem; font-family: "Funnel Sans", sans-serif; }
+    .admin-wrap { width: min(52rem, 100% - 32px); margin: 0 auto; padding: 8vh 0 4rem; font-family: "Funnel Sans", sans-serif; }
     .admin-wrap h1 { margin: 0 0 2rem; font-family: "Funnel Display", sans-serif; font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 600; line-height: 1; text-transform: uppercase; }
-    .admin-wrap h1 span { color: var(--accent); }
+    .admin-wrap h1 span, .admin-wrap h2 { color: var(--accent); }
+    .admin-wrap h2 { margin: 3rem 0 1rem; font: 600 clamp(1.4rem, 3vw, 2rem) "Funnel Display", sans-serif; text-transform: uppercase; }
     .admin-form { display: flex; flex-direction: column; gap: 1rem; }
     .admin-form label { display: flex; flex-direction: column; gap: 0.4rem; font-size: 1rem; }
-    .admin-form input[type="password"] { min-height: 48px; padding: 0 12px; border: 1px solid #fff; border-radius: 0; color: #fff; background: #000; font: inherit; }
+    .admin-form input[type="password"], .admin-form input[type="text"] { min-height: 48px; padding: 0 12px; border: 1px solid #fff; border-radius: 0; color: #fff; background: #000; font: inherit; }
     .admin-form .admin-check { flex-direction: row; align-items: center; gap: 0.6rem; min-height: 44px; }
     .admin-form .admin-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+    .admin-grid { display: grid; grid-template-columns: 2fr 1fr 1.4fr; gap: 1rem; }
+    @media (max-width: 620px) { .admin-grid { grid-template-columns: 1fr 1fr; } .admin-grid label:first-child { grid-column: 1 / -1; } }
     .admin-btn { min-height: 48px; padding: 0 20px; border: 0; color: #000; background: var(--accent); font: 700 1rem "Funnel Sans", sans-serif; text-transform: uppercase; cursor: pointer; }
+    .admin-btn:disabled { opacity: 0.4; cursor: default; }
     .admin-btn--ghost { color: #fff; background: none; border: 1px solid #fff; }
     .admin-msg { min-height: 1.5em; margin: 0; }
     .admin-msg[data-kind="error"] { font-weight: 700; }
     .admin-msg[data-kind="error"]::before { content: "Errore: "; color: var(--accent); }
+    .admin-msg[data-kind="ok"] { color: var(--accent); }
     .admin-help { margin-top: 2.5rem; color: #bbb; font-size: 0.95rem; line-height: 1.5; }
-    .admin-help a { color: var(--accent); }
-    .admin-pages { display: grid; gap: 0; margin: 0 0 2rem; padding: 0; list-style: none; }
-    .admin-pages a { display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid var(--accent); font: 300 clamp(1.2rem, 3vw, 1.8rem) "Funnel Display", sans-serif; text-decoration: none; text-transform: uppercase; }
-    .admin-pages a:hover, .admin-pages a:focus-visible { color: #000; background: var(--accent); outline: none; }
+    .admin-help a, .admin-msg a { color: var(--accent); }
+    .admin-pages { margin: 0 0 1rem; padding: 0; list-style: none; }
+    .admin-page { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 0.5rem 1rem; min-height: 56px; padding: 6px 0; border-bottom: 2px solid var(--accent); }
+    .admin-page-name { font: 300 clamp(1.1rem, 2.6vw, 1.6rem) "Funnel Display", sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
+    .admin-page-meta { color: var(--accent); font-size: 0.95rem; text-transform: uppercase; white-space: nowrap; }
+    .admin-page a, .admin-page button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #fff; color: #fff; background: none; font: 600 0.9rem "Funnel Sans", sans-serif; text-decoration: none; text-transform: uppercase; cursor: pointer; }
+    .admin-page a:hover, .admin-page a:focus-visible, .admin-page button:hover, .admin-page button:focus-visible { color: #000; background: #fff; outline: none; }
+    @media (max-width: 620px) { .admin-page { grid-template-columns: minmax(0, 1fr) auto; } .admin-page-meta { grid-column: 1 / -1; grid-row: 2; } }
   </style>
 </head>
 <body>
@@ -54,65 +64,38 @@
 
     <!-- Dopo l'accesso -->
     <section id="dashboard" hidden>
-      <p>Accesso effettuato. Scegli la pagina da modificare:</p>
+      <p class="admin-msg" id="dash-msg" role="status" aria-live="polite"></p>
+
+      <h2>Progetti</h2>
+      <p>L'ordine è quello della pagina Lavori: per anno, dal più recente.</p>
       <ul class="admin-pages" id="pages"></ul>
+
+      <h2>Nuovo progetto</h2>
+      <form class="admin-form" id="new-form" autocomplete="off">
+        <div class="admin-grid">
+          <label>Nome del progetto <input type="text" id="new-name" required></label>
+          <label>Anno <input type="text" id="new-year" required inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="2026"></label>
+          <label>Tipologia <input type="text" id="new-category" required list="categories" placeholder="Branding"></label>
+        </div>
+        <datalist id="categories"></datalist>
+        <button class="admin-btn" type="submit" id="new-submit">Crea progetto</button>
+      </form>
+
+      <h2>Sessione</h2>
       <button class="admin-btn admin-btn--ghost" type="button" id="logout">Esci</button>
     </section>
   </main>
 
   <script>
     (() => {
-      const KEY = "cms-token";
-      const REPO = "/repos/Alepalee/portfolio";
+      const core = window.CMSCore;
       const $ = (id) => document.getElementById(id);
 
-      const store = {
-        get() {
-          try { return sessionStorage.getItem(KEY) || localStorage.getItem(KEY); } catch (e) { return null; }
-        },
-        set(token, remember) {
-          try {
-            this.clear();
-            (remember ? localStorage : sessionStorage).setItem(KEY, token);
-            return true;
-          } catch (e) { return false; }
-        },
-        clear() {
-          try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (e) { /* niente */ }
-        },
-      };
-
-      // La verifica è fatta da GitHub: il token deve avere permesso di scrittura sul repository
-      const verify = async (token) => {
-        const res = await fetch(`https://api.github.com${REPO}`, {
-          cache: "no-store",
-          headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` },
-        });
-        if (res.status === 401) throw new Error("token non valido o scaduto.");
-        if (!res.ok) throw new Error(`GitHub ha risposto ${res.status}.`);
-        const repo = await res.json();
-        if (!repo.permissions || !repo.permissions.push) throw new Error("il token non ha il permesso di scrittura sul repository.");
-      };
-
-      const showDashboard = async () => {
-        $("login").hidden = true;
-        $("dashboard").hidden = false;
-        const list = $("pages");
-        list.replaceChildren();
-        try {
-          const html = await (await fetch("lavori.html", { cache: "no-store" })).text();
-          const doc = new DOMParser().parseFromString(html, "text/html");
-          doc.querySelectorAll(".unified-project-link").forEach((link) => {
-            const li = document.createElement("li");
-            const a = document.createElement("a");
-            a.href = `${link.getAttribute("href")}?edit`;
-            a.textContent = link.querySelector(".unified-project-name").textContent.trim();
-            li.append(a);
-            list.append(li);
-          });
-        } catch (e) {
-          list.innerHTML = "<li>Apri una pagina progetto e usa il pulsante “Modifica immagini”.</li>";
-        }
+      const message = (id, text, kind = "") => {
+        const el = $(id);
+        el.dataset.kind = kind;
+        el.textContent = text;
+        return el;
       };
 
       const showLogin = () => {
@@ -120,32 +103,138 @@
         $("login").hidden = false;
       };
 
+      const renderPages = (items) => {
+        const list = $("pages");
+        list.replaceChildren();
+        items.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "admin-page";
+
+          const name = document.createElement("span");
+          name.className = "admin-page-name";
+          name.textContent = item.name;
+
+          const meta = document.createElement("span");
+          meta.className = "admin-page-meta";
+          meta.textContent = `${item.year} · ${item.category}`;
+
+          const edit = document.createElement("a");
+          edit.href = `${item.href}?edit`;
+          edit.textContent = "Modifica";
+
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "Elimina";
+          remove.addEventListener("click", () => deleteProject(item, remove));
+
+          li.append(name, meta, edit, remove);
+          list.append(li);
+        });
+
+        const datalist = $("categories");
+        datalist.replaceChildren(
+          ...[...new Set(items.map((item) => item.category).filter(Boolean))].sort().map((category) => {
+            const option = document.createElement("option");
+            option.value = category;
+            return option;
+          }),
+        );
+      };
+
+      // L'elenco viene letto dal repository (non dal sito pubblicato): così è sempre aggiornato
+      const loadPages = async () => {
+        const lavori = await core.readFile("lavori.html");
+        renderPages(core.parseLavori(lavori.text));
+      };
+
+      const showDashboard = async () => {
+        $("login").hidden = true;
+        $("dashboard").hidden = false;
+        const removed = new URLSearchParams(location.search).get("eliminato");
+        if (removed) message("dash-msg", `Progetto "${removed}" eliminato.`, "ok");
+        try {
+          await loadPages();
+        } catch (error) {
+          message("dash-msg", error.message, "error");
+        }
+      };
+
+      const deleteProject = async (item, buttonEl) => {
+        if (!confirm(`Eliminare definitivamente il progetto "${item.name}"?\n\nLa pagina ${item.href} e la sua voce nell'elenco lavori verranno rimosse.`)) return;
+        buttonEl.disabled = true;
+        message("dash-msg", `Eliminazione di "${item.name}"…`);
+        try {
+          await core.deleteProject(item.href, async (paths) =>
+            confirm(`Eliminare anche le immagini usate solo da questo progetto?\n\n${paths.join("\n")}\n\nAnnulla = mantieni le immagini.`),
+          );
+          message("dash-msg", `Progetto "${item.name}" eliminato. Il sito pubblico si aggiorna entro 1–2 minuti.`, "ok");
+          await loadPages();
+        } catch (error) {
+          buttonEl.disabled = false;
+          message("dash-msg", error.message, "error");
+        }
+      };
+
+      $("new-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const title = $("new-name").value.trim();
+        const year = $("new-year").value.trim();
+        const category = $("new-category").value.trim();
+        if (!/^\d{4}$/.test(year)) {
+          message("dash-msg", "l'anno deve essere di 4 cifre (es. 2026).", "error");
+          return;
+        }
+        $("new-submit").disabled = true;
+        message("dash-msg", "Creazione del progetto…");
+        try {
+          const file = await core.createProject({ title, year, category });
+          event.target.reset();
+          const msg = message(
+            "dash-msg",
+            `Progetto creato (${file}). La pagina sarà online entro 1–2 minuti: poi aprila per aggiungere testi e immagini → `,
+            "ok",
+          );
+          const link = document.createElement("a");
+          link.href = `${file}?edit`;
+          link.textContent = "Modifica il nuovo progetto";
+          msg.append(link);
+          await loadPages();
+        } catch (error) {
+          message("dash-msg", error.message, "error");
+        } finally {
+          $("new-submit").disabled = false;
+        }
+      });
+
       $("login-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const token = $("token").value.trim();
-        const msg = $("login-msg");
-        msg.dataset.kind = "";
-        msg.textContent = "Verifica in corso…";
+        message("login-msg", "Verifica in corso…");
+        if (!core.setToken(token, $("remember").checked)) {
+          message("login-msg", "il browser non consente di salvare la sessione.", "error");
+          return;
+        }
         try {
-          await verify(token);
-          if (!store.set(token, $("remember").checked)) throw new Error("il browser non consente di salvare la sessione.");
+          await core.verifyAccess();
           $("token").value = "";
-          msg.textContent = "";
+          message("login-msg", "");
           showDashboard();
         } catch (error) {
-          msg.dataset.kind = "error";
-          msg.textContent = error.message;
+          core.clearToken();
+          message("login-msg", error.message, "error");
         }
       });
 
       $("logout").addEventListener("click", () => {
-        store.clear();
+        core.clearToken();
         showLogin();
       });
 
-      const existing = store.get();
-      if (existing) {
-        verify(existing).then(showDashboard, () => { store.clear(); showLogin(); });
+      if (core.getToken()) {
+        core.verifyAccess().then(showDashboard, () => {
+          core.clearToken();
+          showLogin();
+        });
       } else {
         showLogin();
       }

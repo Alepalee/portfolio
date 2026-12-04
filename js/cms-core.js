@@ -1,0 +1,447 @@
+/* ==========================================================================
+   CMS PRIVATO — funzioni condivise (usate da admin.html e da js/cms.js)
+   --------------------------------------------------------------------------
+   Il sito è statico (GitHub Pages): ogni modifica diventa un commit nel repository
+   tramite l'API di GitHub, che verifica lato server i permessi del token.
+   Nessuna credenziale è scritta nel codice.
+   ========================================================================== */
+
+(() => {
+  "use strict";
+
+  const REPO = { owner: "Alepalee", repo: "portfolio", branch: "main" };
+  const TOKEN_KEY = "cms-token";
+  const API = "https://api.github.com";
+  const repoUrl = `/repos/${REPO.owner}/${REPO.repo}`;
+  const TEXT_EXT = /\.(html|css|js)$/i; // file in cui cercare riferimenti prima di eliminare un'immagine
+  const EMPTY_IMAGE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+  /* ---------- Token ---------- */
+  const getToken = () => {
+    try {
+      return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
+    } catch (error) {
+      return null;
+    }
+  };
+
+  const setToken = (token, remember) => {
+    try {
+      clearToken();
+      (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  };
+
+  const clearToken = () => {
+    try {
+      sessionStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+    } catch (error) {
+      /* niente da fare */
+    }
+  };
+
+  /* ---------- Testo e codifiche ---------- */
+  const escAttr = (value) =>
+    String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  const escHtml = (value) =>
+    String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\u00a0/g, "&nbsp;");
+
+  const escRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  const bytesToBase64 = (bytes) => {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(binary);
+  };
+
+  const base64ToText = (b64) => {
+    const binary = atob(b64.replace(/\s/g, ""));
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    return new TextDecoder("utf-8").decode(bytes);
+  };
+
+  // Stesso hash che Git usa per i file: serve a riconoscere immagini già presenti (niente duplicati)
+  const gitBlobSha = async (bytes) => {
+    const header = new TextEncoder().encode(`blob ${bytes.length}\0`);
+    const data = new Uint8Array(header.length + bytes.length);
+    data.set(header);
+    data.set(bytes, header.length);
+    const hash = await crypto.subtle.digest("SHA-1", data);
+    return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  };
+
+  const slugify = (name) =>
+    String(name)
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "progetto";
+
+  // Percorso nel repository a partire dall'attributo src (relativo alla radice del sito)
+  const repoPath = (src) => {
+    if (!src || /^(https?:|data:|blob:|\/\/)/.test(src)) return null;
+    try {
+      return decodeURIComponent(src.replace(/^\.\//, "").split(/[?#]/)[0]);
+    } catch (error) {
+      return src;
+    }
+  };
+
+  const encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
+
+  /* Testo "ricco" semplificato usato nei campi del CMS:
+     *parole* = evidenziate in verde (span.text-accent), a capo = <br> */
+  const richToHtml = (text) =>
+    escHtml(String(text).trim())
+      .replace(/\*([^*\n]+)\*/g, '<span class="text-accent">$1</span>')
+      .replace(/\n/g, "<br>");
+
+  const htmlToRich = (node) => {
+    let out = "";
+    node.childNodes.forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        out += child.textContent.replace(/\s+/g, " ");
+      } else if (child.nodeName === "BR") {
+        out += "\n";
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        const inner = htmlToRich(child);
+        out += child.classList.contains("text-accent") ? `*${inner.trim()}*` : inner;
+      }
+    });
+    return out.replace(/ *\n */g, "\n").trim();
+  };
+
+  /* ---------- API GitHub ---------- */
+  const gh = async (path, options = {}) => {
+    const token = getToken();
+    if (!token) throw new Error("Accesso richiesto: entra da admin.html.");
+    const response = await fetch(`${API}${path}`, {
+      method: options.method || "GET",
+      cache: "no-store",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+
+    if (response.status === 401) {
+      clearToken();
+      throw new Error("Sessione non valida o scaduta: accedi di nuovo da admin.html.");
+    }
+    if (!response.ok) {
+      let message = `${response.status}`;
+      try {
+        message = (await response.json()).message || message;
+      } catch (error) {
+        /* risposta senza JSON */
+      }
+      const error = new Error(`GitHub: ${message}`);
+      error.status = response.status;
+      throw error;
+    }
+    return response.status === 204 ? null : response.json();
+  };
+
+  // La verifica dei permessi è fatta da GitHub: serve il permesso di scrittura sul repository
+  const verifyAccess = async () => {
+    const repo = await gh(repoUrl);
+    if (!repo.permissions || !repo.permissions.push) {
+      clearToken();
+      throw new Error("Il token non ha il permesso di scrittura su questo repository.");
+    }
+    return true;
+  };
+
+  const readFile = async (path) => {
+    const data = await gh(`${repoUrl}/contents/${encodePath(path)}?ref=${REPO.branch}`);
+    return { text: base64ToText(data.content), sha: data.sha };
+  };
+
+  const listFolder = async (folder) => {
+    try {
+      const items = await gh(`${repoUrl}/contents/${encodePath(folder)}?ref=${REPO.branch}`);
+      return Array.isArray(items) ? items.filter((item) => item.type === "file") : [];
+    } catch (error) {
+      if (error.status === 404) return [];
+      throw error;
+    }
+  };
+
+  /* ---------- Commit in più passaggi ----------
+     begin() legge lo stato attuale del branch; commit() crea un unico commit con tutte le modifiche.
+     Ogni modifica: { path, content } (testo), { path, sha } (file già caricato come blob) o { path, delete: true }. */
+  const begin = async () => {
+    const ref = await gh(`${repoUrl}/git/ref/heads/${REPO.branch}`);
+    const headSha = ref.object.sha;
+    const headCommit = await gh(`${repoUrl}/git/commits/${headSha}`);
+    const tree = await gh(`${repoUrl}/git/trees/${headCommit.tree.sha}?recursive=1`);
+    const entries = new Map(tree.tree.filter((e) => e.type === "blob").map((e) => [e.path, e]));
+    return { headSha, treeSha: headCommit.tree.sha, entries };
+  };
+
+  const uploadBlob = async (bytes) =>
+    (await gh(`${repoUrl}/git/blobs`, { method: "POST", body: { content: bytesToBase64(bytes), encoding: "base64" } })).sha;
+
+  const readBlobText = async (ctx, path) => {
+    const blob = await gh(`${repoUrl}/git/blobs/${ctx.entries.get(path).sha}`);
+    return base64ToText(blob.content);
+  };
+
+  const commit = async (ctx, changes, message) => {
+    const tree = changes.map((change) => {
+      if (change.delete) return { path: change.path, mode: "100644", type: "blob", sha: null };
+      if (change.sha) return { path: change.path, mode: "100644", type: "blob", sha: change.sha };
+      return { path: change.path, mode: "100644", type: "blob", content: change.content };
+    });
+    const newTree = await gh(`${repoUrl}/git/trees`, { method: "POST", body: { base_tree: ctx.treeSha, tree } });
+    const created = await gh(`${repoUrl}/git/commits`, {
+      method: "POST",
+      body: { message, tree: newTree.sha, parents: [ctx.headSha] },
+    });
+    try {
+      await gh(`${repoUrl}/git/refs/heads/${REPO.branch}`, { method: "PATCH", body: { sha: created.sha, force: false } });
+    } catch (error) {
+      if (error.status === 422 || error.status === 409) {
+        throw new Error("Il sito è stato modificato altrove nello stesso momento. Ricarica la pagina e riprova.");
+      }
+      throw error;
+    }
+    return created.sha;
+  };
+
+  /* Restituisce, tra i percorsi indicati, quelli non più usati da nessun file del sito.
+     changedTexts: testi già aggiornati in questo commit (percorso → testo); excluded: file che verranno eliminati. */
+  const findUnreferenced = async (ctx, paths, changedTexts = new Map(), excluded = new Set()) => {
+    const candidates = [...new Set(paths)].filter((path) => path && path.startsWith("images/") && ctx.entries.has(path));
+    if (!candidates.length) return [];
+    const textFiles = [...ctx.entries.keys()].filter(
+      (path) => TEXT_EXT.test(path) && !excluded.has(path) && !path.startsWith("node_modules/") && !path.startsWith("src/"),
+    );
+    const texts = await Promise.all(
+      textFiles.map((path) => (changedTexts.has(path) ? changedTexts.get(path) : readBlobText(ctx, path))),
+    );
+    const corpus = texts.join("\n");
+    return candidates.filter((path) => {
+      const variants = [path, encodePath(path), encodeURI(path), path.replace(/ /g, "%20")];
+      return !variants.some((variant) => corpus.includes(variant));
+    });
+  };
+
+  /* ---------- Elenco lavori (lavori.html) ---------- */
+  const LIST_RE = /(<ol class="unified-project-list">)([\s\S]*?)(\n([ \t]*)<\/ol>)/;
+
+  const parseLavori = (text) => {
+    const match = text.match(LIST_RE);
+    if (!match) throw new Error("Elenco dei lavori non trovato in lavori.html.");
+    const doc = new DOMParser().parseFromString(`<ol>${match[2]}</ol>`, "text/html");
+    return [...doc.querySelectorAll("li")].map((li) => {
+      const link = li.querySelector(".unified-project-link");
+      const pick = (selector) => (li.querySelector(selector)?.textContent || "").replace(/[ \t\r\n]+/g, " ").trim();
+      return {
+        href: link?.getAttribute("href") || "",
+        preview: link?.getAttribute("data-preview") || "",
+        name: pick(".unified-project-name"),
+        year: pick(".unified-project-year"),
+        category: pick(".unified-project-category"),
+      };
+    });
+  };
+
+  // Riscrive l'elenco ordinandolo per anno (dal più recente); a parità di anno resta l'ordine esistente
+  const renderLavori = (text, items) => {
+    const match = text.match(LIST_RE);
+    if (!match) throw new Error("Elenco dei lavori non trovato in lavori.html.");
+    const i1 = `${match[4]}  `;
+    const i2 = `${i1}  `;
+    const i3 = `${i2}  `;
+    const sorted = items
+      .map((item, index) => ({ item, index }))
+      .sort((a, b) => (parseInt(b.item.year, 10) || 0) - (parseInt(a.item.year, 10) || 0) || a.index - b.index)
+      .map(({ item }) => item);
+    const markup = sorted
+      .map((item) => {
+        const preview = item.preview ? ` data-preview="${escAttr(item.preview)}"` : "";
+        return [
+          `${i1}<li class="unified-project-item">`,
+          `${i2}<a class="unified-project-link" href="${escAttr(item.href)}"${preview}>`,
+          `${i3}<span class="unified-project-name">${escHtml(item.name)}</span>`,
+          `${i3}<span class="unified-project-meta unified-project-year">${escHtml(item.year)}</span>`,
+          `${i3}<span class="unified-project-meta unified-project-category">${escHtml(item.category)}</span>`,
+          `${i2}</a>`,
+          `${i1}</li>`,
+        ].join("\n");
+      })
+      .join("\n");
+    return text.replace(match[0], `${match[1]}\n${markup}${match[3]}`);
+  };
+
+  /* ---------- Nuova pagina progetto ---------- */
+  const projectTemplate = ({ title, year, category }) => {
+    const t = escHtml(title);
+    return `<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="${escAttr(title)} — progetto di Alessio Palermo.">
+  <title>${t} — Alessio Palermo</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="script.js" defer></script>
+</head>
+<body class="lavori-page project-page">
+  <main class="landing-page">
+    <div class="landing-canvas">
+      <nav class="works-mode-header" aria-label="Navigazione progetto">
+        <a class="works-home-link" href="index.html">Home</a>
+        <a href="lavori.html">Altri lavori</a>
+      </nav>
+
+      <section class="landing-content">
+        <!-- Prima schermata: titolo, copertina e dati del progetto (il resto appare scrollando) -->
+        <div class="project-hero">
+          <!-- Titolo e immagine di copertina -->
+          <header class="project-header">
+            <h1 class="works-title">${t}</h1>
+            <img class="project-cover" src="${EMPTY_IMAGE}" alt="Copertina del progetto ${escAttr(title)}">
+          </header>
+
+          <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
+          <dl class="project-meta">
+            <div class="project-meta-item">
+              <dt>Progetto</dt>
+              <dd class="project-tag">${escHtml(category)}</dd>
+            </div>
+            <div class="project-meta-item">
+              <dt>Anno</dt>
+              <dd class="project-tag">${escHtml(year)}</dd>
+            </div>
+            <div class="project-meta-item">
+              <dt>Ruolo</dt>
+              <dd class="project-tag">Designer</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Testo introduttivo (le parti in evidenza vanno in <span class="text-accent">) -->
+        <p class="project-intro">
+          Testo introduttivo del progetto.
+        </p>
+
+        <!-- Approfondimento: etichetta a sinistra, testo a destra. Duplica il blocco per altre sezioni -->
+        <div class="project-details">
+          <h2 class="project-tag">Progetto</h2>
+          <div class="project-details-text">
+            <p>Descrizione del progetto.</p>
+          </div>
+        </div>
+
+        <!-- Galleria. Classi riga: --full (1 immagine a tutta larghezza), --pair (2 affiancate),
+             --center (1 immagine centrata, più stretta), --grid (griglia 2 colonne di tavole) -->
+        <section class="project-gallery" aria-label="Immagini del progetto">
+        </section>
+      </section>
+
+      <footer>
+        <p>Copyright 2026 — ©Alessio Palermo</p>
+        <p> <a href="https://www.instagram.com/alepa.archive/">@alepa.archive</a> — <a href="https://www.instagram.com/alepa.le/">@alepa.le</a></p>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>
+`;
+  };
+
+  // Crea pagina + voce nell'elenco lavori in un unico commit. Restituisce il nome del file creato.
+  const createProject = async ({ title, year, category }) => {
+    const ctx = await begin();
+    const base = slugify(title);
+    let file = `${base}.html`;
+    for (let k = 2; ctx.entries.has(file); k += 1) file = `${base}-${k}.html`;
+
+    const lavori = await readBlobText(ctx, "lavori.html");
+    const items = parseLavori(lavori);
+    items.unshift({ href: file, preview: "", name: title, year, category });
+
+    await commit(
+      ctx,
+      [
+        { path: file, content: projectTemplate({ title, year, category }) },
+        { path: "lavori.html", content: renderLavori(lavori, items) },
+      ],
+      `CMS: nuovo progetto ${title}`,
+    );
+    return file;
+  };
+
+  /* Elimina pagina + voce dell'elenco. confirmImages(paths) decide se eliminare anche
+     le immagini che non sono usate da nessun'altra pagina. */
+  const deleteProject = async (file, confirmImages) => {
+    const ctx = await begin();
+    if (!ctx.entries.has(file)) throw new Error(`${file} non esiste nel repository.`);
+
+    const page = await readBlobText(ctx, file);
+    const doc = new DOMParser().parseFromString(page, "text/html");
+    const images = [...doc.querySelectorAll(".project-header img, .project-gallery img")]
+      .map((img) => repoPath(img.getAttribute("src")))
+      .filter(Boolean);
+
+    const lavori = await readBlobText(ctx, "lavori.html");
+    const items = parseLavori(lavori).filter((item) => item.href !== file);
+    const nextLavori = renderLavori(lavori, items);
+
+    const changes = [
+      { path: file, delete: true },
+      { path: "lavori.html", content: nextLavori },
+    ];
+
+    const unused = await findUnreferenced(ctx, images, new Map([["lavori.html", nextLavori]]), new Set([file]));
+    if (unused.length && (await confirmImages(unused))) {
+      unused.forEach((path) => changes.push({ path, delete: true }));
+    }
+
+    await commit(ctx, changes, `CMS: eliminato il progetto ${file}`);
+  };
+
+  window.CMSCore = {
+    REPO,
+    EMPTY_IMAGE,
+    getToken,
+    setToken,
+    clearToken,
+    escAttr,
+    escHtml,
+    escRegex,
+    gitBlobSha,
+    slugify,
+    repoPath,
+    encodePath,
+    richToHtml,
+    htmlToRich,
+    gh,
+    verifyAccess,
+    readFile,
+    listFolder,
+    begin,
+    uploadBlob,
+    readBlobText,
+    commit,
+    findUnreferenced,
+    parseLavori,
+    renderLavori,
+    createProject,
+    deleteProject,
+  };
+})();

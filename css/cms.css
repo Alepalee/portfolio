@@ -329,3 +329,112 @@ body.cms-active .project-gallery {
   accent-color: var(--cms-accent);
 }
 .cms-field input:disabled { opacity: 0.35; }
+
+/* ---------- Pannello "Testi e dati" ---------- */
+.cms-panel--content {
+  right: auto;
+  left: 16px;
+  width: min(440px, calc(100vw - 32px));
+  gap: 18px;
+}
+
+.cms-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.cms-section-title {
+  margin: 0;
+  color: var(--cms-accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cms-field textarea,
+.cms-list-row input {
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid #fff;
+  border-radius: 0;
+  color: #fff;
+  background: #000;
+  font: inherit;
+}
+
+.cms-field textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.cms-two {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+}
+
+.cms-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto auto auto;
+  gap: 4px;
+}
+
+.cms-list-row input {
+  width: 100%;
+  min-width: 0;
+}
+
+.cms-list-row .cms-btn {
+  padding: 2px 8px;
+}
+
+.cms-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+}
+
+.cms-block-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cms-block-head strong {
+  flex: 1;
+}
+
+.cms-btn--accent {
+  border-color: var(--cms-accent);
+  color: var(--cms-accent);
+}
+
+a.cms-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* Le comparse allo scroll non servono mentre si modifica */
+body.cms-active .project-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 700px) {
+  .cms-panel--content {
+    left: 0;
+    width: 100%;
+    max-height: 70dvh;
+  }
+
+  .cms-list-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

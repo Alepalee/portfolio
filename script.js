@@ -519,10 +519,13 @@ document.addEventListener("DOMContentLoaded", () => {
     style.rel = "stylesheet";
     style.href = "css/cms.css";
     document.head.appendChild(style);
-    const script = document.createElement("script");
-    script.src = "js/cms.js";
-    script.defer = true;
-    document.body.appendChild(script);
+    // prima le funzioni condivise, poi l'editor (in quest'ordine)
+    ["js/cms-core.js", "js/cms.js"].forEach((src) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = false;
+      document.body.appendChild(script);
+    });
   };
 
   if (document.readyState === "loading") {
