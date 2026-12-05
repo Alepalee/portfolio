@@ -17,6 +17,7 @@
   if (!core || !core.getToken()) return;
 
   const { escAttr, escHtml, repoPath, encodePath, slugify, richToHtml, htmlToRich } = core;
+  const { framingPoint, framingStyle, applyFraming, parseFraming, FRAMING_ZOOM_MAX } = core;
 
   const MAX_SIDE = 2400; // lato massimo delle immagini ottimizzate (px)
   const LAYOUTS = { full: "Intera", pair: "Coppia", center: "Centrata", grid: "Griglia" };
@@ -94,6 +95,7 @@
     // immagine per la home (data-home in lavori.html): un'immagine della galleria (stesso oggetto)
     // oppure un'immagine solo per la home { src, file?, blobUrl? }; null = il progetto non compare nella home
     home: null,
+    homeFraming: { pos: "", zoom: 1 }, // sua inquadratura nella finestra della home (data-home-style)
     originalSrcs: new Set(),
     selected: null,
     // interfaccia
@@ -122,7 +124,7 @@
         alt: img.getAttribute("alt") || "",
         ratio: img.style.aspectRatio || "",
         fit: img.style.objectFit || "",
-        pos: img.style.objectPosition || "",
+        ...parseFraming(img.getAttribute("style")), // pos e zoom
       })),
     }));
     const cover = doc.querySelector(".project-cover");
@@ -130,7 +132,13 @@
     const intro = doc.querySelector(".project-intro");
     return {
       rows,
-      cover: cover ? { src: cover.getAttribute("src") || "" } : null,
+      cover: cover
+        ? {
+            src: cover.getAttribute("src") || "",
+            fit: cover.style.objectFit === "cover" ? "cover" : "", // "" = intera (come da style.css)
+            ...parseFraming(cover.getAttribute("style")),
+          }
+        : null,
       title: title ? htmlToRich(title) : "",
       meta: [...doc.querySelectorAll(".project-meta .project-meta-item")].map((item) => ({
         label: (item.querySelector("dt")?.textContent || "").trim(),
@@ -173,7 +181,8 @@
     const parts = [];
     if (img.ratio) parts.push(`aspect-ratio: ${img.ratio}`);
     if (img.fit) parts.push(`object-fit: ${img.fit}`);
-    if (img.pos && img.pos !== "50% 50%") parts.push(`object-position: ${img.pos}`);
+    const framing = framingStyle(img); // posizione e zoom
+    if (framing) parts.push(framing);
     return parts.join("; ");
   };
 
@@ -243,7 +252,12 @@
     // Copertina (percorso e testo alternativo)
     next = next.replace(/<img\b[^>]*class="project-cover"[^>]*>/, (tag) => {
       let updated = tag.replace(/\balt="[^"]*"/, `alt="Copertina del progetto ${escAttr(title)}"`);
-      if (state.cover) updated = updated.replace(/\bsrc="[^"]*"/, `src="${escAttr(state.cover.src)}"`);
+      if (state.cover) {
+        updated = updated.replace(/\bsrc="[^"]*"/, `src="${escAttr(state.cover.src)}"`);
+        const style = coverStyle();
+        updated = updated.replace(/\s+style="[^"]*"/, "");
+        if (style) updated = updated.replace(/\s*>$/, ` style="${escAttr(style)}">`);
+      }
       return updated;
     });
 
@@ -340,6 +354,154 @@
         after.after(el);
         after = el;
       });
+  };
+
+  /* ---------- Copertina: visualizzazione e inquadratura ---------- */
+  const coverStyle = () => {
+    if (!state.cover) return "";
+    const parts = [];
+    if (state.cover.fit === "cover") parts.push("object-fit: cover");
+    const framing = framingStyle(state.cover);
+    if (framing) parts.push(framing);
+    return parts.join("; ");
+  };
+
+  // Posizione predefinita della copertina nel foglio di stile (cambia tra desktop e mobile)
+  let coverDefaultPos = "50% 50%";
+  const readCoverDefault = () => {
+    if (!coverEl) return;
+    const saved = coverEl.getAttribute("style");
+    coverEl.removeAttribute("style");
+    const point = framingPoint(getComputedStyle(coverEl).objectPosition.replace(/\b(left|top)\b/g, "0%").replace(/\b(right|bottom)\b/g, "100%").replace(/\bcenter\b/g, "50%"));
+    coverDefaultPos = `${point.x}% ${point.y}%`;
+    if (saved !== null) coverEl.setAttribute("style", saved);
+  };
+
+  const showCover = () => {
+    if (!coverEl || !state.cover) return;
+    coverEl.src = state.cover.blobUrl || state.cover.src;
+    coverEl.style.objectFit = state.cover.fit === "cover" ? "cover" : "";
+    applyFraming(coverEl, state.cover);
+  };
+
+  /* ---------- Inquadratura: un solo strumento per tutte le immagini ----------
+     Anteprima trascinabile + zoom + posizione orizzontale/verticale + ripristino.
+     target: oggetto con pos ("x% y%" o "") e zoom; fit: come l'immagine riempie il riquadro
+     ("cover" ritaglia, "contain" intera, "natural" = riquadro con le proporzioni dell'immagine);
+     ratio: proporzioni del riquadro ("4 / 3") o "" = quelle dell'immagine;
+     basePos: posizione usata quando target.pos è vuoto; live(): aggiorna la pagina; commit(): modifica da salvare. */
+  const framingEditor = ({ target, src, fit = "cover", ratio = "", basePos = "50% 50%", live = () => {}, commit }) => {
+    target.zoom = target.zoom || 1;
+    const image = $("img", { src, alt: "", draggable: "false" });
+    image.style.objectFit = fit === "contain" ? "contain" : "cover";
+    const frame = $("div", { class: "cms-frame", "data-cursor": "grab", title: "Trascina per spostare l'immagine" }, [image]);
+    // proporzioni del riquadro; le anteprime molto verticali si restringono invece di deformarsi
+    const setRatio = (w, h) => {
+      if (!(w > 0 && h > 0)) return;
+      frame.style.aspectRatio = `${w} / ${h}`;
+      frame.style.width = `min(100%, ${Math.round((260 * w) / h)}px)`;
+    };
+    if (ratio) setRatio(...String(ratio).split("/").map((v) => parseFloat(v)));
+    const natural = () => {
+      if (!ratio && image.naturalWidth) setRatio(image.naturalWidth, image.naturalHeight);
+    };
+    image.addEventListener("load", natural);
+    if (image.complete) natural();
+
+    const point = () => framingPoint(target.pos || basePos);
+    const setPoint = (x, y) => {
+      target.pos = `${Math.round(x * 10) / 10}% ${Math.round(y * 10) / 10}%`;
+    };
+    const zoomText = $("span", { class: "cms-frame-value" });
+    const inputs = {};
+
+    const update = () => {
+      // senza inquadratura personalizzata l'anteprima mostra la posizione predefinita del sito
+      applyFraming(image, target.pos || target.zoom > 1 ? target : { pos: basePos, zoom: 1 });
+      const { x, y } = point();
+      inputs.zoom.value = String(Math.round(target.zoom * 100));
+      inputs.x.value = String(x);
+      inputs.y.value = String(y);
+      zoomText.textContent = `${Math.round(target.zoom * 100)}%`;
+      live();
+    };
+
+    // Trascinamento diretto: l'immagine segue il puntatore (con il ritaglio non restano mai aree vuote)
+    let drag = null;
+    frame.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      frame.setPointerCapture(event.pointerId);
+      const box = frame.getBoundingClientRect();
+      const nw = image.naturalWidth || box.width;
+      const nh = image.naturalHeight || box.height;
+      const fitScale = fit === "contain" ? Math.min(box.width / nw, box.height / nh) : Math.max(box.width / nw, box.height / nh);
+      // di quanti px si sposta l'immagine per ogni punto percentuale di posizione
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        start: point(),
+        spanX: box.width - target.zoom * nw * fitScale,
+        spanY: box.height - target.zoom * nh * fitScale,
+      };
+      frame.classList.add("is-dragging");
+    });
+    frame.addEventListener("pointermove", (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const move = (start, delta, span) => (Math.abs(span) < 0.5 ? start : Math.min(100, Math.max(0, start + (delta * 100) / span)));
+      setPoint(move(drag.start.x, event.clientX - drag.x, drag.spanX), move(drag.start.y, event.clientY - drag.y, drag.spanY));
+      update();
+    });
+    const endDrag = (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      drag = null;
+      frame.classList.remove("is-dragging");
+      commit();
+    };
+    frame.addEventListener("pointerup", endDrag);
+    frame.addEventListener("pointercancel", endDrag);
+
+    const slider = (key, label, min, max, onInput, extra = null) => {
+      inputs[key] = $("input", {
+        type: "range",
+        min: String(min),
+        max: String(max),
+        oninput: (event) => {
+          onInput(Number(event.target.value));
+          update();
+        },
+        onchange: commit,
+      });
+      return $("label", { class: "cms-field" }, [$("span", { class: "cms-frame-label" }, [document.createTextNode(label), extra]), inputs[key]]);
+    };
+
+    const editor = $("div", { class: "cms-framing" }, [
+      frame,
+      slider("zoom", "Zoom ", 100, FRAMING_ZOOM_MAX * 100, (value) => {
+        if (!target.pos) target.pos = `${point().x}% ${point().y}%`;
+        target.zoom = value / 100;
+      }, zoomText),
+      slider("x", "Ritaglio orizzontale", 0, 100, (value) => setPoint(value, point().y)),
+      slider("y", "Ritaglio verticale", 0, 100, (value) => setPoint(point().x, value)),
+      $("div", { class: "cms-inline" }, [
+        button("Ripristina inquadratura", () => {
+          target.pos = "";
+          target.zoom = 1;
+          update();
+          commit();
+        }),
+      ]),
+      $("p", {
+        class: "cms-hint",
+        text:
+          fit === "contain"
+            ? "Trascina l'immagine nell'anteprima per spostarla. In modalità “Intera” restano i margini dell'immagine: per riempire il riquadro scegli “Ritaglia”."
+            : "Trascina l'immagine nell'anteprima per spostarla; lo zoom ingrandisce attorno al punto scelto. Il riquadro resta sempre pieno.",
+      }),
+    ]);
+    update();
+    return editor;
   };
 
   /* ---------- Galleria in modifica ---------- */
@@ -566,28 +728,18 @@
       renderGallery();
     };
 
-    const [posX, posY] = (img.pos || "50% 50%").split(/\s+/).map((v) => parseFloat(v) || 50);
-    const cropping = Boolean(img.ratio) && img.fit !== "contain";
-
-    const livePos = (x, y) => {
-      img.pos = `${x}% ${y}%`;
-      const live = gallery.querySelector(".cms-item.is-selected img");
-      if (live) live.style.objectPosition = img.pos;
-    };
-
-    const range = (label, value, onInput) =>
-      field(
-        label,
-        $("input", {
-          type: "range",
-          min: "0",
-          max: "100",
-          value: String(value),
-          disabled: cropping ? null : "",
-          oninput: (event) => onInput(Number(event.target.value)),
-          onchange: refresh,
-        }),
-      );
+    // Inquadratura: anteprima con le stesse proporzioni dell'immagine nella pagina
+    const framing = framingEditor({
+      target: img,
+      src: img.blobUrl || img.src,
+      fit: img.fit === "contain" ? "contain" : img.ratio ? "cover" : "natural",
+      ratio: img.ratio,
+      live: () => {
+        const live = gallery.querySelector(".cms-item.is-selected img");
+        if (live) applyFraming(live, img);
+      },
+      commit: refresh,
+    });
 
     const row = state.rows[sel.row];
     const r = sel.row;
@@ -624,7 +776,6 @@
         "Proporzioni",
         select(RATIOS.map((r) => [r, r ? r.replace(/\s/g, "") : "Originali"]), img.ratio.replace(/\s*\/\s*/, " / "), (value) => {
           img.ratio = value;
-          if (!value) img.pos = "";
           refresh();
         }, "Proporzioni"),
       ),
@@ -635,9 +786,7 @@
           refresh();
         }, "Visualizzazione"),
       ),
-      range("Ritaglio orizzontale", posX, (x) => livePos(x, posY)),
-      range("Ritaglio verticale", posY, (y) => livePos(posX, y)),
-      cropping ? null : $("p", { class: "cms-hint", text: "Il ritaglio è attivo quando scegli una proporzione e la modalità “Ritaglia”." }),
+      framing,
       sectionTitle("File"),
       field("Testo alternativo", $("input", { type: "text", value: img.alt, oninput: (event) => { img.alt = event.target.value; markDirty(); } })),
       state.listing
@@ -773,6 +922,28 @@
       ? section("Copertina", [
           $("p", { class: "cms-panel-path", text: state.cover && state.cover.file ? `Nuova: ${state.cover.file.name}` : repoPath(state.cover && state.cover.src) || "Nessuna copertina" }),
           button("Sostituisci copertina…", pickCover),
+          state.cover
+            ? field(
+                "Visualizzazione",
+                select([["", "Intera (adatta)"], ["cover", "Ritaglia (riempi)"]], state.cover.fit === "cover" ? "cover" : "", (value) => {
+                  state.cover.fit = value;
+                  showCover();
+                  markDirty();
+                  renderContent();
+                }, "Visualizzazione della copertina"),
+              )
+            : null,
+          state.cover
+            ? framingEditor({
+                target: state.cover,
+                src: state.cover.blobUrl || state.cover.src,
+                fit: state.cover.fit === "cover" ? "cover" : "contain",
+                ratio: coverEl.clientWidth && coverEl.clientHeight ? `${coverEl.clientWidth} / ${coverEl.clientHeight}` : "",
+                basePos: coverDefaultPos,
+                live: showCover,
+                commit: markDirty,
+              })
+            : null,
         ])
       : null;
 
@@ -800,6 +971,7 @@
     if (state.home && state.home !== image && state.home.blobUrl && !galleryImages().includes(state.home)) {
       URL.revokeObjectURL(state.home.blobUrl);
     }
+    if (image !== state.home) state.homeFraming = { pos: "", zoom: 1 }; // nuova immagine: inquadratura da capo
     state.home = image;
     markDirty();
     renderGallery(); // aggiorna anche le miniature della scelta
@@ -815,9 +987,15 @@
     const own = current && !images.includes(current); // immagine caricata solo per la home
 
     box.replaceChildren(
-      $("div", { class: `cms-home-preview${currentUrl ? "" : " is-empty"}` }, [
-        currentUrl ? $("img", { src: currentUrl, alt: "" }) : $("span", { text: "Nessuna immagine: il progetto non compare nella home" }),
-      ]),
+      currentUrl
+        ? framingEditor({
+            target: state.homeFraming,
+            src: currentUrl,
+            fit: "cover",
+            ratio: "2 / 1", // proporzioni della finestra della home su desktop
+            commit: markDirty,
+          })
+        : $("div", { class: "cms-home-preview is-empty" }, [$("span", { text: "Nessuna immagine: il progetto non compare nella home" })]),
       $("p", {
         class: "cms-panel-path",
         text: !current ? "" : current.file ? `Nuova: ${current.file.name}` : repoPath(current.src) || current.src,
@@ -854,8 +1032,9 @@
   const pickCover = () =>
     filePicker(false, ([file]) => {
       if (state.cover && state.cover.blobUrl) URL.revokeObjectURL(state.cover.blobUrl);
-      state.cover = { src: state.cover ? state.cover.src : "", file, blobUrl: URL.createObjectURL(file) };
-      if (coverEl) coverEl.src = state.cover.blobUrl;
+      // nuova immagine: stessa visualizzazione, inquadratura da capo
+      state.cover = { src: state.cover ? state.cover.src : "", fit: state.cover ? state.cover.fit : "", pos: "", zoom: 1, file, blobUrl: URL.createObjectURL(file) };
+      showCover();
       markDirty();
       renderContent();
     });
@@ -1065,6 +1244,7 @@
           entry.category = state.listing.category.trim();
           if (state.cover && repoPath(state.cover.src)) entry.preview = state.cover.src;
           entry.home = state.home && state.home.src ? state.home.src : "";
+          entry.homeStyle = entry.home ? framingStyle(state.homeFraming) : "";
           const updated = core.renderLavori(lavori, items);
           if (updated !== lavori) {
             changes.push({ path: "lavori.html", content: updated });
@@ -1176,8 +1356,10 @@
       });
       // immagine della home: se è anche nella galleria si usa lo stesso oggetto (spostarla o cambiarne il file la segue)
       state.home = entry && entry.home ? parsed.rows.flatMap((row) => row.images).find((image) => image.src === entry.home) || { src: entry.home } : null;
+      state.homeFraming = parseFraming(entry ? entry.homeStyle : "");
       state.originalSrcs = collectSrcs();
-      if (coverEl && state.cover) coverEl.src = state.cover.src;
+      readCoverDefault();
+      showCover();
 
       // Mostra tutto subito (senza le comparse allo scroll) e con i testi del file salvato
       document.querySelectorAll(".project-reveal").forEach((el) => el.classList.add("is-visible"));

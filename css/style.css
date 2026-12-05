@@ -292,6 +292,11 @@ margin-left: auto;
 ========================================================================== */
 .introduction {
 width: 100%;
+/* Immagini nella home (finestra dei progetti e foto): stessa altezza, centrate sul testo della riga.
+   Con interlinea 1 le maiuscole vanno da 0.19em (sommità) a 0.875em (linea di base) dall'alto della riga:
+   il loro centro, 0.5325em, coincide con il centro dell'immagine. */
+--home-image-height: 0.8em;
+--home-image-center: 0.5325em;
 }
 
 .introduction h1 {
@@ -335,13 +340,13 @@ gap: 0 0.3em;
 }
 
 /* Stessa altezza e stessa posizione verticale della finestra dei progetti (.home-cover):
-   alta quanto le maiuscole, dalla loro sommità alla linea di base */
+   alta --home-image-height, centrata sul testo della riga */
 .name-line .home-portrait {
 position: relative;
 align-self: flex-start;
-width: 0.685em;
-height: 0.685em;
-margin: 0.19em 0 0 auto;
+width: var(--home-image-height);
+height: var(--home-image-height);
+margin: calc(var(--home-image-center) - var(--home-image-height) / 2) 0 0 auto;
 }
 
 /* Comparsa della foto: lo stesso swipe verde del cambio immagine nella finestra dei progetti
@@ -2495,8 +2500,8 @@ display: none;
 /* ==========================================================================
    HOME — IMMAGINI DEI PROGETTI tra "Portfolio," e "Io sono" (script.js)
    Lo spazio tra le due parole è occupato da .home-covers (non sposta nulla);
-   la finestra è larga metà di quello spazio, centrata, alta quanto le maiuscole
-   e appoggiata sulla stessa linea di base del testo.
+   la finestra è larga metà di quello spazio, centrata, alta --home-image-height (come la foto)
+   e centrata verticalmente sul testo della riga.
    ========================================================================== */
 .intro-line--covers .home-covers {
 position: relative;
@@ -2508,11 +2513,11 @@ margin: 0 -1em; /* annulla lo spazio tra le parole: la misura è quella dello sp
 
 .home-cover {
 position: absolute;
-top: 0.19em; /* da qui alla linea di base = altezza delle maiuscole */
+top: calc(var(--home-image-center) - var(--home-image-height) / 2); /* centrata sul testo della riga */
 left: 25%;
 display: block;
 width: 50%;
-height: 0.685em;
+height: var(--home-image-height);
 overflow: hidden;
 background: var(--secondary-color);
 }

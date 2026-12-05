@@ -264,6 +264,62 @@
     });
   };
 
+  /* ---------- Inquadratura delle immagini (zoom e posizione) ----------
+     Valida per tutte le immagini gestite dal CMS (galleria, copertina, immagine della home).
+     Non crea copie dei file: salva solo parametri CSS nello stile dell'immagine.
+     - pos: "x% y%" = punto di interesse (object-position); "" = posizione predefinita del sito
+     - zoom: 1 = nessun ingrandimento. L'immagine si ingrandisce attorno al punto di interesse
+       (scale + transform-origin) e clip-path la riporta dentro il suo riquadro: il layout non cambia
+       e, con il ritaglio (object-fit: cover), non restano mai aree vuote. */
+  const FRAMING_ZOOM_MAX = 3;
+  const round = (value, digits) => Number(Number(value).toFixed(digits));
+
+  const framingPoint = (pos) => {
+    const [x, y] = String(pos || "50% 50%")
+      .trim()
+      .split(/\s+/)
+      .map((v) => (Number.isFinite(parseFloat(v)) ? parseFloat(v) : 50));
+    return { x: Math.min(100, Math.max(0, x)), y: Math.min(100, Math.max(0, y ?? 50)) };
+  };
+
+  // Proprietà CSS dell'inquadratura ({} se è quella predefinita)
+  const framingProps = ({ pos = "", zoom = 1 } = {}) => {
+    const props = {};
+    const z = Math.min(FRAMING_ZOOM_MAX, Math.max(1, Number(zoom) || 1));
+    const hasPos = pos && pos !== "50% 50%";
+    if (!hasPos && z === 1) return props;
+    const { x, y } = framingPoint(pos);
+    const point = `${round(x, 1)}% ${round(y, 1)}%`;
+    if (hasPos || z > 1) props["object-position"] = point;
+    if (z > 1) {
+      const k = 1 - 1 / z; // quanto ritagliare per ogni lato, in proporzione alla distanza dal punto di interesse
+      props.scale = String(round(z, 3));
+      props["transform-origin"] = point;
+      props["clip-path"] = `inset(${round(y * k, 3)}% ${round((100 - x) * k, 3)}% ${round((100 - y) * k, 3)}% ${round(x * k, 3)}%)`;
+    }
+    return props;
+  };
+
+  const framingStyle = (framing) =>
+    Object.entries(framingProps(framing))
+      .map(([key, value]) => `${key}: ${value}`)
+      .join("; ");
+
+  // Applica l'inquadratura a un elemento (anteprime dal vivo); toglie quella precedente
+  const applyFraming = (el, framing) => {
+    ["object-position", "scale", "transform-origin", "clip-path"].forEach((key) => el.style.removeProperty(key));
+    Object.entries(framingProps(framing)).forEach(([key, value]) => el.style.setProperty(key, value));
+  };
+
+  // Legge zoom e posizione da uno stile salvato (attributo style o data-home-style)
+  const parseFraming = (style) => {
+    const probe = document.createElement("span");
+    probe.setAttribute("style", style || "");
+    const pos = probe.style.objectPosition || "";
+    const zoom = parseFloat(probe.style.scale) || 1;
+    return { pos: pos === "50% 50%" ? "" : pos, zoom: Math.min(FRAMING_ZOOM_MAX, Math.max(1, zoom)) };
+  };
+
   /* ---------- Elenco lavori (lavori.html) ---------- */
   const LIST_RE = /(<ol class="unified-project-list">)([\s\S]*?)(\n([ \t]*)<\/ol>)/;
 
@@ -278,6 +334,7 @@
         href: link?.getAttribute("href") || "",
         preview: link?.getAttribute("data-preview") || "",
         home: link?.getAttribute("data-home") || "", // immagine mostrata nella home (scelta dal CMS)
+        homeStyle: link?.getAttribute("data-home-style") || "", // sua inquadratura (zoom e posizione)
         name: pick(".unified-project-name"),
         year: pick(".unified-project-year"),
         category: pick(".unified-project-category"),
@@ -299,7 +356,9 @@
     const markup = sorted
       .map((item) => {
         const preview = item.preview ? ` data-preview="${escAttr(item.preview)}"` : "";
-        const home = item.home ? ` data-home="${escAttr(item.home)}"` : "";
+        const home =
+          (item.home ? ` data-home="${escAttr(item.home)}"` : "") +
+          (item.home && item.homeStyle ? ` data-home-style="${escAttr(item.homeStyle)}"` : "");
         return [
           `${i1}<li class="unified-project-item">`,
           `${i2}<a class="unified-project-link" href="${escAttr(item.href)}"${preview}${home}>`,
@@ -468,6 +527,12 @@
     findUnreferenced,
     parseLavori,
     renderLavori,
+    FRAMING_ZOOM_MAX,
+    framingPoint,
+    framingProps,
+    framingStyle,
+    applyFraming,
+    parseFraming,
     createProject,
     deleteProject,
   };

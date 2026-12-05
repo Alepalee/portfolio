@@ -628,3 +628,43 @@ body.cms-split .cms-stage-inner > .landing-page {
 .cms-hint--accent {
   color: var(--accent, #6eff45);
 }
+
+/* ---------- Inquadratura (zoom e posizione): stesso strumento per tutte le immagini ---------- */
+.cms-framing {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Anteprima del risultato: trascinando l'immagine se ne sposta l'inquadratura */
+.cms-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #fff;
+  background: #000;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cms-frame.is-dragging {
+  cursor: grabbing;
+  border-color: var(--cms-accent);
+}
+
+.cms-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cms-frame-label {
+  display: flex;
+  justify-content: space-between;
+}
+
+.cms-frame-value {
+  color: var(--cms-accent);
+  font-variant-numeric: tabular-nums;
+}

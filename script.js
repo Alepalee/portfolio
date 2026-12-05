@@ -548,9 +548,12 @@ document.addEventListener("DOMContentLoaded", () => {
    - L'immagine riempie tutta la finestra (object-fit: cover), ritagliata al centro.
    - Ordine casuale "a sacchetto" per progetto, ricordato tra un caricamento e l'altro: nessun progetto
      si ripete finché non sono stati mostrati tutti, mai due uguali di seguito.
-   - Ogni COVERS.interval ms cambia con lo swipe verde dei pulsanti (entra dal basso, esce in alto).
-   - Con il mouse sopra: si scurisce, compaiono nome del progetto e "Vai al progetto", il cambio si ferma;
-     uscendo riparte da capo il conto dei 5 secondi. Un solo timer alla volta.
+   - Ogni COVERS.interval ms cambia con lo swipe verde dei pulsanti (entra dal basso, esce in alto),
+     anche con il mouse sopra. Un solo timer alla volta, mai due cambi sovrapposti.
+   - Con il mouse sopra: si scurisce e compaiono nome del progetto e "Vai al progetto".
+     Link, nome ed etichetta cambiano nell'istante in cui il verde copre tutto: corrispondono
+     sempre all'immagine visibile.
+   - L'inquadratura (zoom e posizione) scelta nel CMS arriva da data-home-style.
    ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
   const cover = document.querySelector(".home-cover");
@@ -559,7 +562,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const wipe = cover.querySelector(".home-cover-wipe");
 
   const COVERS = {
-    interval: 5000, // ms tra un cambio e il successivo
+    interval: 3500, // ms tra l'inizio di un cambio e l'inizio del successivo
     wipe: 320, // durata di ciascuna metà dello swipe (come il riempimento dei pulsanti)
     easing: "cubic-bezier(0.22, 1, 0.36, 1)",
     revealDelay: 900, // dopo la comparsa della home, prima della prima comparsa (uguale al ritardo della foto in style.css)
@@ -585,6 +588,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .map((link) => ({
         href: link.getAttribute("href") || "",
         image: link.getAttribute("data-home") || "",
+        style: link.getAttribute("data-home-style") || "", // inquadratura scelta nel CMS
         name: (link.querySelector(".unified-project-name")?.textContent || "").replace(/\s+/g, " ").trim(),
       }))
       .filter((project) => project.href && project.image && !seen.has(project.href) && seen.add(project.href));
@@ -651,6 +655,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const show = async ({ project, src }) => {
     current = project;
     img.src = src;
+    if (project.style) img.setAttribute("style", project.style);
+    else img.removeAttribute("style");
     cover.href = project.href;
     cover.setAttribute("aria-label", project.name ? `Vai al progetto: ${project.name}` : "Vai al progetto");
     labelName.textContent = project.name;
@@ -706,32 +712,35 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   /* --- Ciclo automatico: un solo timer, mai due cambi sovrapposti --- */
-  const schedule = () => {
+  // wait: ms da attendere prima del prossimo cambio (di norma l'intervallo pieno)
+  const schedule = (wait = COVERS.interval) => {
     window.clearTimeout(timer);
     timer = 0;
-    if (!started || hovering || busy || document.hidden || projects.length < 2) return;
-    timer = window.setTimeout(change, COVERS.interval);
+    if (!started || busy || document.hidden || projects.length < 2) return;
+    timer = window.setTimeout(change, wait);
   };
 
   const change = async () => {
     timer = 0;
-    if (busy || hovering || document.hidden) return;
+    if (busy || document.hidden) return;
     busy = true;
+    const begun = performance.now();
     const next = await nextReady();
-    if (next && !hovering) {
+    if (next) {
       if (reducedMotion.matches) {
         await show(next);
       } else {
         await sweep(0, 1, "bottom center"); // il verde entra dal basso e copre l'immagine attuale
-        if (!hovering) await show(next); // se nel frattempo arriva il mouse, l'immagine resta quella di prima
+        await show(next); // sotto il verde: immagine, link e nome passano al nuovo progetto
         await reveal();
       }
     }
     busy = false;
-    schedule();
+    // i cambi partono ogni COVERS.interval ms (la durata dello swipe è compresa)
+    schedule(Math.max(0, COVERS.interval - (performance.now() - begun)));
   };
 
-  /* --- Mouse: scurisce, nome del progetto + "Vai al progetto" vicino al puntatore, pausa del ciclo --- */
+  /* --- Mouse: scurisce, nome del progetto + "Vai al progetto" vicino al puntatore (il ciclo continua) --- */
   const label = document.createElement("span");
   label.className = "home-cover-label";
   label.setAttribute("aria-hidden", "true");
@@ -755,7 +764,6 @@ document.addEventListener("DOMContentLoaded", () => {
   cover.addEventListener("pointerenter", (event) => {
     if (event.pointerType === "touch") return; // sul touch niente hover: il ciclo continua e il link resta attivo
     hovering = true;
-    schedule(); // ferma il timer
     if (!label.isConnected) document.body.appendChild(label);
     placeLabel(event);
     label.classList.add("is-visible");
@@ -767,11 +775,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!hovering) return;
     hovering = false;
     label.classList.remove("is-visible");
-    schedule(); // di nuovo 5 secondi pieni prima del prossimo cambio
   });
 
   // Scheda in secondo piano: niente cambi accumulati, si riparte al ritorno
-  document.addEventListener("visibilitychange", schedule);
+  document.addEventListener("visibilitychange", () => schedule());
 
   /* --- Avvio: la prima immagine compare insieme alla home --- */
   // momento in cui la home compare (body.home-ready): da lì partono sia la foto sia la finestra
