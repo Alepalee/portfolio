@@ -277,6 +277,7 @@
       return {
         href: link?.getAttribute("href") || "",
         preview: link?.getAttribute("data-preview") || "",
+        home: link?.getAttribute("data-home") || "", // immagine mostrata nella home (scelta dal CMS)
         name: pick(".unified-project-name"),
         year: pick(".unified-project-year"),
         category: pick(".unified-project-category"),
@@ -298,9 +299,10 @@
     const markup = sorted
       .map((item) => {
         const preview = item.preview ? ` data-preview="${escAttr(item.preview)}"` : "";
+        const home = item.home ? ` data-home="${escAttr(item.home)}"` : "";
         return [
           `${i1}<li class="unified-project-item">`,
-          `${i2}<a class="unified-project-link" href="${escAttr(item.href)}"${preview}>`,
+          `${i2}<a class="unified-project-link" href="${escAttr(item.href)}"${preview}${home}>`,
           `${i3}<span class="unified-project-name">${escHtml(item.name)}</span>`,
           `${i3}<span class="unified-project-meta unified-project-year">${escHtml(item.year)}</span>`,
           `${i3}<span class="unified-project-meta unified-project-category">${escHtml(item.category)}</span>`,

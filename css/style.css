@@ -327,43 +327,176 @@ position: relative;
 color: var(--accent);
 }
 
-/* Illustrazione SVG di sfondo: grande, centrata e ancorata al bordo superiore della pagina.
-   La parte alta esce dallo schermo (viene tagliata da .landing-page, che ha overflow: hidden). */
-.landing-page:has(> .home-mascot) {
-position: relative;
-isolation: isolate;
+/* Prima e ultima riga allineate a sinistra (come nel riferimento); la foto chiude l'ultima riga a destra */
+.intro-line--start,
+.name-line {
+justify-content: flex-start;
+gap: 0 0.3em;
 }
 
-/* Tutti i contenuti della home stanno sopra l'illustrazione */
-.landing-page > .landing-canvas {
+/* Stessa altezza e stessa posizione verticale della finestra dei progetti (.home-cover):
+   alta quanto le maiuscole, dalla loro sommità alla linea di base */
+.name-line .home-portrait {
 position: relative;
-z-index: 1;
+align-self: flex-start;
+width: 0.685em;
+height: 0.685em;
+margin: 0.19em 0 0 auto;
 }
 
-.home-mascot {
+/* Comparsa della foto: lo stesso swipe verde del cambio immagine nella finestra dei progetti
+   (il verde entra dal basso e copre, la foto appare sotto, il verde esce verso l'alto).
+   Ritardo e durate coincidono con la prima comparsa della finestra (COVERS in script.js):
+   le due immagini compaiono insieme. */
+.name-line .home-portrait::after {
+content: "";
 position: absolute;
-top: 0;
-left: 50%;
-z-index: 0;
-width: 47%;
-transform: translate(-50%, -42%);
+inset: 0;
+background: var(--primary-bg-color);
+transform: scaleY(0);
+transform-origin: bottom center;
 pointer-events: none;
 }
 
-.home-mascot svg {
-display: block;
-width: 100%;
-height: auto;
-max-width: none;
-overflow: visible;
-transform: scaleY(-1); /* capovolta come nel riferimento */
+.name-line .home-portrait img {
+opacity: 0;
 }
 
-.home-mascot path {
+body.home-ready .name-line .home-portrait::after {
+animation: home-swipe 640ms linear 900ms both;
+}
+
+body.home-ready .name-line .home-portrait img {
+animation: home-swipe-show 640ms linear 900ms both;
+}
+
+@keyframes home-swipe {
+0% {
+transform: scaleY(0);
+transform-origin: bottom center;
+animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+50% {
+transform: scaleY(1);
+transform-origin: bottom center;
+}
+
+50.01% {
+transform: scaleY(1);
+transform-origin: top center;
+animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+100% {
+transform: scaleY(0);
+transform-origin: top center;
+}
+}
+
+/* L'immagine compare solo quando il verde la copre del tutto */
+@keyframes home-swipe-show {
+0%,
+49.99% {
+opacity: 0;
+}
+
+50%,
+100% {
+opacity: 1;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+body.home-ready .name-line .home-portrait::after {
+animation: none;
+}
+
+body.home-ready .name-line .home-portrait img {
+opacity: 1;
+animation: none;
+}
+}
+
+/* ---------- Personaggio guida della Home (index.html, animato da script.js) ----------
+   Alto quanto i riquadri "Chi sono" / "Lavori". Il contenitore lascia passare i clic:
+   si afferra solo il disegno (corpo e viso), le braccia non bloccano mai i pulsanti. */
+.home-guide {
+position: absolute;
+top: 0;
+left: 0;
+z-index: 3;
+height: calc(clamp(4.6rem, 7.04vw, 8rem) * 1.15);
+aspect-ratio: 1239 / 818;
+opacity: 0;
+pointer-events: none;
+touch-action: none;
+transform-origin: 50% 100%;
+transition: opacity 700ms ease 1200ms;
+will-change: transform;
+}
+
+body.home-ready .home-guide.is-ready {
+opacity: 1;
+}
+
+.home-guide svg {
+display: block;
+width: 100%;
+height: 100%;
+overflow: visible;
+}
+
+/* Il contorno è largo il doppio: la maschera ne nasconde la metà interna e le linee tra le parti */
+.guide-outline path {
 fill: none;
 stroke: var(--accent);
-stroke-width: 26;
-stroke-miterlimit: 10;
+stroke-width: 42;
+stroke-linejoin: round;
+}
+
+/* Bordo verde attorno a occhi e bocca (la metà dentro il foro è nascosta dalla maschera) */
+.guide-face path {
+fill: none;
+stroke: var(--accent);
+stroke-width: 36;
+stroke-linejoin: round;
+}
+
+.guide-details path {
+fill: var(--tertiary-color);
+}
+
+/* Riempimento nero della sagoma; il bordo sottile chiude le fessure tra le parti */
+.guide-solid path {
+fill: var(--secondary-color);
+stroke: var(--secondary-color);
+stroke-width: 6;
+stroke-linejoin: round;
+}
+
+/* Personaggio disattivato (GUIDE_ENABLED in script.js): nascosto del tutto */
+.home-guide[hidden] {
+display: none;
+}
+
+/* L'interno è trasparente: questa sagoma invisibile serve solo ad afferrarlo */
+.guide-hit path {
+fill: transparent;
+}
+
+/* Si afferra tutto il personaggio; mentre passa sopra un pulsante lascia passare i clic */
+.guide-grab {
+pointer-events: auto;
+cursor: grab;
+}
+
+.home-guide.is-passing .guide-grab {
+pointer-events: none;
+}
+
+.home-guide.is-dragging .guide-grab {
+cursor: grabbing;
 }
 
 .introduction {
@@ -914,8 +1047,8 @@ margin-top: auto;
 padding-top: 0;
 }
 
-.home-mascot {
-width: 70%;
+.home-guide {
+height: calc(clamp(2.5rem, 8.6vw, 5rem) * 1.15);
 }
 
 /* Tablet: le due colonne restano affiancate come su desktop */
@@ -970,10 +1103,6 @@ font-size: 0.68rem;
 }
 
 @media (max-width: 620px) {
-.home-mascot {
-width: 92%;
-}
-
 .introduction h1 {
 font-size: clamp(2.5rem, 11vw, 4rem);
 }
@@ -987,6 +1116,18 @@ gap: 0;
 .intro-line > span:last-child,
 .name-line > span:last-child {
 align-self: flex-end;
+}
+
+/* Prima e ultima riga: le parole vanno a capo restando a sinistra, la foto resta in fondo a destra */
+.intro-line--start,
+.name-line {
+flex-direction: row;
+flex-wrap: wrap;
+gap: 0 0.3em;
+}
+
+.name-line > span.home-portrait {
+align-self: flex-start;
 }
 
 .works-mode-header a {
@@ -2246,5 +2387,237 @@ scroll-behavior: auto !important;
 opacity: 1;
 transform: none;
 pointer-events: auto;
+}
+}
+
+/* ==========================================================================
+   CURSORE PERSONALIZZATO (js/cursor.js) — tutte le pagine
+   Quadrato verde acido + scia di pixel. mix-blend-mode: difference fonde il colore
+   con ciò che sta sotto: verde sul nero, viola sul bianco, nero sul verde (resta
+   sempre riconoscibile) e i testi si invertono invece di essere coperti.
+   ========================================================================== */
+@media (hover: hover) and (pointer: fine) {
+html.has-site-cursor,
+html.has-site-cursor *,
+html.has-site-cursor *::before,
+html.has-site-cursor *::after {
+cursor: none !important;
+}
+}
+
+.site-cursor,
+.site-cursor-trail {
+position: fixed;
+top: 0;
+left: 0;
+pointer-events: none;
+mix-blend-mode: difference;
+}
+
+.site-cursor-trail {
+z-index: 2147483646;
+width: 100%;
+height: 100%;
+}
+
+.site-cursor {
+z-index: 2147483647;
+width: 0;
+height: 0;
+opacity: 0;
+will-change: transform;
+}
+
+.site-cursor.is-visible {
+opacity: 1;
+}
+
+/* Il quadrato è centrato sul punto reale del puntatore */
+.site-cursor__box {
+position: absolute;
+top: 0;
+left: 0;
+width: 14px;
+height: 14px;
+background: var(--accent);
+box-shadow: none;
+transform: translate(-50%, -50%);
+transition: width 140ms ease, height 140ms ease, background-color 140ms ease, box-shadow 140ms ease, scale 90ms ease;
+}
+
+/* Pulsanti, link e altri elementi cliccabili: il quadrato si allarga sopra l'elemento */
+.site-cursor[data-state="link"] .site-cursor__box {
+width: 36px;
+height: 36px;
+}
+
+/* Elementi trascinabili (personaggio della home, immagini del CMS): quadrato vuoto, solo il bordo */
+.site-cursor[data-state="grab"] .site-cursor__box {
+width: 30px;
+height: 30px;
+background: transparent;
+box-shadow: inset 0 0 0 4px var(--accent);
+}
+
+/* Mentre si trascina: quadrato pieno e più piccolo, "stretto" */
+.site-cursor[data-state="grabbing"] .site-cursor__box {
+width: 20px;
+height: 20px;
+}
+
+/* Campi di testo: barretta verticale, come il cursore di scrittura */
+.site-cursor[data-state="text"] .site-cursor__box {
+width: 3px;
+height: 24px;
+}
+
+.site-cursor.is-pressed:not([data-state="grabbing"]) .site-cursor__box {
+scale: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+.site-cursor__box {
+transition: none;
+}
+
+.site-cursor-trail {
+display: none;
+}
+}
+
+@media print {
+.site-cursor,
+.site-cursor-trail {
+display: none;
+}
+}
+
+/* ==========================================================================
+   HOME — IMMAGINI DEI PROGETTI tra "Portfolio," e "Io sono" (script.js)
+   Lo spazio tra le due parole è occupato da .home-covers (non sposta nulla);
+   la finestra è larga metà di quello spazio, centrata, alta quanto le maiuscole
+   e appoggiata sulla stessa linea di base del testo.
+   ========================================================================== */
+.intro-line--covers .home-covers {
+position: relative;
+flex: 1 1 0;
+align-self: stretch;
+min-width: 0;
+margin: 0 -1em; /* annulla lo spazio tra le parole: la misura è quella dello spazio vuoto reale */
+}
+
+.home-cover {
+position: absolute;
+top: 0.19em; /* da qui alla linea di base = altezza delle maiuscole */
+left: 25%;
+display: block;
+width: 50%;
+height: 0.685em;
+overflow: hidden;
+background: var(--secondary-color);
+}
+
+.home-cover[hidden] {
+display: none;
+}
+
+/* L'immagine riempie sempre tutta la finestra, ritagliata al centro */
+.home-cover-img {
+display: block;
+width: 100%;
+height: 100%;
+object-fit: cover;
+object-position: center;
+}
+
+/* Al passaggio del mouse l'immagine si scurisce appena */
+.home-cover::after {
+content: "";
+position: absolute;
+inset: 0;
+background: var(--secondary-color);
+opacity: 0;
+pointer-events: none;
+transition: opacity 300ms ease;
+}
+
+@media (hover: hover) {
+.home-cover:hover::after {
+opacity: 0.4;
+}
+}
+
+.home-cover:focus-visible {
+outline: 2px solid var(--accent);
+outline-offset: 2px;
+}
+
+.home-cover:focus-visible::after {
+opacity: 0.4;
+}
+
+/* Il pannello verde del cambio: stesso colore e curva del riempimento dei pulsanti */
+.home-cover-wipe {
+position: absolute;
+inset: 0;
+z-index: 1;
+background: var(--primary-bg-color);
+transform: scaleY(0);
+transform-origin: bottom center;
+pointer-events: none;
+}
+
+/* Nome del progetto + "Vai al progetto": segue il puntatore, a lato del cursore personalizzato */
+.home-cover-label {
+position: fixed;
+top: 0;
+left: 0;
+z-index: 2147483000;
+display: flex;
+flex-direction: column;
+gap: 3px;
+padding: 6px 8px 5px;
+color: var(--secondary-color);
+background: var(--accent);
+font-family: "Funnel Sans", sans-serif;
+line-height: 1;
+text-transform: uppercase;
+white-space: nowrap;
+pointer-events: none;
+opacity: 0;
+transition: opacity 160ms ease;
+}
+
+.home-cover-label-name {
+font-family: "Funnel Display", sans-serif;
+font-size: 15px;
+font-weight: 600;
+}
+
+.home-cover-label-action {
+font-size: 10px;
+font-weight: 600;
+letter-spacing: 0.04em;
+}
+
+.home-cover-label.is-visible {
+opacity: 1;
+}
+
+/* Mobile: "Io sono" va a capo a destra; la finestra sta nello spazio libero alla sua sinistra */
+@media (max-width: 620px) {
+.intro-line--covers {
+flex-direction: row;
+flex-wrap: wrap;
+}
+
+.intro-line--covers > span:first-child {
+flex-basis: 100%;
+}
+
+/* base minima: così va a capo insieme a "Io sono" invece di restare (larga zero) dopo "Portfolio," */
+.intro-line--covers .home-covers {
+flex: 1 1 1em;
+margin: 0;
 }
 }

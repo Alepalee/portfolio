@@ -535,3 +535,96 @@ body.cms-split .cms-stage-inner {
 body.cms-split .cms-stage-inner > .landing-page {
   transform-origin: top left;
 }
+
+/* ---------- Immagine nella home (data-home in lavori.html) ---------- */
+/* Etichetta sull'immagine della galleria scelta per la home */
+.cms-item.is-home::before {
+  content: "Home";
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 1;
+  padding: 2px 6px;
+  color: #000;
+  background: var(--accent, #6eff45);
+  font: 700 12px/1.2 "Funnel Sans", sans-serif;
+  text-transform: uppercase;
+}
+
+.cms-home-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Stesse proporzioni della finestra della home (circa 12:5), immagine ritagliata allo stesso modo */
+.cms-home-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 12 / 5;
+  overflow: hidden;
+  border: 1px solid #fff;
+  background: #000;
+}
+
+.cms-home-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cms-home-preview.is-empty {
+  border-style: dashed;
+  color: #bbb;
+  font-size: 12px;
+  text-align: center;
+}
+
+.cms-home-preview.is-empty span {
+  padding: 0 12px;
+}
+
+.cms-home-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+}
+
+.cms-home-thumb {
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #555;
+  background: #000;
+  cursor: pointer;
+}
+
+.cms-home-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.75;
+  transition: opacity 150ms ease;
+}
+
+.cms-home-thumb:hover img,
+.cms-home-thumb:focus-visible img,
+.cms-home-thumb.is-selected img {
+  opacity: 1;
+}
+
+.cms-home-thumb:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.cms-home-thumb.is-selected {
+  border: 3px solid var(--accent, #6eff45);
+}
+
+.cms-hint--accent {
+  color: var(--accent, #6eff45);
+}

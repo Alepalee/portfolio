@@ -1,3 +1,10 @@
+// Cursore personalizzato (quadrato verde + scia di pixel): codice condiviso in js/cursor.js
+(() => {
+  const script = document.createElement("script");
+  script.src = "js/cursor.js";
+  document.head.appendChild(script);
+})();
+
 // Redirect per compatibilità con i vecchi link a index.html#lavori
 if (window.location.hash === "#lavori") {
   window.location.replace("lavori.html");
@@ -435,10 +442,13 @@ document.addEventListener("DOMContentLoaded", () => {
     preview.appendChild(previewImage);
     document.body.appendChild(preview);
 
-    // Precarica le copertine così compaiono subito
+    // Precarica (e decodifica) le copertine così compaiono subito, senza riquadro vuoto
+    const preloaded = [];
     new Set([...previewLinks].map((link) => link.dataset.preview)).forEach((src) => {
       const image = new Image();
       image.src = src;
+      if (image.decode) image.decode().catch(() => {});
+      preloaded.push(image);
     });
 
     const offset = 12;
@@ -449,6 +459,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentY = 0;
     let frame = null;
     let isActive = false;
+    let pointerInside = false; // il puntatore è nella finestra (serve per aggiornare l'anteprima durante lo scorrimento)
 
     const place = (x, y) => {
       const height = preview.offsetHeight;
@@ -466,7 +477,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const showPreview = (link, event) => {
-      previewImage.src = link.dataset.preview;
+      if (previewImage.getAttribute("src") !== link.dataset.preview) previewImage.src = link.dataset.preview;
       mouseX = event.clientX;
       mouseY = event.clientY;
       if (!isActive && !preview.classList.contains("is-visible")) {
@@ -487,17 +498,1281 @@ document.addEventListener("DOMContentLoaded", () => {
     previewLinks.forEach((link) => {
       link.addEventListener("mouseenter", (event) => showPreview(link, event));
       link.addEventListener("mousemove", (event) => {
+        // se era stata nascosta (es. dopo uno scorrimento) ricompare al primo movimento
+        if (!isActive) showPreview(link, event);
         mouseX = event.clientX;
         mouseY = event.clientY;
       });
       link.addEventListener("mouseleave", hidePreview);
     });
 
-    // Se si scorre la pagina con la rotella la voce sotto il cursore cambia: l'anteprima si nasconde finché il mouse non si muove
-    window.addEventListener("scroll", hidePreview, { passive: true });
+    // Scorrendo con la rotella la voce sotto il puntatore cambia senza eventi del mouse:
+    // l'anteprima segue la voce che ora si trova sotto il puntatore (o si nasconde se non ce n'è una)
+    let scrollFrame = 0;
+    const syncToPointer = () => {
+      scrollFrame = 0;
+      if (!pointerInside) return;
+      const under = document.elementFromPoint(mouseX, mouseY);
+      const link = under && under.closest(".unified-project-link[data-preview]");
+      if (link) showPreview(link, { clientX: mouseX, clientY: mouseY });
+      else hidePreview();
+    };
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!scrollFrame) scrollFrame = window.requestAnimationFrame(syncToPointer);
+      },
+      { passive: true },
+    );
+    document.addEventListener(
+      "mousemove",
+      (event) => {
+        pointerInside = true;
+        mouseX = event.clientX;
+        mouseY = event.clientY;
+      },
+      { passive: true },
+    );
+    document.documentElement.addEventListener("mouseleave", () => {
+      pointerInside = false;
+      hidePreview();
+    });
   }
 });
 
+/* ==========================================================================
+   HOME — IMMAGINI DEI PROGETTI (index.html)
+   Tra "Portfolio," e "Io sono" una finestra mostra un'immagine per progetto, scelta dal CMS.
+   - L'immagine di ogni progetto è nell'attributo data-home della sua voce in lavori.html
+     (pannello del CMS → "Immagine nella home"). I progetti senza data-home non compaiono qui.
+   - L'immagine riempie tutta la finestra (object-fit: cover), ritagliata al centro.
+   - Ordine casuale "a sacchetto" per progetto, ricordato tra un caricamento e l'altro: nessun progetto
+     si ripete finché non sono stati mostrati tutti, mai due uguali di seguito.
+   - Ogni COVERS.interval ms cambia con lo swipe verde dei pulsanti (entra dal basso, esce in alto).
+   - Con il mouse sopra: si scurisce, compaiono nome del progetto e "Vai al progetto", il cambio si ferma;
+     uscendo riparte da capo il conto dei 5 secondi. Un solo timer alla volta.
+   ========================================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  const cover = document.querySelector(".home-cover");
+  if (!cover) return;
+  const img = cover.querySelector(".home-cover-img");
+  const wipe = cover.querySelector(".home-cover-wipe");
+
+  const COVERS = {
+    interval: 5000, // ms tra un cambio e il successivo
+    wipe: 320, // durata di ciascuna metà dello swipe (come il riempimento dei pulsanti)
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    revealDelay: 900, // dopo la comparsa della home, prima della prima comparsa (uguale al ritardo della foto in style.css)
+    labelOffset: 26, // distanza dell'etichetta (nome + "Vai al progetto") dal puntatore
+    storage: "home-covers",
+  };
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let projects = [];
+  let current = null;
+  let timer = 0;
+  let busy = false;
+  let hovering = false;
+  let started = false;
+
+  /* --- Progetti e immagini scelte (da lavori.html) --- */
+  const loadProjects = async () => {
+    const response = await fetch("lavori.html", { cache: "no-cache" });
+    if (!response.ok) throw new Error(`lavori.html: ${response.status}`);
+    const list = new DOMParser().parseFromString(await response.text(), "text/html");
+    const seen = new Set();
+    return [...list.querySelectorAll(".unified-project-link[data-home]")]
+      .map((link) => ({
+        href: link.getAttribute("href") || "",
+        image: link.getAttribute("data-home") || "",
+        name: (link.querySelector(".unified-project-name")?.textContent || "").replace(/\s+/g, " ").trim(),
+      }))
+      .filter((project) => project.href && project.image && !seen.has(project.href) && seen.add(project.href));
+  };
+
+  /* --- Scelta casuale senza ripetizioni --- */
+  const readMemory = () => {
+    try {
+      return JSON.parse(window.localStorage.getItem(COVERS.storage)) || {};
+    } catch (error) {
+      return {};
+    }
+  };
+  const saveMemory = (memory) => {
+    try {
+      window.localStorage.setItem(COVERS.storage, JSON.stringify(memory));
+    } catch (error) {
+      // senza localStorage la scelta resta casuale, solo non ricordata tra i caricamenti
+    }
+  };
+  const shuffle = (list) => {
+    for (let i = list.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  };
+
+  const pickNext = () => {
+    const hrefs = projects.map((project) => project.href);
+    const memory = readMemory();
+    const last = current ? current.href : memory.last;
+    // il sacchetto contiene le copertine non ancora mostrate in questo giro (solo progetti ancora esistenti)
+    let bag = (Array.isArray(memory.bag) ? memory.bag : []).filter((href) => hrefs.includes(href) && href !== last);
+    if (!bag.length) {
+      bag = shuffle(hrefs.filter((href) => href !== last));
+      if (!bag.length) bag = hrefs.slice();
+    }
+    const href = bag.shift();
+    saveMemory({ bag, last: href });
+    return projects.find((project) => project.href === href);
+  };
+
+  /* --- Immagini --- */
+  // Carica e decodifica prima del cambio: sotto al verde la nuova immagine è già pronta, niente vuoti o lampi
+  const preload = (src) =>
+    new Promise((resolve) => {
+      const probe = new Image();
+      probe.onload = () => (probe.decode ? probe.decode().catch(() => {}) : Promise.resolve()).then(() => resolve(true));
+      probe.onerror = () => resolve(false);
+      probe.src = src;
+    });
+
+  // Prossimo progetto con un'immagine che si carica (un file mancante fa solo saltare quel progetto)
+  const nextReady = async () => {
+    while (projects.length) {
+      const project = pickNext();
+      if (await preload(project.image)) return { project, src: project.image };
+      projects = projects.filter((item) => item !== project);
+    }
+    return null;
+  };
+
+  const show = async ({ project, src }) => {
+    current = project;
+    img.src = src;
+    cover.href = project.href;
+    cover.setAttribute("aria-label", project.name ? `Vai al progetto: ${project.name}` : "Vai al progetto");
+    labelName.textContent = project.name;
+    if (img.decode) await img.decode().catch(() => {});
+  };
+
+  /* --- Swipe verde (stessa curva del riempimento dei pulsanti) --- */
+  const sweep = (from, to, origin) => {
+    wipe.style.transformOrigin = origin;
+    const animation = wipe.animate([{ transform: `scaleY(${from})` }, { transform: `scaleY(${to})` }], {
+      duration: COVERS.wipe,
+      easing: COVERS.easing,
+      fill: "forwards",
+    });
+    return animation.finished.then(() => {
+      wipe.style.transform = `scaleY(${to})`;
+      animation.cancel();
+    });
+  };
+
+  // Svela la copertina: il verde esce verso l'alto
+  const reveal = () => (reducedMotion.matches ? (wipe.style.transform = "scaleY(0)", Promise.resolve()) : sweep(1, 0, "top center"));
+
+  // Prima comparsa: lo stesso swipe di un cambio d'immagine, in un'unica animazione identica a quella
+  // della foto (.home-portrait in style.css: stesso ritardo e stessa durata), così compaiono insieme
+  const entrance = () => {
+    if (reducedMotion.matches) {
+      wipe.style.transform = "scaleY(0)";
+      return Promise.resolve();
+    }
+    // il ritardo si conta dalla comparsa della home (come per la foto), non dall'arrivo dei dati
+    const delay = Math.max(0, COVERS.revealDelay - (performance.now() - homeReadyAt));
+    const timing = { duration: COVERS.wipe * 2, delay, fill: "both" };
+    const swipe = wipe.animate(
+      [
+        { transform: "scaleY(0)", transformOrigin: "bottom center", easing: COVERS.easing },
+        { transform: "scaleY(1)", transformOrigin: "bottom center", offset: 0.5 },
+        { transform: "scaleY(1)", transformOrigin: "top center", offset: 0.5001, easing: COVERS.easing },
+        { transform: "scaleY(0)", transformOrigin: "top center" },
+      ],
+      timing,
+    );
+    // l'immagine compare solo quando il verde la copre del tutto
+    const appear = img.animate(
+      [{ opacity: 0 }, { opacity: 0, offset: 0.4999 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }],
+      timing,
+    );
+    return swipe.finished.then(() => {
+      wipe.style.transform = "scaleY(0)";
+      swipe.cancel();
+      appear.cancel();
+    });
+  };
+
+  /* --- Ciclo automatico: un solo timer, mai due cambi sovrapposti --- */
+  const schedule = () => {
+    window.clearTimeout(timer);
+    timer = 0;
+    if (!started || hovering || busy || document.hidden || projects.length < 2) return;
+    timer = window.setTimeout(change, COVERS.interval);
+  };
+
+  const change = async () => {
+    timer = 0;
+    if (busy || hovering || document.hidden) return;
+    busy = true;
+    const next = await nextReady();
+    if (next && !hovering) {
+      if (reducedMotion.matches) {
+        await show(next);
+      } else {
+        await sweep(0, 1, "bottom center"); // il verde entra dal basso e copre l'immagine attuale
+        if (!hovering) await show(next); // se nel frattempo arriva il mouse, l'immagine resta quella di prima
+        await reveal();
+      }
+    }
+    busy = false;
+    schedule();
+  };
+
+  /* --- Mouse: scurisce, nome del progetto + "Vai al progetto" vicino al puntatore, pausa del ciclo --- */
+  const label = document.createElement("span");
+  label.className = "home-cover-label";
+  label.setAttribute("aria-hidden", "true");
+  const labelName = document.createElement("span");
+  labelName.className = "home-cover-label-name";
+  const labelAction = document.createElement("span");
+  labelAction.className = "home-cover-label-action";
+  labelAction.textContent = "Vai al progetto";
+  label.append(labelName, labelAction);
+
+  const placeLabel = (event) => {
+    const offset = COVERS.labelOffset;
+    const width = label.offsetWidth;
+    const height = label.offsetHeight;
+    let x = event.clientX + offset;
+    if (x + width > window.innerWidth - 8) x = event.clientX - offset - width; // vicino al bordo passa a sinistra
+    const y = Math.min(event.clientY + offset - height / 2, window.innerHeight - height - 8);
+    label.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+  };
+
+  cover.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "touch") return; // sul touch niente hover: il ciclo continua e il link resta attivo
+    hovering = true;
+    schedule(); // ferma il timer
+    if (!label.isConnected) document.body.appendChild(label);
+    placeLabel(event);
+    label.classList.add("is-visible");
+  });
+  cover.addEventListener("pointermove", (event) => {
+    if (hovering) placeLabel(event);
+  });
+  cover.addEventListener("pointerleave", () => {
+    if (!hovering) return;
+    hovering = false;
+    label.classList.remove("is-visible");
+    schedule(); // di nuovo 5 secondi pieni prima del prossimo cambio
+  });
+
+  // Scheda in secondo piano: niente cambi accumulati, si riparte al ritorno
+  document.addEventListener("visibilitychange", schedule);
+
+  /* --- Avvio: la prima immagine compare insieme alla home --- */
+  // momento in cui la home compare (body.home-ready): da lì partono sia la foto sia la finestra
+  let homeReadyAt = performance.now();
+  const homeReady = new Promise((resolve) => {
+    if (document.body.classList.contains("home-ready")) {
+      resolve();
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (!document.body.classList.contains("home-ready")) return;
+      observer.disconnect();
+      homeReadyAt = performance.now();
+      resolve();
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  });
+
+  loadProjects()
+    .then(async (list) => {
+      projects = list;
+      const first = await nextReady();
+      if (!first) return;
+      wipe.style.transform = "scaleY(0)";
+      await show(first);
+      // prima del via la finestra resta vuota (l'animazione d'ingresso la tiene così durante l'attesa)
+      const waiting = reducedMotion.matches ? null : img.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: "forwards" });
+      cover.hidden = false;
+      homeReady.then(async () => {
+        if (waiting) waiting.cancel();
+        await entrance();
+        started = true;
+        schedule();
+      });
+    })
+    .catch(() => {
+      // lavori.html non raggiungibile (es. file aperto senza server): la finestra resta nascosta, la home non cambia
+    });
+});
+
+/* ==========================================================================
+   HOME — PERSONAGGIO (index.html)
+   Un piccolo personaggio che vive nella home. Stati (uno solo alla volta muove il personaggio):
+   - "idle"   (inattivo): sosta con piccoli movimenti di braccia e sopracciglia
+   - "walk"   (camminata): segue un percorso; sulle lettere cammina sulla loro sommità,
+              tra una lettera e l'altra (o tra lettere e spazio libero) fa un piccolo salto
+   - "point"  (indicazione): di lato o da sotto "Chi sono" / "Lavori", li indica con gesti ampi
+   - "drag"   (trascinamento): segue mouse o dito
+   - "return" (ritorno): dopo il rilascio torna camminando alla sua posizione di riferimento
+   Le lettere del titolo sono il "terreno": vedi buildWorld(). Le impostazioni sono in GUIDE_SETTINGS.
+   ========================================================================== */
+// Personaggio temporaneamente disattivato: il codice resta intatto. Per riattivarlo metti true.
+const GUIDE_ENABLED = false;
+
+document.addEventListener("DOMContentLoaded", () => {
+  const guide = document.querySelector(".home-guide");
+  if (guide && !GUIDE_ENABLED) {
+    guide.hidden = true; // non si vede, non si afferra e non parte nessuna animazione
+    return;
+  }
+  const canvas = guide && guide.closest(".landing-canvas");
+  const buttons = [...document.querySelectorAll(".primary-nav a")];
+  if (!guide || !canvas || buttons.length < 2) return;
+  // elementi cliccabili sotto il personaggio: lì lascia passare i clic (i pulsanti più la finestra delle copertine)
+  const clickables = [...buttons, ...document.querySelectorAll(".home-cover")];
+
+  const GUIDE_SETTINGS = {
+    scale: 1.15, // altezza rispetto ai riquadri dei pulsanti
+    walkSpeed: 0.85, // velocità di camminata, in larghezze del personaggio al secondo
+    walkSpeedCompact: 0.7, // su mobile/touch
+    stride: 0.3, // lunghezza di un passo, in larghezze del personaggio
+    pauseMin: 700, // sosta tra una camminata e l'altra (ms), scelta a caso tra min e max
+    pauseMax: 3800,
+    pointEvery: [3, 5], // ogni quante camminate (a caso nell'intervallo) va a indicare un pulsante
+    pointTime: 4200, // durata dell'indicazione (ms)
+    surfaceChance: 0.85, // probabilità di scegliere le lettere come meta (invece dello spazio libero)
+    gap: 0.24, // distanza dal pulsante quando lo indica di lato, in proporzione alla larghezza
+    armLimit: 72, // rotazione massima delle braccia (gradi)
+  };
+
+  // Geometria del disegno nelle unità del viewBox (vedi index.html)
+  const VIEW = { x: -20, y: -20, w: 1239 };
+  const ARMS = {
+    l: { els: guide.querySelectorAll(".guide-arm-l"), pivot: [214, 530], rest: Math.atan2(-410, -123), out: -1, angle: 0 },
+    r: { els: guide.querySelectorAll(".guide-arm-r"), pivot: [985, 530], rest: Math.atan2(-410, 123), out: 1, angle: 0 },
+  };
+  const BROWS = {
+    l: { els: guide.querySelectorAll(".guide-brow-l"), pivot: [456, 267], outer: 1, y: 0, r: 0 },
+    r: { els: guide.querySelectorAll(".guide-brow-r"), pivot: [743, 267], outer: -1, y: 0, r: 0 },
+  };
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const compactQuery = window.matchMedia("(max-width: 900px), (pointer: coarse)");
+
+  const state = {
+    started: false,
+    mode: "idle",
+    until: 0, // fine della sosta o dell'indicazione
+    x: 0, // angolo in alto a sinistra, in px nel canvas
+    y: 0,
+    on: null, // { island, idx } se è in piedi su delle lettere, null nello spazio libero
+    queue: [], // tratti del percorso ancora da fare
+    seg: null, // tratto in corso
+    then: "idle", // cosa fare all'arrivo
+    speed: 0,
+    dirX: 0,
+    phase: 0, // fase del passo
+    gait: 0, // 0 = fermo, 1 = cammina a pieno ritmo
+    air: 0, // 0..1 durante i salti
+    walks: 0,
+    nextPoint: 3, // camminata in cui andrà a indicare un pulsante
+    tempo: 1, // ritmo della camminata in corso (cambia a ogni tragitto)
+    target: 0, // pulsante da indicare: 0 = Chi sono, 1 = Lavori
+    pointMode: "side", // "side" (di lato) o "below" (da sotto)
+    point: 0, // 0..1 quanto sta indicando
+    tilt: 0,
+    grabX: 0,
+    grabY: 0,
+    dragVX: 0,
+    lastMove: 0,
+    nextRaise: 0,
+    raiseUntil: 0,
+  };
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const approach = (current, goal, rate, dt) => current + (goal - current) * (1 - Math.exp(-rate * dt));
+  const random = (min, max) => min + Math.random() * (max - min);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* ---------- Misure ---------- */
+  // Posizioni nel canvas calcolate dal layout (ignorano le trasformazioni delle animazioni di entrata)
+  const pageOffset = (element) => {
+    let x = 0;
+    let y = 0;
+    for (let node = element; node; node = node.offsetParent) {
+      x += node.offsetLeft;
+      y += node.offsetTop;
+    }
+    return { x, y };
+  };
+  const boxOf = (element) => {
+    const own = pageOffset(element);
+    const origin = pageOffset(canvas);
+    return { x: own.x - origin.x, y: own.y - origin.y, w: element.offsetWidth, h: element.offsetHeight };
+  };
+  const size = () => ({ w: guide.offsetWidth, h: guide.offsetHeight });
+  const bounds = () => {
+    const { w, h } = size();
+    return { maxX: Math.max(0, canvas.clientWidth - w), maxY: Math.max(0, canvas.clientHeight - h) };
+  };
+  const clampPos = (p) => {
+    const { maxX, maxY } = bounds();
+    return { x: clamp(p.x, 0, maxX), y: clamp(p.y, 0, maxY) };
+  };
+
+  /* ---------- Il terreno: sommità delle lettere ---------- */
+  // world.glyphs: rettangoli del disegno di ogni lettera (dal contorno reale del carattere, non dal riquadro)
+  // world.islands: tratti calpestabili; per ogni punto xs (centro del personaggio) c'è ys (quota dei piedi)
+  let world = { glyphs: [], islands: [], edges: [], top: 0, step: 4, reachable: new Set() };
+  const measure = document.createElement("canvas").getContext("2d");
+
+  const glyphRects = () => {
+    const rects = [];
+    document.querySelectorAll(".introduction .letter").forEach((letter) => {
+      const cs = getComputedStyle(letter);
+      // si misura il carattere come appare (il titolo è in maiuscolo via CSS)
+      const raw = letter.textContent;
+      const char = cs.textTransform === "uppercase" ? raw.toUpperCase() : cs.textTransform === "lowercase" ? raw.toLowerCase() : raw;
+      if (!char.trim()) return;
+      const fontSize = parseFloat(cs.fontSize);
+      measure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const m = measure.measureText(char);
+      const fontAscent = m.fontBoundingBoxAscent ?? fontSize * 0.8;
+      const fontDescent = m.fontBoundingBoxDescent ?? fontSize * 0.2;
+      const box = boxOf(letter);
+      const baseline = box.y + (box.h - (fontAscent + fontDescent)) / 2 + fontAscent;
+      rects.push({
+        l: box.x - m.actualBoundingBoxLeft,
+        r: box.x + m.actualBoundingBoxRight,
+        t: baseline - m.actualBoundingBoxAscent,
+        b: baseline + m.actualBoundingBoxDescent,
+        line: baseline,
+      });
+    });
+    // anche la foto e la finestra delle copertine sono appoggi
+    document.querySelectorAll(".introduction .home-portrait, .introduction .home-cover:not([hidden])").forEach((photo) => {
+      const box = boxOf(photo);
+      if (box.w) rects.push({ l: box.x, r: box.x + box.w, t: box.y, b: box.y + box.h, line: box.y + box.h });
+    });
+    return rects;
+  };
+
+  // Rettangolo del corpo (senza le punte delle braccia) con l'angolo in alto a sinistra in (x, y)
+  const bodyRect = (x, y) => {
+    const { w, h } = size();
+    return { l: x + w * 0.14, r: x + w * 0.86, t: y + h * 0.06, b: y + h - 1.5 };
+  };
+  const hitsGlyph = (rect) => world.glyphs.some((g) => g.l < rect.r && g.r > rect.l && g.t < rect.b && g.b > rect.t);
+  const blocked = (x, y, pad = 0) => {
+    const r = bodyRect(x, y);
+    return hitsGlyph({ l: r.l - pad, r: r.r + pad, t: r.t - pad, b: r.b + pad });
+  };
+
+  const buildWorld = () => {
+    const { w, h } = size();
+    const glyphs = glyphRects();
+    world = { glyphs, islands: [], edges: [], top: glyphs.length ? Math.min(...glyphs.map((g) => g.t)) : canvas.clientHeight, step: 4 };
+    if (!glyphs.length || !w) return;
+
+    // righe di testo (anche quelle create dagli a capo su mobile)
+    const lines = [];
+    [...glyphs]
+      .sort((a, c) => a.line - c.line)
+      .forEach((g) => {
+        const line = lines.find((item) => Math.abs(item.base - g.line) < h * 0.25);
+        if (line) line.glyphs.push(g);
+        else lines.push({ base: g.line, glyphs: [g] });
+      });
+
+    const feet = w * 0.36 + world.step * 2; // base d'appoggio: piedi del disegno + margine
+    const { maxX } = bounds();
+    lines.forEach((line) => {
+      let current = null;
+      const close = () => {
+        if (current && current.xs.length >= 3) world.islands.push(current);
+        current = null;
+      };
+      for (let cx = w / 2; cx <= maxX + w / 2; cx += world.step) {
+        const support = line.glyphs.filter((g) => g.l < cx + feet / 2 && g.r > cx - feet / 2);
+        let fy = null;
+        if (support.length) {
+          fy = Math.min(...support.map((g) => g.t));
+          // in piedi sulla lettera il corpo non deve toccare nessun'altra lettera
+          if (fy - h < 0 || blocked(cx - w / 2, fy - h)) fy = null;
+        }
+        if (fy !== null && current && Math.abs(fy - current.ys[current.ys.length - 1]) > h * 0.35) close();
+        if (fy === null) {
+          close();
+          continue;
+        }
+        if (!current) current = { xs: [], ys: [], open: [] };
+        current.xs.push(cx);
+        current.ys.push(fy);
+        // "open": sopra c'è solo spazio libero, quindi ci si può arrivare (o andare via) con un salto in verticale
+        const r = bodyRect(cx - w / 2, 0);
+        current.open.push(!hitsGlyph({ l: r.l, r: r.r, t: 0, b: fy - 1.5 }));
+      }
+      close();
+    });
+
+    // Salti possibili tra un'isola e l'altra (dalle estremità, senza attraversare lettere)
+    const islands = world.islands;
+    world.edges = islands.map(() => []);
+    islands.forEach((a, i) => {
+      islands.forEach((b, j) => {
+        if (i === j) return;
+        const options = [];
+        [0, a.xs.length - 1].forEach((ai) =>
+          [0, b.xs.length - 1].forEach((bi) => {
+            const dist = Math.hypot(a.xs[ai] - b.xs[bi], a.ys[ai] - b.ys[bi]);
+            if (dist <= w * 4) options.push({ from: ai, to: bi, dist });
+          }),
+        );
+        options.sort((p, q) => p.dist - q.dist);
+        for (const option of options) {
+          const height = hopArc(a.xs[option.from], a.ys[option.from], b.xs[option.to], b.ys[option.to]);
+          if (height !== null) {
+            world.edges[i][j] = { from: option.from, to: option.to, height };
+            break;
+          }
+        }
+      });
+    });
+    world.reachable = reachable();
+  };
+
+  // Isole raggiungibili partendo dallo spazio libero (le "buche" chiuse da altre lettere sono escluse)
+  const reachable = () => {
+    const seen = new Set();
+    const queue = [];
+    world.islands.forEach((island, i) => {
+      if (island.open.some(Boolean)) {
+        seen.add(i);
+        queue.push(i);
+      }
+    });
+    while (queue.length) {
+      const i = queue.shift();
+      world.edges[i].forEach((edge, j) => {
+        if (edge && !seen.has(j) && world.edges[j][i]) {
+          seen.add(j);
+          queue.push(j);
+        }
+      });
+    }
+    return seen;
+  };
+
+  // Altezza di un salto tra due punti d'appoggio (centro, piedi) che non attraversa lettere; null se impossibile
+  const hopArc = (ax, ay, bx, by) => {
+    const { w, h } = size();
+    const base = Math.max(h * 0.4, ay - by + h * 0.35);
+    for (const k of [1, 1.6, 2.4]) {
+      const height = base * k;
+      let ok = true;
+      // stessa traiettoria del salto animato, controllata fitta e con un piccolo margine
+      for (let t = 0.02; t <= 0.98 && ok; t += 0.02) {
+        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const fy = lerp(ay, by, e) - height * 4 * e * (1 - e);
+        const x = lerp(ax, bx, e) - w / 2;
+        const nearEnds = t < 0.12 || t > 0.88; // vicino ai piedi d'appoggio il margine sotto non serve
+        if (fy - h < 0 || blocked(x, fy - h - (nearEnds ? 0 : 4), nearEnds ? 0 : 4)) ok = false;
+      }
+      if (ok) return height;
+    }
+    return null;
+  };
+
+  // Quota libera sopra le lettere in una colonna (angolo in alto a sinistra)
+  const freeYAt = (x) => {
+    const { h } = size();
+    const r = bodyRect(x, 0);
+    const above = world.glyphs.filter((g) => g.l < r.r && g.r > r.l).map((g) => g.t);
+    const top = above.length ? Math.min(...above) : world.top;
+    return clamp(top - h * 1.45, 0, bounds().maxY);
+  };
+
+  /* ---------- Pulsanti ---------- */
+  const touchesButton = (p, b, m) => {
+    const { w, h } = size();
+    return p.x < b.x + b.w + m && p.x + w > b.x - m && p.y < b.y + b.h + m && p.y + h > b.y - m;
+  };
+  // Punto più vicino che non copre i pulsanti
+  const awayFromButtons = (start) => {
+    const m = size().w * 0.18;
+    let p = clampPos(start);
+    for (let pass = 0; pass < 2; pass += 1) {
+      buttons.forEach((button) => {
+        const b = boxOf(button);
+        if (!touchesButton(p, b, m)) return;
+        const { w, h } = size();
+        const options = [
+          { x: b.x - m - w, y: p.y },
+          { x: b.x + b.w + m, y: p.y },
+          { x: p.x, y: b.y - m - h },
+          { x: p.x, y: b.y + b.h + m },
+        ]
+          .map(clampPos)
+          .filter((option) => !touchesButton(option, b, m))
+          .sort((a, c) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(c.x - p.x, c.y - p.y));
+        if (options.length) p = options[0];
+      });
+    }
+    return p;
+  };
+
+  // Posti da cui indicare un pulsante: di lato (se c'è spazio sulla riga) e da sotto (se non tocca le lettere)
+  const spotsFor = (index) => {
+    const button = boxOf(buttons[index]);
+    const other = boxOf(buttons[1 - index]);
+    const { w, h } = size();
+    const spots = [];
+    const gap = w * GUIDE_SETTINGS.gap;
+    const onLeft = button.x < other.x;
+    const sameRow = Math.abs(button.y - other.y) < button.h / 2;
+    const sideX = onLeft ? button.x + button.w + gap : button.x - gap - w;
+    const fits = onLeft ? sideX + w + gap <= other.x : sideX - gap >= other.x + other.w;
+    if (sameRow && fits) spots.push({ mode: "side", p: clampPos({ x: sideX, y: button.y + (button.h - h) / 2 }) });
+    // da sotto: centrato sotto il pulsante (spostato verso l'interno della pagina se serve)
+    const below = clampPos({ x: button.x + button.w / 2 - w / 2, y: button.y + button.h + h * 0.3 });
+    const otherBox = boxOf(buttons[1 - index]);
+    if (!touchesButton(below, otherBox, w * 0.1) && !blocked(below.x, below.y)) spots.push({ mode: "below", p: below });
+    if (!spots.length) {
+      const fallback = awayFromButtons({ x: button.x + button.w * 0.5 - w / 2, y: button.y + button.h + h * 0.35 });
+      spots.push({ mode: "below", p: fallback });
+    }
+    return spots;
+  };
+
+  // Posizione di riferimento: accanto a "Chi sono" (di lato se c'è spazio, altrimenti sotto)
+  const home = () => {
+    const spots = spotsFor(0);
+    return spots.find((spot) => spot.mode === "side") || spots[0];
+  };
+
+  /* ---------- Braccia ---------- */
+  // Rotazione (gradi) che porta il braccio a puntare verso il punto indicato
+  const aimAngle = (arm, aim) => {
+    const scale = size().w / VIEW.w;
+    const px = state.x + (arm.pivot[0] - VIEW.x) * scale;
+    const py = state.y + (arm.pivot[1] - VIEW.y) * scale;
+    let delta = Math.atan2(aim.y - py, aim.x - px) - arm.rest;
+    delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+    return clamp((delta * 180) / Math.PI, -GUIDE_SETTINGS.armLimit, GUIDE_SETTINGS.armLimit);
+  };
+
+  // Riduce la rotazione finché la mano resta fuori dai pulsanti (non copre mai il testo)
+  const keepOffButtons = (arm, angle) => {
+    const scale = size().w / VIEW.w;
+    const boxes = buttons.map(boxOf);
+    const reach = (deg, length) => {
+      const a = arm.rest + (deg * Math.PI) / 180;
+      return {
+        x: state.x + (arm.pivot[0] - VIEW.x + Math.cos(a) * length) * scale,
+        y: state.y + (arm.pivot[1] - VIEW.y + Math.sin(a) * length) * scale,
+      };
+    };
+    const m = 95 * scale + 4; // metà dello spessore del braccio + un piccolo margine
+    const inside = (p) => boxes.some((b) => p.x > b.x - m && p.x < b.x + b.w + m && p.y > b.y - m && p.y < b.y + b.h + m);
+    let deg = angle;
+    while (Math.abs(deg) > 0 && [500, 380, 260].some((length) => inside(reach(deg, length)))) {
+      deg -= Math.sign(deg) * Math.min(3, Math.abs(deg));
+    }
+    return deg;
+  };
+
+  /* ---------- Percorsi ---------- */
+  // Tratti: "walk" (spazio libero, in linea retta), "surface" (sulla sommità delle lettere), "hop" (salto)
+  const islandPoint = (island, idx) => {
+    const { w, h } = size();
+    return { x: island.xs[idx] - w / 2, y: island.ys[idx] - h };
+  };
+  const nearestIdx = (island, cx, onlyOpen) => {
+    let best = null;
+    island.xs.forEach((x, i) => {
+      if (onlyOpen && !island.open[i]) return;
+      if (best === null || Math.abs(x - cx) < Math.abs(island.xs[best] - cx)) best = i;
+    });
+    return best;
+  };
+  const abovePoint = (island, idx) => {
+    const p = islandPoint(island, idx);
+    return { x: p.x, y: Math.min(p.y - size().h * 0.6, freeYAt(p.x)) };
+  };
+
+  // Nello spazio libero: in linea retta, oppure passando più in alto se in mezzo ci sono lettere
+  const freePath = (from, to) => {
+    const clear = (a, b) => {
+      for (let t = 0; t <= 1; t += 0.08) if (blocked(lerp(a.x, b.x, t), lerp(a.y, b.y, t))) return false;
+      return true;
+    };
+    if (clear(from, to)) return [{ type: "walk", x: to.x, y: to.y }];
+    const up = clamp(world.top - size().h * 1.5, 0, bounds().maxY);
+    return [
+      { type: "walk", x: from.x, y: Math.min(from.y, up) },
+      { type: "walk", x: to.x, y: Math.min(to.y, up) },
+      { type: "walk", x: to.x, y: to.y },
+    ];
+  };
+
+  // Ricerca del percorso: nodi = spazio libero (-1) e isole di lettere
+  const route = (start, goal) => {
+    const islands = world.islands;
+    const next = (node) => {
+      if (node === -1) return islands.map((island, i) => (island.open.some(Boolean) ? i : null)).filter((i) => i !== null);
+      const list = islands.map((_, j) => (world.edges[node][j] ? j : null)).filter((j) => j !== null);
+      if (islands[node].open.some(Boolean)) list.push(-1);
+      return list;
+    };
+    const previous = new Map([[start, null]]);
+    const queue = [start];
+    while (queue.length) {
+      const node = queue.shift();
+      if (node === goal) break;
+      next(node).forEach((n) => {
+        if (!previous.has(n)) {
+          previous.set(n, node);
+          queue.push(n);
+        }
+      });
+    }
+    if (!previous.has(goal)) return null;
+    const path = [];
+    for (let node = goal; node !== null; node = previous.get(node)) path.unshift(node);
+    return path;
+  };
+
+  // goal: { free: {x, y} } oppure { island, idx }
+  const plan = (goal) => {
+    const { w } = size();
+    const start = state.on ? state.on.island : -1;
+    const end = goal.free ? -1 : goal.island;
+    const path = route(start, end);
+    if (!path) return null;
+    const segs = [];
+    let idx = state.on ? state.on.idx : null;
+    let free = state.on ? null : { x: state.x, y: state.y };
+    for (let k = 1; k < path.length; k += 1) {
+      const a = path[k - 1];
+      const b = path[k];
+      if (a === -1) {
+        // dallo spazio libero salta giù sulle lettere
+        const island = world.islands[b];
+        let wanted = b === end ? island.xs[goal.idx] : free.x + w / 2;
+        // spesso atterra un po' più in là e raggiunge la meta camminando sulle lettere
+        if (b === end && Math.random() < 0.7) wanted += (Math.random() < 0.5 ? -1 : 1) * w * random(1.2, 4);
+        const land = nearestIdx(island, wanted, true);
+        segs.push(...freePath(free, abovePoint(island, land)));
+        segs.push({ type: "hop", island: b, idx: land, height: size().h * 0.2 });
+        idx = land;
+        free = null;
+      } else if (b === -1) {
+        // dalle lettere salta su nello spazio libero
+        const island = world.islands[a];
+        const exit = nearestIdx(island, island.xs[idx], true);
+        segs.push({ type: "surface", island: a, idx: exit });
+        free = abovePoint(island, exit);
+        segs.push({ type: "hop", free: { ...free }, height: size().h * 0.35 });
+        idx = null;
+      } else {
+        const edge = world.edges[a][b];
+        segs.push({ type: "surface", island: a, idx: edge.from });
+        segs.push({ type: "hop", island: b, idx: edge.to, height: edge.height });
+        idx = edge.to;
+      }
+    }
+    if (goal.free) segs.push(...freePath(free, goal.free));
+    else segs.push({ type: "surface", island: goal.island, idx: goal.idx });
+    return segs;
+  };
+
+  /* ---------- Stati ---------- */
+  const arrive = (now) => {
+    state.seg = null;
+    if (state.then === "point") {
+      state.mode = "point";
+      state.until = now + GUIDE_SETTINGS.pointTime;
+    } else {
+      state.mode = "idle";
+      const long = Math.random() < 0.15 ? 2 : 1;
+      state.until = now + random(GUIDE_SETTINGS.pauseMin, GUIDE_SETTINGS.pauseMax) * long * (compactQuery.matches ? 1.5 : 1);
+    }
+  };
+
+  const beginNext = (now) => {
+    const seg = state.queue.shift();
+    if (!seg) {
+      arrive(now);
+      return;
+    }
+    if (seg.type === "plan") {
+      const segs = plan(seg.goal);
+      state.queue = segs ? [...segs, ...state.queue] : state.queue;
+      beginNext(now);
+      return;
+    }
+    if (seg.type === "wait") {
+      seg.left = seg.duration;
+      state.dirX = -state.dirX || 1; // si volta a guardare dall'altra parte
+    }
+    if (seg.type === "hop") {
+      const target = seg.free || islandPoint(world.islands[seg.island], seg.idx);
+      const { w } = size();
+      seg.from = { x: state.x, y: state.y };
+      seg.to = target;
+      seg.t = 0;
+      seg.duration = 0.42 + Math.hypot(target.x - state.x, target.y - state.y) / (w * 2.8);
+      state.on = null;
+    }
+    state.seg = seg;
+  };
+
+  // Rende ogni tragitto diverso: ritmo casuale e, a volte, una sosta a metà di un tratto lungo
+  const vary = (segs) => {
+    const { w } = size();
+    const out = [];
+    segs.forEach((seg) => {
+      if (seg.type === "surface" && Math.random() < 0.35) {
+        const island = world.islands[seg.island];
+        const from = state.on && state.on.island === seg.island ? state.on.idx : null;
+        if (from !== null && Math.abs(island.xs[seg.idx] - island.xs[from]) > w * 1.5) {
+          const mid = Math.round(lerp(from, seg.idx, random(0.3, 0.7)));
+          out.push({ type: "surface", island: seg.island, idx: mid }, { type: "wait", duration: random(0.4, 1.6) });
+        }
+      }
+      out.push(seg);
+    });
+    return out;
+  };
+
+  const follow = (segs, then, mode) => {
+    if (!segs) return false;
+    state.tempo = random(0.65, 1.25);
+    segs = vary(segs);
+    state.queue = segs;
+    state.then = then;
+    state.mode = mode;
+    state.seg = null;
+    beginNext(performance.now());
+    return true;
+  };
+
+  const pickIsland = () => {
+    const usable = [...world.reachable];
+    if (!usable.length) return null;
+    const total = usable.reduce((sum, i) => sum + world.islands[i].xs.length, 0);
+    let r = Math.random() * total;
+    for (const i of usable) {
+      r -= world.islands[i].xs.length;
+      if (r <= 0) return { island: i, idx: Math.floor(Math.random() * world.islands[i].xs.length) };
+    }
+    return { island: usable[0], idx: 0 };
+  };
+
+  const randomFreeSpot = () => {
+    const { maxX } = bounds();
+    const { h } = size();
+    const navBottom = Math.max(...buttons.map((b) => { const box = boxOf(b); return box.y + box.h; }));
+    for (let i = 0; i < 8; i += 1) {
+      const x = random(0, maxX);
+      const p = awayFromButtons({ x, y: random(Math.min(navBottom + h * 0.2, freeYAt(x)), freeYAt(x)) });
+      if (!blocked(p.x, p.y)) return p;
+    }
+    return null;
+  };
+
+  // Sceglie cosa fare dopo una sosta: a volte indica un pulsante, altrimenti esplora lettere e spazio libero
+  const decide = (now) => {
+    state.walks += 1;
+    if (state.walks >= state.nextPoint) {
+      const [minEvery, maxEvery] = GUIDE_SETTINGS.pointEvery;
+      state.nextPoint = state.walks + minEvery + Math.floor(Math.random() * (maxEvery - minEvery + 1));
+      state.target = 1 - state.target;
+      const spots = spotsFor(state.target);
+      // alterna le due modalità, senza ripetere sempre la stessa
+      const spot =
+        spots.length > 1 && Math.random() < 0.65 ? spots.find((s) => s.mode !== state.pointMode) : spots[Math.floor(Math.random() * spots.length)];
+      if (follow(plan({ free: spot.p }), "point", "walk")) {
+        state.pointMode = spot.mode;
+        return;
+      }
+    }
+    for (let i = 0; i < 6; i += 1) {
+      // a volte resta sulle stesse lettere e fa solo qualche passo avanti o indietro
+      if (state.on && Math.random() < 0.6) {
+        const island = world.islands[state.on.island];
+        const reach = Math.round((size().w * random(0.6, 3)) / world.step) * (Math.random() < 0.5 ? -1 : 1);
+        const idx = clamp(state.on.idx + reach, 0, island.xs.length - 1);
+        if (idx !== state.on.idx && follow(plan({ island: state.on.island, idx }), "idle", "walk")) return;
+      }
+      const onLetters = Math.random() < GUIDE_SETTINGS.surfaceChance ? pickIsland() : null;
+      const freeSpot = onLetters ? null : randomFreeSpot();
+      const goal = onLetters || (freeSpot && { free: freeSpot });
+      if (goal && follow(plan(goal), "idle", "walk")) return;
+    }
+    state.mode = "idle";
+    state.until = now + 1500;
+  };
+
+  /* ---------- Animazione ---------- */
+  const written = new Map();
+  const write = (element, key, value) => {
+    if (written.get(element) === value) return;
+    written.set(element, value);
+    if (key === "style") element.style.transform = value;
+    else element.setAttribute(key, value);
+  };
+  const f = (n) => Math.round(n * 10) / 10;
+
+  let rafId = 0;
+  let last = 0;
+  const requestFrame = () => {
+    if (!rafId && state.started) rafId = window.requestAnimationFrame(frame);
+  };
+
+  // Avanza il tratto in corso; restituisce la velocità di camminata (px/s)
+  const advance = (seg, dt, now, compact) => {
+    const { w } = size();
+    const top = w * (compact ? GUIDE_SETTINGS.walkSpeedCompact : GUIDE_SETTINGS.walkSpeed) * state.tempo;
+    if (seg.type === "wait") {
+      // breve sosta lungo il tragitto: si guarda intorno
+      seg.left -= dt;
+      state.speed = approach(state.speed, 0, 8, dt);
+      if (seg.left <= 0) beginNext(now);
+      return 0;
+    }
+    if (seg.type === "hop") {
+      seg.t = Math.min(1, seg.t + dt / seg.duration);
+      const e = seg.t < 0.5 ? 2 * seg.t * seg.t : 1 - Math.pow(-2 * seg.t + 2, 2) / 2;
+      state.x = lerp(seg.from.x, seg.to.x, e);
+      state.y = lerp(seg.from.y, seg.to.y, e) - seg.height * 4 * e * (1 - e);
+      state.dirX = Math.sign(seg.to.x - seg.from.x);
+      if (seg.t >= 1) {
+        state.on = seg.free ? null : { island: seg.island, idx: seg.idx };
+        beginNext(now);
+      }
+      return 0;
+    }
+    if (seg.type === "surface") {
+      // cammina sulla sommità delle lettere: la quota dei piedi segue il profilo
+      const island = world.islands[seg.island];
+      const goalX = island.xs[seg.idx] - w / 2;
+      const dx = goalX - state.x;
+      const distance = Math.abs(dx);
+      state.speed = approach(state.speed, top * clamp(distance / (w * 0.6) + 0.12, 0, 1), 3.5, dt);
+      const step = Math.min(distance, state.speed * dt);
+      state.x += Math.sign(dx) * step;
+      state.dirX = Math.sign(dx) || state.dirX;
+      state.phase += step / (w * GUIDE_SETTINGS.stride);
+      const fi = clamp((state.x + w / 2 - island.xs[0]) / world.step, 0, island.xs.length - 1);
+      const i0 = Math.floor(fi);
+      // quota più alta tra i due campioni vicini: i piedi restano sempre sopra il bordo della lettera
+      const fy = Math.min(island.ys[i0], island.ys[Math.min(i0 + 1, island.ys.length - 1)]);
+      // sale subito, scende in modo morbido: non entra mai nella lettera
+      state.y = Math.min(approach(state.y, fy - size().h, 14, dt), fy - size().h);
+      state.on = { island: seg.island, idx: Math.round(fi) };
+      if (distance <= 0.75) {
+        state.x = goalX;
+        state.y = island.ys[seg.idx] - size().h;
+        state.on = { island: seg.island, idx: seg.idx };
+        beginNext(now);
+      }
+      return state.speed;
+    }
+    // spazio libero
+    const dx = seg.x - state.x;
+    const dy = seg.y - state.y;
+    const distance = Math.hypot(dx, dy);
+    state.speed = approach(state.speed, top * clamp(distance / (w * 0.6) + 0.12, 0, 1), 3.5, dt);
+    const step = Math.min(distance, state.speed * dt);
+    if (distance > 0.5) {
+      state.x += (dx / distance) * step;
+      state.y += (dy / distance) * step;
+      state.dirX = dx / distance;
+      state.phase += step / (w * GUIDE_SETTINGS.stride);
+    }
+    if (distance <= 0.75) {
+      state.x = seg.x;
+      state.y = seg.y;
+      beginNext(now);
+    }
+    return state.speed;
+  };
+
+  function frame(now) {
+    rafId = 0;
+    const still = reducedMotion.matches;
+    const compact = compactQuery.matches;
+    const dt = last && now - last < 200 ? (now - last) / 1000 : 1 / 60;
+    last = now;
+    const t = now / 1000;
+    const { w, h } = size();
+    const ease = (current, goal, rate) => (still ? goal : approach(current, goal, rate, dt));
+
+    // 1. Spostamento: solo il percorso in corso (o il trascinamento) cambia la posizione
+    let walkSpeed = 0;
+    if (state.mode === "drag") {
+      state.dragVX = approach(state.dragVX, 0, 6, dt);
+    } else if (state.seg) {
+      walkSpeed = advance(state.seg, dt, now, compact);
+    } else {
+      state.speed = approach(state.speed, 0, 6, dt);
+      if (!still && (state.mode === "idle" || state.mode === "point") && now > state.until) decide(now);
+    }
+
+    const hopping = state.seg && state.seg.type === "hop";
+    state.air = ease(state.air, hopping ? 1 : 0, 10);
+    state.gait = ease(state.gait, state.seg && !hopping ? clamp(walkSpeed / (w * 0.5), 0, 1) : 0, 6);
+    const stepWave = Math.sin(state.phase * Math.PI); // un passo ogni mezzo ciclo
+    state.point = ease(state.point, state.mode === "point" ? 1 : 0, 3);
+    const lively = still ? 0 : compact ? 0.6 : 1;
+
+    // Indicazione: gesti a impulsi (due scosse ravvicinate, poi una pausa) per attirare l'attenzione
+    const pulse = Math.pow(Math.max(0, Math.sin(t * Math.PI * 1.6)), 2) * lively;
+    const shake = Math.sin(t * 17) * pulse;
+
+    // 2. Braccia
+    const b = boxOf(buttons[state.target]);
+    const aim = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+    const near = aim.x < state.x + w / 2 ? ARMS.l : ARMS.r;
+    const far = near === ARMS.l ? ARMS.r : ARMS.l;
+    const below = state.pointMode === "below";
+    let wantNear;
+    let wantFar;
+    if (state.mode === "drag") {
+      // scalcia un po' mentre è sollevato
+      wantNear = near.out * (22 + Math.sin(t * 11) * 8 * lively);
+      wantFar = far.out * (22 + Math.sin(t * 11 + 1.6) * 8 * lively);
+    } else {
+      // camminata: braccia alternate a ritmo dei passi; salto: braccia in alto; inattivo: leggera oscillazione
+      const swing = stepWave * 24 * state.gait;
+      const idleL = Math.sin(t * 1.3) * 5 * lively * (1 - state.gait);
+      const idleR = Math.sin(t * 1.3 + 2.1) * 5 * lively * (1 - state.gait);
+      const base = {
+        l: (swing + idleL) * (1 - state.air) + ARMS.l.out * 26 * state.air,
+        r: (swing + idleR) * (1 - state.air) + ARMS.r.out * 26 * state.air,
+      };
+      const side = (arm) => (arm === ARMS.l ? "l" : "r");
+      // braccio verso il pulsante: lo punta e lo "scuote"; da sotto lo puntano entrambe le braccia
+      // da sotto le braccia restano alzate: possono ruotare poco verso il corpo, così sporgono verso l'alto
+      const upward = (arm, deg) => (below ? (arm.out > 0 ? Math.max(deg, -14) : Math.min(deg, 14)) : deg);
+      const pointNear = keepOffButtons(near, upward(near, aimAngle(near, aim)) + shake * 20);
+      const pointFar = below
+        ? keepOffButtons(far, upward(far, aimAngle(far, aim)) + far.out * 10 - shake * 20)
+        : far.out * (26 + Math.abs(shake) * 22) + Math.sin(t * 1.6) * 5 * lively;
+      wantNear = base[side(near)] * (1 - state.point) + pointNear * state.point;
+      wantFar = base[side(far)] * (1 - state.point) + pointFar * state.point;
+    }
+    near.angle = ease(near.angle, wantNear, 9);
+    far.angle = ease(far.angle, wantFar, 9);
+
+    // 3. Sopracciglia (coordinate con le braccia)
+    if (!still && state.mode === "idle" && now > state.nextRaise) {
+      state.raiseUntil = now + 300;
+      state.nextRaise = now + (compact ? 4500 : 2600) + Math.random() * 3000;
+    }
+    const raise = now < state.raiseUntil ? -16 : 0;
+    Object.values(BROWS).forEach((brow) => {
+      const isNear = (brow === BROWS.l) === (near === ARMS.l);
+      let y = ((isNear || below ? -28 : 0) - pulse * 24) * state.point;
+      y += -(6 + Math.abs(stepWave) * 6) * state.gait - 22 * state.air + raise;
+      let r = ((isNear ? 10 : -4) + pulse * 6) * brow.outer * state.point + state.dirX * 5 * state.gait;
+      if (state.mode === "drag") {
+        y = -30;
+        r = 9 * brow.outer;
+      }
+      brow.y = ease(brow.y, y, 12);
+      brow.r = ease(brow.r, r, 12);
+    });
+
+    // 4. Corpo: oscilla a ogni passo e si inclina nella direzione di marcia; saltella quando indica
+    const toward = Math.sign(aim.x - (state.x + w / 2));
+    let tilt =
+      (stepWave * 4 + state.dirX * 4) * state.gait +
+      state.dirX * 5 * state.air +
+      (below ? Math.sin(t * 9) * 3 * pulse : toward * (6 + pulse * 4)) * state.point;
+    if (state.mode === "drag") tilt = clamp(state.dragVX * 0.012, -10, 10);
+    state.tilt = ease(state.tilt, still ? 0 : tilt, 8);
+    const bob = still
+      ? 0
+      : -Math.abs(stepWave) * h * (state.on ? 0.025 : 0.07) * state.gait -
+        Math.abs(Math.sin(t * 8)) * h * 0.09 * pulse * state.point -
+        Math.abs(Math.sin(t * 2)) * h * 0.01 * lively * (1 - state.gait);
+    // inclinandosi un angolo dei piedi scenderebbe: si alza di quel tanto, così resta appoggiato sopra la lettera
+    const lift = w * 0.17 * Math.abs(Math.sin((state.tilt * Math.PI) / 180));
+
+    // Quando passa sopra un pulsante lascia passare i clic
+    const passing = state.mode !== "drag" && clickables.some((button) => touchesButton(state, boxOf(button), 2));
+    guide.classList.toggle("is-passing", passing);
+
+    write(guide, "style", `translate3d(${f(state.x)}px, ${f(state.y + bob - lift)}px, 0) rotate(${f(state.tilt)}deg)`);
+    Object.values(ARMS).forEach((arm) =>
+      arm.els.forEach((el) => write(el, "transform", `rotate(${f(arm.angle)} ${arm.pivot.join(" ")})`)),
+    );
+    Object.values(BROWS).forEach((brow) =>
+      brow.els.forEach((el) =>
+        write(el, "transform", `translate(0 ${f(brow.y)}) rotate(${f(brow.r)} ${brow.pivot.join(" ")})`),
+      ),
+    );
+
+    if (!still || state.mode === "drag") requestFrame();
+  }
+
+  /* ---------- Trascinamento (mouse e touch): si sposta l'intero personaggio ---------- */
+  const canvasPoint = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left - canvas.clientLeft, y: event.clientY - rect.top - canvas.clientTop };
+  };
+
+  // Dove "atterra" dopo il rilascio: sulle lettere se ha i piedi vicino alla loro sommità,
+  // nello spazio libero se da lì può tornare senza attraversare lettere,
+  // altrimenti (lasciato dentro il testo o in una "buca") esce con un salto verso il punto valido più vicino
+  const landingAfterDrop = (goal) => {
+    const { w, h } = size();
+    const cx = state.x + w / 2;
+    const feet = state.y + h;
+    let nearest = null;
+    for (const i of world.reachable) {
+      const island = world.islands[i];
+      const idx = nearestIdx(island, cx, false);
+      const onTop = Math.abs(island.xs[idx] - cx) <= world.step && feet <= island.ys[idx] + 2 && island.ys[idx] - feet < h * 0.8;
+      if (onTop) return [{ type: "hop", island: i, idx, height: h * 0.15 }];
+      const d = Math.hypot(island.xs[idx] - cx, island.ys[idx] - feet);
+      if (!nearest || d < nearest.d) nearest = { island: i, idx, d };
+    }
+    const touching = buttons.some((button) => touchesButton(state, boxOf(button), 2));
+    const straight = freePath({ x: state.x, y: state.y }, goal);
+    if (!touching && !blocked(state.x, state.y) && straight.length === 1) return [];
+    const free = awayFromButtons({ x: state.x, y: freeYAt(state.x) });
+    const freeDistance = Math.hypot(free.x - state.x, free.y - state.y);
+    if (nearest && nearest.d < freeDistance) return [{ type: "hop", island: nearest.island, idx: nearest.idx, height: h * 0.6 }];
+    return [{ type: "hop", free, height: h * 0.6 }];
+  };
+
+  let activePointer = null;
+
+  const onMove = (event) => {
+    if (event.pointerId !== activePointer) return;
+    event.preventDefault();
+    const p = canvasPoint(event);
+    const next = clampPos({ x: p.x - state.grabX, y: p.y - state.grabY });
+    const now = performance.now();
+    const dt = Math.max((now - state.lastMove) / 1000, 0.008);
+    state.dragVX = state.dragVX * 0.6 + ((next.x - state.x) / dt) * 0.4;
+    state.x = next.x;
+    state.y = next.y;
+    state.lastMove = now;
+    requestFrame();
+  };
+
+  const onUp = (event) => {
+    if (event.pointerId !== activePointer) return;
+    activePointer = null;
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+    guide.classList.remove("is-dragging");
+    state.target = 0;
+    const spot = home();
+    state.pointMode = spot.mode;
+    if (reducedMotion.matches) {
+      // movimento ridotto: torna subito al suo posto, senza camminare
+      state.x = spot.p.x;
+      state.y = spot.p.y;
+      state.mode = "point";
+      requestFrame();
+      return;
+    }
+    // Atterra, poi torna camminando (e saltando tra le lettere) alla posizione di riferimento
+    state.on = null;
+    follow([...landingAfterDrop(spot.p), { type: "plan", goal: { free: spot.p } }], "point", "return");
+    requestFrame();
+  };
+
+  guide.addEventListener("pointerdown", (event) => {
+    if (!state.started || activePointer !== null) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    const p = canvasPoint(event);
+    activePointer = event.pointerId;
+    state.mode = "drag";
+    state.seg = null;
+    state.queue = [];
+    state.on = null;
+    state.grabX = p.x - state.x;
+    state.grabY = p.y - state.y;
+    state.dragVX = 0;
+    state.lastMove = performance.now();
+    guide.classList.add("is-dragging");
+    // Ascolto sulla finestra: il trascinamento continua anche se il puntatore esce dal disegno
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    requestFrame();
+  });
+
+  // Cambi di dimensione (finestra, caratteri caricati): ricalcola il terreno e riparte dalla posizione di riferimento
+  const relayout = () => {
+    if (!state.started) return;
+    const height = buttons[0].offsetHeight * GUIDE_SETTINGS.scale; // alto quanto i riquadri dei pulsanti, ingrandito di GUIDE_SETTINGS.scale
+    if (height) guide.style.height = `${height}px`;
+    buildWorld();
+    if (state.mode === "drag") return;
+    const spot = home();
+    state.x = spot.p.x;
+    state.y = spot.p.y;
+    state.on = null;
+    state.seg = null;
+    state.queue = [];
+    state.target = 0;
+    state.pointMode = spot.mode;
+    state.mode = "point";
+    state.until = performance.now() + GUIDE_SETTINGS.pointTime;
+    requestFrame();
+  };
+  let relayoutTimer = 0;
+  const scheduleRelayout = () => {
+    window.clearTimeout(relayoutTimer);
+    relayoutTimer = window.setTimeout(relayout, 150);
+  };
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(scheduleRelayout);
+    [canvas, ...clickables].forEach((element) => observer.observe(element));
+  } else {
+    window.addEventListener("resize", scheduleRelayout);
+  }
+  reducedMotion.addEventListener?.("change", requestFrame);
+
+  // Compare insieme alla Home, dopo il caricamento, accanto a "Chi sono"
+  const start = () => {
+    if (state.started) return;
+    state.started = true;
+    relayout();
+    state.nextRaise = performance.now() + 2500;
+    guide.classList.add("is-ready");
+  };
+  const whenHomeReady = () => {
+    if (document.body.classList.contains("home-ready")) {
+      start();
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (!document.body.classList.contains("home-ready")) return;
+      observer.disconnect();
+      start();
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  };
+  const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+  Promise.race([fontsReady, new Promise((resolve) => window.setTimeout(resolve, 800))]).then(whenHomeReady);
+});
 
 /* ==========================================================================
    CMS PRIVATO
