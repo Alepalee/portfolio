@@ -967,6 +967,10 @@
   };
 
   /* ---------- Immagine nella home ---------- */
+  // Proporzioni della finestra della home: un solo valore, --home-image-ratio in style.css
+  const homeImageRatio = () =>
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--home-image-ratio")) || 2;
+
   const setHome = (image) => {
     if (state.home && state.home !== image && state.home.blobUrl && !galleryImages().includes(state.home)) {
       URL.revokeObjectURL(state.home.blobUrl);
@@ -992,7 +996,7 @@
             target: state.homeFraming,
             src: currentUrl,
             fit: "cover",
-            ratio: "2 / 1", // proporzioni della finestra della home su desktop
+            ratio: `${homeImageRatio()} / 1`, // le stesse proporzioni della finestra della home (style.css)
             commit: markDirty,
           })
         : $("div", { class: "cms-home-preview is-empty" }, [$("span", { text: "Nessuna immagine: il progetto non compare nella home" })]),

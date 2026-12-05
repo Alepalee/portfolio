@@ -1416,6 +1416,9 @@ CHI SONO - SPECIFIC STYLES
 
 :root {
 --neon-green: var(--primary-bg-color);
+/* Proporzioni (larghezza / altezza) della finestra delle immagini nella home.
+   Le legge anche il CMS per l'anteprima dell'inquadratura: home e CMS mostrano lo stesso ritaglio. */
+--home-image-ratio: 2;
 /* Distanza tra l'ultimo contenuto e il footer: unica per tutte le pagine */
 --footer-gap: clamp(4rem, 8vw, 9rem);
 }
@@ -2500,8 +2503,8 @@ display: none;
 /* ==========================================================================
    HOME — IMMAGINI DEI PROGETTI tra "Portfolio," e "Io sono" (script.js)
    Lo spazio tra le due parole è occupato da .home-covers (non sposta nulla);
-   la finestra è larga metà di quello spazio, centrata, alta --home-image-height (come la foto)
-   e centrata verticalmente sul testo della riga.
+   la finestra ha proporzioni fisse (--home-image-ratio, come l'anteprima del CMS), è alta
+   --home-image-height (come la foto) ed è centrata nello spazio e sul testo della riga.
    ========================================================================== */
 .intro-line--covers .home-covers {
 position: relative;
@@ -2511,13 +2514,16 @@ min-width: 0;
 margin: 0 -1em; /* annulla lo spazio tra le parole: la misura è quella dello spazio vuoto reale */
 }
 
+/* Proporzioni fisse (--home-image-ratio): il ritaglio è lo stesso su ogni schermo e nell'anteprima del CMS.
+   Alta come la foto; se lo spazio tra le parole è stretto (tablet) si rimpicciolisce mantenendo le proporzioni. */
 .home-cover {
 position: absolute;
-top: calc(var(--home-image-center) - var(--home-image-height) / 2); /* centrata sul testo della riga */
-left: 25%;
+top: var(--home-image-center); /* centrata sul testo della riga e nello spazio tra le parole */
+left: 50%;
 display: block;
-width: 50%;
-height: var(--home-image-height);
+width: min(calc(var(--home-image-height) * var(--home-image-ratio)), 90%);
+aspect-ratio: var(--home-image-ratio);
+transform: translate(-50%, -50%);
 overflow: hidden;
 background: var(--secondary-color);
 }
