@@ -1917,7 +1917,7 @@ document.addEventListener("DOMContentLoaded", () => {
 /* ==========================================================================
    TITOLI A TUTTA LARGHEZZA E COPERTINA IN ALTO A DESTRA (pagine interne, non la home)
    Progetti: tutti i titoli hanno la stessa dimensione (--title-fit in style.css), ridotta solo se una parola
-   non starebbe nella riga; le righe vanno da bordo a bordo come nella home (una parola sola: a sinistra).
+   non starebbe nella riga; allineati a sinistra.
    La copertina va in alto a destra nella pagina, allineata alla navigazione.
    Lavori, Contatti, Chi sono: dimensione --header-fit, blocco centrato, fascia color accent.
    Stile in style.css, sezione "TITOLI GRANDI E COPERTINA IN ALTO A DESTRA".

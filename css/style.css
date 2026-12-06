@@ -3094,7 +3094,7 @@ margin-bottom: -0.18em;
 TITOLI GRANDI E COPERTINA IN ALTO A DESTRA (pagine interne, non la home)
 script.js (sezione "TITOLI A TUTTA LARGHEZZA") aggiunge .is-fitted.
 Lavori, Contatti, Chi sono (.is-full-width): stessa dimensione per tutti (--header-fit).
-Progetti: tutti i titoli hanno la stessa dimensione (--title-fit), righe da bordo a bordo come la home.
+Progetti: tutti i titoli hanno la stessa dimensione (--title-fit), allineati a sinistra.
 Pagine progetto: la copertina va in alto a destra nella pagina, allineata alla navigazione.
 Con il CMS in modifica (body.cms-active) tutto torna alla disposizione normale.
 ========================================= */
@@ -3126,14 +3126,8 @@ body.project-page .project-header.has-fitted-title .works-title {
 max-width: none;
 }
 
-/* Progetti: come il testo della home, ogni riga va da bordo a bordo (giustificata, anche l'ultima).
-   Un titolo di una sola parola resta normale, allineato a sinistra (script.js aggiunge .is-single-word) */
+/* Progetti: titolo allineato a sinistra, spazi normali tra le parole */
 body.project-page .landing-content .works-title.is-fitted {
-text-align: justify;
-text-align-last: justify;
-}
-
-body.project-page .landing-content .works-title.is-fitted.is-single-word {
 text-align: left;
 text-align-last: auto;
 }
