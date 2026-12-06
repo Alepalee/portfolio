@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CURSORE PERSONALIZZATO — quadrato verde acido con scia di pixel
+   CURSORE PERSONALIZZATO — quadrato verde acido con scia a evidenziatore pixellato
    Condiviso da tutte le pagine: lo carica script.js (e admin.html).
    - Solo con un vero puntatore (mouse/trackpad): sui dispositivi touch non compare.
    - Quadrato e scia usano mix-blend-mode: difference (vedi .site-cursor in style.css),
@@ -12,12 +12,14 @@
   window.__siteCursor = true;
 
   const SETTINGS = {
-    maxParticles: 150, // particelle attive al massimo: le più vecchie vengono eliminate
-    spacing: [4, 9], // distanza (px) percorsa tra un pixel e il successivo
-    sizes: [3, 4, 5, 5, 6, 6, 8], // lati possibili dei pixel della scia
-    jitter: 9, // scostamento casuale dal percorso
-    life: [1300, 2600], // durata di un pixel (ms) prima di sparire del tutto
-    grid: 2, // i pixel si allineano a questa griglia, per un aspetto più "pixel"
+    width: 14.4, // lato dei quadrati che formano il tratto (px): il quadrato del cursore è 17
+    grid: 3, // griglia dei pixel: il tratto si allinea a questa griglia (più alto = più "pixellato")
+    irregularity: 0.16, // variazione dello spessore lungo il tratto (0.16 = ±16%), per un segno organico
+    wobble: 3, // irregolarità dei bordi (px): il tratto ondeggia appena intorno al percorso
+    spacing: 3, // distanza minima (px) tra due punti registrati del percorso
+    maxPoints: 900, // punti attivi al massimo: i più vecchi vengono eliminati
+    life: [500, 1000], // durata (ms) di ogni punto del tratto prima di sparire del tutto
+    taper: 0.5, // quanto si assottiglia il tratto mentre svanisce (0 = per niente)
   };
 
   // Elementi che fanno cambiare forma al quadrato
@@ -34,8 +36,6 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const root = document.documentElement;
   const random = (min, max) => min + Math.random() * (max - min);
-  const pick = (list) => list[Math.floor(Math.random() * list.length)];
-  const snap = (value) => Math.round(value / SETTINGS.grid) * SETTINGS.grid;
 
   let cursor = null;
   let canvas = null;
@@ -47,12 +47,14 @@
   let kind = "default";
   let x = -100;
   let y = -100;
-  let last = null; // ultimo punto da cui è partita la scia
-  let untilNext = 0; // px mancanti al prossimo pixel della scia
-  let particles = [];
+  let last = null; // ultimo punto aggiunto al tratto
+  let points = []; // punti del tratto: { x, y, born, life, width, start }
+  let lifeWalk = (SETTINGS.life[0] + SETTINGS.life[1]) / 2; // durata che cambia piano piano lungo il tratto
+  let widthWalk = 0; // variazione di spessore che cambia piano piano lungo il tratto
+  let wobbleWalk = 0; // ondeggiamento intorno al percorso, che cambia piano piano lungo il tratto
   let frameId = 0;
   let dirty = false;
-  let accent = "#6eff45";
+  let accent = [110, 255, 69]; // --accent in RGB
 
   /* --- Stato del quadrato --- */
   const setState = () => {
@@ -73,7 +75,7 @@
     return "default";
   };
 
-  /* --- Scia di pixel (un solo canvas, nessun elemento DOM per particella) --- */
+  /* --- Scia a evidenziatore (un solo canvas) --- */
   const resize = () => {
     if (!canvas) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -84,62 +86,98 @@
 
   const trailOn = () => Boolean(ctx) && !reducedMotion.matches;
 
-  const emit = (px, py, now) => {
-    if (particles.length >= SETTINGS.maxParticles) particles.shift();
-    const size = pick(SETTINGS.sizes);
-    particles.push({
-      x: snap(px + random(-SETTINGS.jitter, SETTINGS.jitter) - size / 2),
-      y: snap(py + random(-SETTINGS.jitter, SETTINGS.jitter) - size / 2),
-      size,
+  // Passo casuale ma piccolo: durata e spessore cambiano gradualmente, senza strappi lungo il tratto
+  const walk = (value, step, min, max) => Math.min(max, Math.max(min, value + random(-step, step)));
+
+  const addPoint = (px, py, now, start) => {
+    if (points.length >= SETTINGS.maxPoints) points.shift();
+    lifeWalk = walk(lifeWalk, 90, SETTINGS.life[0], SETTINGS.life[1]);
+    widthWalk = walk(widthWalk, 0.05, -1, 1);
+    wobbleWalk = walk(wobbleWalk, 0.18, -1, 1);
+    points.push({
+      x: px,
+      y: py,
       born: now,
-      life: random(SETTINGS.life[0], SETTINGS.life[1]),
-      drift: random(-6, 10), // px al secondo: si "posano" appena
+      life: lifeWalk,
+      width: SETTINGS.width * (1 + widthWalk * SETTINGS.irregularity),
+      wobble: wobbleWalk * SETTINGS.wobble,
+      start, // true = inizio di un nuovo tratto (non si collega al punto precedente)
     });
   };
 
-  // Distribuisce i pixel lungo il tratto percorso: la scia segue il movimento reale, non la frequenza degli eventi
+  // Aggiunge un punto quando il puntatore si è spostato abbastanza: se il mouse è fermo non nasce nessun tratto
   const trail = (nx, ny, now) => {
-    if (!trailOn() || !last) {
+    if (!trailOn()) {
       last = { x: nx, y: ny };
       return;
     }
-    const dx = nx - last.x;
-    const dy = ny - last.y;
-    const distance = Math.hypot(dx, dy);
+    if (!last) {
+      last = { x: nx, y: ny };
+      addPoint(nx, ny, now, true);
+      return;
+    }
+    const distance = Math.hypot(nx - last.x, ny - last.y);
     if (distance > 400) {
-      // salto (es. rientro nella finestra): niente scia attraverso la pagina
+      // salto (es. rientro nella finestra): niente tratto attraverso la pagina
       last = { x: nx, y: ny };
-      untilNext = 0;
+      addPoint(nx, ny, now, true);
       return;
     }
-    let travelled = 0;
-    while (travelled + untilNext <= distance) {
-      travelled += untilNext;
-      const t = distance ? travelled / distance : 1;
-      emit(last.x + dx * t, last.y + dy * t, now);
-      untilNext = random(SETTINGS.spacing[0], SETTINGS.spacing[1]);
-    }
-    untilNext -= distance - travelled;
+    if (distance < SETTINGS.spacing) return;
     last = { x: nx, y: ny };
+    addPoint(nx, ny, now, false);
   };
 
   const draw = (now) => {
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-    particles = particles.filter((p) => now - p.born < p.life);
-    ctx.fillStyle = accent;
-    // sotto il quadrato i due verdi si annullerebbero (difference): lì i pixel non si disegnano
-    const half = visible && cursor ? cursor.firstElementChild.offsetWidth / 2 + 3 : 0;
-    particles.forEach((p) => {
-      const age = (now - p.born) / p.life;
-      // si dissolve a scatti, come un pixel che si spegne
-      const step = Math.floor(age * 5) / 5;
-      const size = Math.max(1, Math.round(p.size * (1 - step * 0.6)));
-      ctx.globalAlpha = 1 - step * step; // resta piena più a lungo, poi si spegne
-      const shift = Math.round(((now - p.born) / 1000) * p.drift);
-      if (half && p.x + p.size > x - half && p.x < x + half && p.y + shift + p.size > y - half && p.y + shift < y + half) return;
-      ctx.fillRect(p.x + (p.size - size) / 2, p.y + shift + (p.size - size) / 2, size, size);
+    points = points.filter((p) => now - p.born < p.life);
+    if (!points.length) return;
+    // Svanire = scurirsi verso il nero: con mix-blend-mode: difference il nero non cambia ciò che sta sotto,
+    // quindi l'effetto è identico a una trasparenza, ma i quadrati che si sovrappongono non fanno macchie più dense
+    // ("lighten" tiene il più chiaro dei due).
+    ctx.globalCompositeOperation = "lighten";
+    const g = SETTINGS.grid;
+    const snap = (value) => Math.round(value / g) * g;
+    // Ogni punto, spostato di poco perpendicolarmente al percorso (bordi irregolari)
+    const at = points.map((p, i) => {
+      const a = points[Math.max(0, i - 1)];
+      const b = points[Math.min(points.length - 1, i + 1)];
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const age = Math.min(1, (now - p.born) / p.life);
+      return {
+        x: p.x - ((b.y - a.y) / len) * p.wobble,
+        y: p.y + ((b.x - a.x) / len) * p.wobble,
+        fade: 1 - age * age, // resta piena più a lungo, poi si spegne (stessa curva della scia di pixel)
+        size: p.width * (1 - age * SETTINGS.taper),
+      };
     });
-    ctx.globalAlpha = 1;
+    // Il tratto è una fila di quadrati (come il cursore) allineati alla griglia: un evidenziatore pixellato.
+    // Tra due punti i quadrati si ripetono ogni "grid" px, così il tratto resta continuo anche nei movimenti veloci.
+    const stamp = (px, py, size, fade) => {
+      const side = Math.max(g, snap(size));
+      ctx.fillStyle = `rgb(${accent.map((c) => Math.round(c * fade)).join(",")})`;
+      ctx.fillRect(snap(px - side / 2), snap(py - side / 2), side, side);
+    };
+    points.forEach((p, i) => {
+      const b = at[i];
+      if (p.start || i === 0) {
+        stamp(b.x, b.y, b.size, b.fade);
+        return;
+      }
+      const a = at[i - 1];
+      const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / g));
+      for (let k = 1; k <= steps; k += 1) {
+        const t = k / steps;
+        stamp(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.size + (b.size - a.size) * t, a.fade + (b.fade - a.fade) * t);
+      }
+    });
+    ctx.globalCompositeOperation = "source-over";
+    // sotto il quadrato i due verdi si annullerebbero (difference): lì il tratto non si disegna
+    if (visible && cursor) {
+      const half = cursor.firstElementChild.offsetWidth / 2 + 3;
+      const halfY = cursor.firstElementChild.offsetHeight / 2 + 3;
+      ctx.clearRect(x - half, y - halfY, half * 2, halfY * 2);
+    }
   };
 
   /* --- Ciclo di disegno: gira solo finché c'è qualcosa da aggiornare --- */
@@ -150,7 +188,7 @@
       dirty = false;
     }
     if (ctx) draw(now);
-    if (particles.length) frameId = requestAnimationFrame(frame);
+    if (points.length) frameId = requestAnimationFrame(frame);
   };
   const request = () => {
     if (!frameId) frameId = requestAnimationFrame(frame);
@@ -174,7 +212,15 @@
       setState();
     }
     // al rientro nella finestra riparte dalla posizione reale, senza scia
-    moveTo(event.clientX, event.clientY, !wasHidden);
+    if (wasHidden) {
+      moveTo(event.clientX, event.clientY, false);
+      return;
+    }
+    // tutti i punti intermedi registrati dal browser tra due fotogrammi: il tratto segue fedelmente curve e cambi di direzione
+    const now = performance.now();
+    const steps = event.getCoalescedEvents ? event.getCoalescedEvents() : [];
+    steps.forEach((step) => trail(step.clientX, step.clientY, now));
+    moveTo(event.clientX, event.clientY, true);
   };
 
   const onOver = (event) => {
@@ -251,7 +297,6 @@
   const enable = () => {
     if (active || !document.body) return;
     active = true;
-    accent = getComputedStyle(root).getPropertyValue("--accent").trim() || accent;
 
     cursor = document.createElement("div");
     cursor.className = "site-cursor";
@@ -263,6 +308,10 @@
     canvas.setAttribute("aria-hidden", "true");
     ctx = canvas.getContext("2d");
     resize();
+    // colore della scia = --accent (style.css), convertito in RGB per poterlo scurire mentre svanisce
+    ctx.fillStyle = getComputedStyle(root).getPropertyValue("--accent").trim() || "#6eff45";
+    const hex = /^#([0-9a-f]{6})$/i.exec(ctx.fillStyle);
+    if (hex) accent = [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16));
 
     document.body.append(canvas, cursor);
     root.classList.add("has-site-cursor");
@@ -289,7 +338,7 @@
     root.classList.remove("has-site-cursor");
     if (frameId) cancelAnimationFrame(frameId);
     frameId = 0;
-    particles = [];
+    points = [];
     cursor.remove();
     canvas.remove();
     cursor = canvas = ctx = null;
@@ -301,7 +350,7 @@
     query.addEventListener ? query.addEventListener("change", fn) : query.addListener(fn);
   watch(finePointer, sync);
   watch(reducedMotion, () => {
-    particles = [];
+    points = [];
     if (ctx) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
   });
 

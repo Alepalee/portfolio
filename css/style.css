@@ -2404,7 +2404,7 @@ pointer-events: auto;
 
 /* ==========================================================================
    CURSORE PERSONALIZZATO (js/cursor.js) — tutte le pagine
-   Quadrato verde acido + scia di pixel. mix-blend-mode: difference fonde il colore
+   Quadrato verde acido + scia a evidenziatore pixellato. mix-blend-mode: difference fonde il colore
    con ciò che sta sotto: verde sul nero, viola sul bianco, nero sul verde (resta
    sempre riconoscibile) e i testi si invertono invece di essere coperti.
    ========================================================================== */
@@ -2444,13 +2444,14 @@ will-change: transform;
 opacity: 1;
 }
 
-/* Il quadrato è centrato sul punto reale del puntatore */
+/* Il quadrato è centrato sul punto reale del puntatore.
+   Dimensioni: +20% rispetto alla prima versione (14 → 17px; link 36 → 43, trascinabile 30 → 36, trascinamento 20 → 24, testo 3×24 → 4×29) */
 .site-cursor__box {
 position: absolute;
 top: 0;
 left: 0;
-width: 14px;
-height: 14px;
+width: 17px;
+height: 17px;
 background: var(--accent);
 box-shadow: none;
 transform: translate(-50%, -50%);
@@ -2459,28 +2460,28 @@ transition: width 140ms ease, height 140ms ease, background-color 140ms ease, bo
 
 /* Pulsanti, link e altri elementi cliccabili: il quadrato si allarga sopra l'elemento */
 .site-cursor[data-state="link"] .site-cursor__box {
-width: 36px;
-height: 36px;
+width: 43px;
+height: 43px;
 }
 
 /* Elementi trascinabili (personaggio della home, immagini del CMS): quadrato vuoto, solo il bordo */
 .site-cursor[data-state="grab"] .site-cursor__box {
-width: 30px;
-height: 30px;
+width: 36px;
+height: 36px;
 background: transparent;
-box-shadow: inset 0 0 0 4px var(--accent);
+box-shadow: inset 0 0 0 5px var(--accent);
 }
 
 /* Mentre si trascina: quadrato pieno e più piccolo, "stretto" */
 .site-cursor[data-state="grabbing"] .site-cursor__box {
-width: 20px;
-height: 20px;
+width: 24px;
+height: 24px;
 }
 
 /* Campi di testo: barretta verticale, come il cursore di scrittura */
 .site-cursor[data-state="text"] .site-cursor__box {
-width: 3px;
-height: 24px;
+width: 4px;
+height: 29px;
 }
 
 .site-cursor.is-pressed:not([data-state="grabbing"]) .site-cursor__box {
