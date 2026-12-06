@@ -966,14 +966,8 @@
 
     panel.append(
       $("div", { class: "cms-panel-head" }, [$("strong", { text: isProject ? "Testi e dati del progetto" : "Testi della pagina" }), button("Chiudi", closePanel, { class: "cms-btn cms-only-narrow" })]),
-      listingSection,
-      homeSection,
-      titleSection,
-      coverSection,
-      metaSection,
-      introSection,
-      detailsSection,
-      dangerSection,
+      // le sezioni assenti in questa pagina sono null: append() le scriverebbe come testo "null"
+      ...[listingSection, homeSection, titleSection, coverSection, metaSection, introSection, detailsSection, dangerSection].filter(Boolean),
     );
   };
 
