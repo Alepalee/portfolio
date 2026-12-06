@@ -2852,3 +2852,33 @@ body.lavori-page footer {
 font-size: 0.675rem;
 }
 }
+
+/* Testo della home e titoli: il corpo è più grande dell'interlinea, quindi virgole e parentesi
+   scendono sotto la riga. La maschera dell'animazione a lettere (overflow: hidden) si allunga verso il basso
+   per non tagliarle; il margine negativo compensa, così l'impaginazione non cambia. */
+.introduction .animated-copy,
+.works-title .works-reveal-word {
+padding-bottom: 0.2em;
+margin-bottom: -0.2em;
+}
+
+/* Foto in basso a destra della home: più grande della finestra delle immagini (1.4 volte).
+   In alto è allineata alle maiuscole di "Alessio Palermo" e cresce verso il basso (verso l'alto toccherebbe
+   "Io sono"); il margine inferiore negativo tiene la riga alta come prima, così il testo non si sposta. */
+.introduction {
+--home-portrait-size: calc(var(--home-image-height) * 1.4);
+--home-portrait-top: calc(var(--home-image-center) - 0.3415em); /* sommità delle maiuscole nella riga */
+}
+
+.name-line .home-portrait {
+width: var(--home-portrait-size);
+height: var(--home-portrait-size);
+margin-top: var(--home-portrait-top);
+margin-bottom: calc(var(--intro-line) - var(--home-portrait-top) - var(--home-portrait-size));
+}
+
+/* Foto di Chi sono: il doppio di prima */
+body.about-page .about-header .about-profile-pic {
+width: calc(clamp(4.6rem, 7.04vw, 8rem) * 2);
+height: calc(clamp(4.6rem, 7.04vw, 8rem) * 2);
+}
