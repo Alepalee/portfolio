@@ -1921,7 +1921,8 @@ document.addEventListener("DOMContentLoaded", () => {
    La copertina va in alto a destra nella pagina, allineata alla navigazione.
    Lavori, Contatti, Chi sono: dimensione --header-fit, blocco centrato, fascia color accent.
    Stile in style.css, sezione "TITOLI GRANDI E COPERTINA IN ALTO A DESTRA".
-   L'HTML non cambia: con il CMS in modifica (body.cms-active) tutto torna com'era.
+   L'HTML non cambia (solo classi e stili aggiunti dallo script). Anche nel CMS il layout resta questo:
+   quando il CMS riscrive il titolo, le misure si rifanno sul testo nuovo.
    ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
   const body = document.body;
@@ -1931,15 +1932,63 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const isWord = (el) => /[\p{L}\p{N}]/u.test(el.textContent);
   const header = title.closest(".project-header");
-  const cover = header && body.classList.contains("project-page") ? header.querySelector(".project-cover") : null;
+  const onProjectPage = body.classList.contains("project-page");
+  // riletta ogni volta: il CMS può sostituire l'immagine
+  const getCover = () => (header && onProjectPage ? header.querySelector(".project-cover") : null);
+
+  // Riquadri delle parole del titolo: le parole animate (.works-reveal-word) oppure, se il CMS ha riscritto
+  // il titolo con testo semplice, le parole misurate direttamente nel testo
+  const wordBoxes = () => {
+    const spans = [...title.querySelectorAll(".works-reveal-word")];
+    if (spans.length) return spans.map((el) => el.getBoundingClientRect());
+    const boxes = [];
+    const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const match of node.textContent.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        boxes.push(range.getBoundingClientRect());
+      }
+    }
+    return boxes;
+  };
+  // Zoom dell'anteprima (il CMS mostra la pagina rimpicciolita): le misure a schermo vanno divise per questo
+  const zoom = () => {
+    const width = title.offsetWidth;
+    return width ? title.getBoundingClientRect().width / width || 1 : 1;
+  };
+  const countWords = () => (title.textContent.match(/[\p{L}\p{N}]+/gu) || []).length;
+
+  // Titolo riscritto dal CMS (testo semplice): anche qui il trattino resta attaccato alla parola prima
+  const glueDashes = () => {
+    if (title.querySelector(".works-reveal-word")) return;
+    const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.parentElement.closest(".title-keep")) nodes.push(node);
+    }
+    nodes.forEach((node) => {
+      const match = /(\S+)\s+([–—-])(?=\s|$)/u.exec(node.textContent);
+      if (!match) return;
+      const rest = node.splitText(match.index);
+      const after = rest.splitText(match[0].length);
+      const keep = document.createElement("span");
+      keep.className = "title-keep";
+      const gap = document.createElement("span");
+      gap.className = "title-gap";
+      keep.append(match[1], gap, match[2]);
+      rest.replaceWith(keep);
+      if (!after.textContent) after.remove();
+    });
+  };
 
   const setup = () => {
-    const words = [...title.querySelectorAll(".works-reveal-word")];
-    if (!words.length) return false;
     title.classList.add("is-fitted");
-    title.classList.toggle("is-single-word", words.filter(isWord).length < 2);
+    title.classList.toggle("is-single-word", countWords() < 2);
     if (header) header.classList.add("has-fitted-title");
     // Il trattino resta attaccato alla parola prima ("POV –"): la giustificazione non li separa
+    const words = [...title.querySelectorAll(".works-reveal-word")];
     words.forEach((dash, i) => {
       const prev = words[i - 1];
       const space = dash.previousSibling;
@@ -1954,27 +2003,11 @@ document.addEventListener("DOMContentLoaded", () => {
       space.remove();
     });
     // Copertina in alto a destra, allineata alla navigazione
+    const cover = getCover();
     if (cover) {
       header.classList.add("has-corner-cover");
       if (!cover.complete) cover.addEventListener("load", () => fit(), { once: true });
     }
-    return true;
-  };
-
-  const teardown = () => {
-    body.classList.remove("has-accent-band");
-    title.classList.remove("is-full-width");
-    title.style.removeProperty("width");
-    title.querySelectorAll(".title-keep").forEach((keep) => {
-      const gap = keep.querySelector(".title-gap");
-      if (gap) gap.replaceWith(document.createTextNode(" "));
-      keep.replaceWith(...keep.childNodes);
-    });
-    title.classList.remove("is-fitted", "is-single-word");
-    title.style.removeProperty("font-size");
-    title.style.removeProperty("line-height");
-    if (header) header.classList.remove("has-fitted-title", "has-corner-cover");
-    ["--cover-top", "--cover-right", "--cover-max-height"].forEach((name) => body.style.removeProperty(name));
   };
 
   // Progetti: dimensione --title-fit (style.css) × larghezza della pagina, uguale per tutti i titoli;
@@ -1991,14 +2024,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!width) return;
     const ratio = parseFloat(getComputedStyle(title).getPropertyValue("--header-fit")) || 0.1995;
     title.style.fontSize = "100px";
-    const widest = Math.max(...[...title.querySelectorAll(".works-reveal-word")].map((w) => w.getBoundingClientRect().width), 1);
+    const scale = zoom();
+    const widest = Math.max(...wordBoxes().map((box) => box.width), 1) / scale;
     const size = Math.min(page.clientWidth * ratio, (100 * width) / widest * 0.995);
     title.style.fontSize = `${Math.floor(size * 100) / 100}px`;
     title.style.lineHeight = "0.88";
     // Blocco largo quanto la riga più lunga, così il CSS lo centra nella pagina (testo a bandiera a sinistra)
     const left = title.getBoundingClientRect().left;
-    const right = Math.max(...[...title.querySelectorAll(".works-reveal-word")].map((w) => w.getBoundingClientRect().right));
-    if (right > left) title.style.width = `${Math.min(width, Math.ceil(right - left) + 1)}px`;
+    const right = Math.max(...wordBoxes().map((box) => box.right));
+    if (right > left) title.style.width = `${Math.min(width, Math.ceil((right - left) / scale) + 1)}px`;
   };
 
   // Fascia color accent (Lavori, Contatti, Chi sono): dal bordo alto della pagina fino a poco sotto il titolo,
@@ -2010,26 +2044,29 @@ document.addEventListener("DOMContentLoaded", () => {
     const gap = parseFloat(getComputedStyle(title).getPropertyValue("--accent-band-gap")) || 0.3;
     const main = title.closest(".landing-page");
     const top = main ? main.getBoundingClientRect().top : -window.scrollY;
-    body.style.setProperty("--accent-band", `${Math.round(bottom + gap * fontSize - top)}px`);
+    body.style.setProperty("--accent-band", `${Math.round((bottom - top) / zoom() + gap * fontSize)}px`);
     body.classList.add("has-accent-band");
   };
 
   // Copertina in alto a destra: in alto allineata alla navigazione, a destra al bordo del contenuto
   const updateCover = () => {
+    const cover = getCover();
     if (!cover || !header.classList.contains("has-corner-cover")) return;
     const nav = document.querySelector(".site-nav");
     const parent = cover.offsetParent;
     if (!nav || !parent) return;
     const box = parent.getBoundingClientRect();
-    body.style.setProperty("--cover-top", `${Math.round(nav.getBoundingClientRect().top - box.top)}px`);
-    body.style.setProperty("--cover-right", `${Math.round(box.right - page.getBoundingClientRect().right)}px`);
+    const scale = zoom();
+    body.style.setProperty("--cover-top", `${Math.round((nav.getBoundingClientRect().top - box.top) / scale)}px`);
+    body.style.setProperty("--cover-right", `${Math.round((box.right - page.getBoundingClientRect().right) / scale)}px`);
     // Non scende sul titolo: al massimo fino a poco sopra la prima riga
-    const free = title.getBoundingClientRect().top - nav.getBoundingClientRect().top - 16;
+    const free = (title.getBoundingClientRect().top - nav.getBoundingClientRect().top) / scale - 16;
     body.style.setProperty("--cover-max-height", `${Math.max(0, Math.round(free))}px`);
   };
 
   const fit = () => {
     if (!title.classList.contains("is-fitted")) return;
+    glueDashes();
     if (window.kernLetters) window.kernLetters(title);
     if (!isProject) {
       fitFullWidth();
@@ -2041,13 +2078,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!width) return;
     const ratio = parseFloat(getComputedStyle(title).getPropertyValue("--title-fit")) || 0.105;
     const target = page.clientWidth * ratio;
-    const words = [...title.querySelectorAll(".works-reveal-word")];
     title.style.lineHeight = "0.88";
 
     const overflows = (size) => {
       title.style.fontSize = `${size}px`;
-      const right = title.getBoundingClientRect().left + width + 0.5;
-      return words.some((el) => el.getBoundingClientRect().right > right);
+      const right = title.getBoundingClientRect().right + 0.5;
+      return wordBoxes().some((box) => box.right > right);
     };
     let size = target;
     if (overflows(size)) {
@@ -2066,29 +2102,34 @@ document.addEventListener("DOMContentLoaded", () => {
     updateCover();
   };
 
-  const start = () => {
-    if (body.classList.contains("cms-active")) return;
-    if (!isProject) title.classList.add("is-full-width");
-    if (setup()) fit();
-  };
+  if (!isProject) title.classList.add("is-full-width");
+  setup();
+  fit();
 
-  start();
   let frame = 0;
-  window.addEventListener("resize", () => {
+  const scheduleFit = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(fit);
-  });
+  };
+  window.addEventListener("resize", scheduleFit);
+  // la larghezza del contenuto può cambiare anche senza ridimensionare la finestra (anteprima del CMS)
+  if ("ResizeObserver" in window) {
+    let lastWidth = page.clientWidth;
+    new ResizeObserver(() => {
+      if (page.clientWidth === lastWidth) return; // solo la larghezza: l'altezza cambia con il titolo stesso
+      lastWidth = page.clientWidth;
+      scheduleFit();
+    }).observe(page);
+  }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   window.addEventListener("load", fit);
 
-  // CMS: in modifica il titolo torna normale (anteprima e salvataggio lavorano sull'originale)
-  // (una volta sola: teardown cambia a sua volta le classi del body, e senza disconnettere l'osservatore
-  // si richiamerebbe all'infinito bloccando la pagina)
-  const cmsObserver = new MutationObserver(() => {
-    if (!body.classList.contains("cms-active")) return;
-    cmsObserver.disconnect();
-    teardown();
-  });
-  if (body.classList.contains("cms-active")) teardown();
-  else cmsObserver.observe(body, { attributes: true, attributeFilter: ["class"] });
+  // CMS: quando riscrive il titolo (anteprima mentre si scrive) o i dati del progetto, rifà le misure.
+  // Osserva solo i cambi di contenuto: fit() cambia soltanto stili, quindi non si richiama da solo.
+  new MutationObserver(() => {
+    title.classList.toggle("is-single-word", countWords() < 2);
+    scheduleFit();
+  }).observe(title, { childList: true, characterData: true, subtree: true });
+  const hero = title.closest(".project-hero, .about-hero, .landing-content");
+  if (hero) new MutationObserver(scheduleFit).observe(hero, { childList: true });
 });
