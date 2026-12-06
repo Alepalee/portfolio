@@ -388,10 +388,15 @@
 </head>
 <body class="lavori-page project-page">
   <main class="landing-page">
+    <!-- Decorazione in alto a destra (contorno del personaggio, vettoriale): uguale in tutte le pagine -->
+    <img class="site-decoration" src="images/decorazione-angolo.svg" alt="" aria-hidden="true">
     <div class="landing-canvas">
-      <nav class="works-mode-header" aria-label="Navigazione progetto">
+      <!-- Navigazione globale (uguale in tutte le pagine: stile in css/style.css, sezione NAVIGAZIONE GLOBALE).
+           Tre riquadri: le altre pagine principali, tranne quella in cui ci si trova. -->
+      <nav class="works-mode-header site-nav" aria-label="Navigazione principale">
         <a class="works-home-link" href="index.html">Home</a>
-        <a href="lavori.html">Altri lavori</a>
+        <a href="lavori.html">Lavori</a>
+        <a href="contatti.html">Contatti</a>
       </nav>
 
       <section class="landing-content">

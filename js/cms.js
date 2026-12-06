@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CMS PRIVATO — modifica delle pagine progetto
+   CMS PRIVATO — modifica delle pagine progetto (e delle pagine del sito con la stessa struttura)
    --------------------------------------------------------------------------
    Caricato da script.js SOLO se nel browser c'è un token di accesso (vedi admin.html),
    dopo js/cms-core.js. I visitatori non scaricano questo file.
@@ -8,6 +8,9 @@
    dall'ordinamento della pagina Lavori), titolo, dati del progetto, testo introduttivo,
    blocchi di testo con titolo, copertina e galleria di immagini.
    Ogni salvataggio è un unico commit nel repository (verificato lato server da GitHub).
+
+   Pagine del sito (es. contatti.html, <body data-cms="page">): stesso editor e stesso salvataggio,
+   ma senza le parti dei progetti (elenco lavori, immagine nella home, eliminazione).
    ========================================================================== */
 
 (() => {
@@ -26,6 +29,8 @@
 
   /* ---------- Pagina corrente ---------- */
   const pageFile = decodeURIComponent(location.pathname.split("/").pop() || "index.html");
+  const isProject = document.body.dataset.cms !== "page"; // false = pagina del sito (es. Contatti)
+  const noun = isProject ? "progetto" : "pagina";
   const gallery = document.querySelector(".project-gallery");
   const coverEl = document.querySelector(".project-cover");
   if (!document.body.classList.contains("project-page") || !gallery) return;
@@ -84,6 +89,7 @@
     // testi
     title: "",
     meta: [], // { label, value }
+    hasMeta: false, // la pagina ha il blocco dei dati (<dl class="project-meta">)
     intro: "",
     hasIntro: false,
     details: [], // { title, text }
@@ -140,6 +146,7 @@
           }
         : null,
       title: title ? htmlToRich(title) : "",
+      hasMeta: Boolean(doc.querySelector(".project-meta")),
       meta: [...doc.querySelectorAll(".project-meta .project-meta-item")].map((item) => ({
         label: (item.querySelector("dt")?.textContent || "").trim(),
         value: (item.querySelector("dd")?.textContent || "").trim(),
@@ -244,10 +251,12 @@
     // Titolo della pagina, scheda del browser e descrizione
     next = next.replace(/(<h1 class="works-title">)[\s\S]*?(<\/h1>)/, `$1${richToHtml(state.title)}$2`);
     next = next.replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(title)} — Alessio Palermo</title>`);
-    next = next.replace(
-      /(<meta name="description" content=")[^"]*(")/,
-      `$1${escAttr(title)} — progetto di Alessio Palermo.$2`,
-    );
+    if (isProject) {
+      next = next.replace(
+        /(<meta name="description" content=")[^"]*(")/,
+        `$1${escAttr(title)} — progetto di Alessio Palermo.$2`,
+      );
+    }
 
     // Copertina (percorso e testo alternativo)
     next = next.replace(/<img\b[^>]*class="project-cover"[^>]*>/, (tag) => {
@@ -824,7 +833,9 @@
       $("section", { class: "cms-section" }, [$("h3", { class: "cms-section-title", text: title }), ...children]);
 
     // Elenco lavori (ordinamento)
-    const listingSection = state.listing
+    const listingSection = !isProject
+      ? null
+      : state.listing
       ? section("Elenco lavori", [
           field("Nome nell'elenco", input(state.listing.name, (v) => { state.listing.name = v; })),
           $("div", { class: "cms-two" }, [
@@ -850,7 +861,7 @@
     // Immagine nella home (finestra tra "Portfolio," e "Io sono")
     ui.homePicker = $("div", { class: "cms-home-picker" });
     fillHomePicker(ui.homePicker);
-    const homeSection = state.listing
+    const homeSection = isProject && state.listing
       ? section("Immagine nella home", [
           ui.homePicker,
           $("p", {
@@ -882,7 +893,7 @@
         button("✕", () => { state.meta.splice(i, 1); textChanged(); renderContent(); }, { title: "Rimuovi", class: "cms-btn cms-btn--danger" }),
       ]),
     );
-    const metaSection = section("Dati del progetto", [
+    const metaSection = !state.hasMeta ? null : section("Dati del progetto", [
       ...metaRows,
       button("+ Aggiungi dato", () => { state.meta.push({ label: "", value: "" }); textChanged(); renderContent(); }),
     ]);
@@ -948,13 +959,13 @@
       : null;
 
     // Eliminazione del progetto
-    const dangerSection = section("Elimina progetto", [
+    const dangerSection = !isProject ? null : section("Elimina progetto", [
       $("p", { class: "cms-hint", text: "Elimina questa pagina e la sua voce dall'elenco lavori. Operazione definitiva." }),
       button("Elimina questo progetto…", removeProject, { class: "cms-btn cms-btn--danger" }),
     ]);
 
     panel.append(
-      $("div", { class: "cms-panel-head" }, [$("strong", { text: "Testi e dati del progetto" }), button("Chiudi", closePanel, { class: "cms-btn cms-only-narrow" })]),
+      $("div", { class: "cms-panel-head" }, [$("strong", { text: isProject ? "Testi e dati del progetto" : "Testi della pagina" }), button("Chiudi", closePanel, { class: "cms-btn cms-only-narrow" })]),
       listingSection,
       homeSection,
       titleSection,
@@ -1069,7 +1080,7 @@
       }
     });
 
-    ui.toolbar = $("div", { class: "cms-toolbar", role: "toolbar", "aria-label": "Modifica progetto" }, [
+    ui.toolbar = $("div", { class: "cms-toolbar", role: "toolbar", "aria-label": `Modifica ${noun}` }, [
       $("strong", { class: "cms-title", text: `CMS · ${pageFile}` }),
       button("Testi e dati", () => {
         state.view = state.view === "content" ? null : "content";
@@ -1085,7 +1096,7 @@
       button("Esci", exit),
     ]);
 
-    ui.contentPanel = $("aside", { class: "cms-panel cms-panel--content", "aria-label": "Testi e dati del progetto", hidden: "" });
+    ui.contentPanel = $("aside", { class: "cms-panel cms-panel--content", "aria-label": isProject ? "Testi e dati del progetto" : "Testi della pagina", hidden: "" });
     ui.imagePanel = $("aside", { class: "cms-panel cms-panel--image", "aria-label": "Impostazioni immagine", hidden: "" });
     ui.sidebar = $("div", { class: "cms-sidebar" }, [ui.contentPanel, ui.imagePanel]);
     document.body.append(ui.sidebar, ui.toolbar);
@@ -1348,6 +1359,7 @@
         cover: parsed.cover,
         title: parsed.title,
         meta: parsed.meta,
+        hasMeta: parsed.hasMeta,
         intro: parsed.intro,
         hasIntro: parsed.hasIntro,
         details: parsed.details,
@@ -1398,7 +1410,7 @@
   const launcher = $("button", {
     type: "button",
     class: "cms-launcher",
-    text: "Modifica progetto",
+    text: `Modifica ${noun}`,
     onclick: () => {
       launcher.remove();
       start();

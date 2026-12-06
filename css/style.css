@@ -1913,7 +1913,11 @@ Dimensioni condivise: modificando un valore qui cambia in tutte le pagine
 ========================================= */
 
 :root {
---size-title: clamp(4.6rem, 7.04vw, 8rem);        /* titoli di pagina e box di navigazione */
+/* Titoli di pagina: grandi quanto il testo della home (120pt nel progetto Figma a 1512px = 7.94vw).
+   --title-line è la loro interlinea, rimasta quella di prima: il testo cresce, le righe restano alla stessa distanza. */
+--title-line: clamp(3.5rem, 7.04vw, 8rem);
+--display-scale: 1.135;                           /* 120 / 105.7: rapporto tra nuova dimensione e interlinea */
+--size-title: calc(var(--title-line) * var(--display-scale));
 --size-label: clamp(2rem, 4.2vw, 5rem);           /* box verdi: FORMAZIONE, TESI, ALTRO... */
 --size-intro: clamp(1.4rem, 2.99vw, 3.4rem);      /* testo principale di introduzione */
 --size-body: clamp(1rem, 1.8vw, 2.1rem);          /* testi lunghi sotto l'introduzione */
@@ -1921,13 +1925,13 @@ Dimensioni condivise: modificando un valore qui cambia in tutte le pagine
 
 @media (max-width: 900px) {
 :root {
---size-title: clamp(2.5rem, 10vw, 5rem);
+--title-line: clamp(2.5rem, 7.6vw, 5.5rem); /* con il testo più grande la riga "Benvenut* nel mio" deve stare nello schermo */
 }
 }
 
 @media (max-width: 620px) {
 :root {
---size-title: clamp(2rem, 10.5vw, 3.2rem);
+--title-line: clamp(1.9rem, 9.6vw, 4rem); /* la parola più lunga dei titoli ("Monogramma") resta nello schermo fino a 320px */
 --size-intro: 1.4rem;
 --size-body: 1.1rem;
 }
@@ -2630,5 +2634,176 @@ flex-basis: 100%;
 .intro-line--covers .home-covers {
 flex: 1 1 1em;
 margin: 0;
+}
+}
+
+/* =========================================
+NAVIGAZIONE GLOBALE, DECORAZIONE E DIMENSIONI DEL TESTO (tutte le pagine)
+Riferimento: progetto Figma a 1512 × 982 px.
+- Navigazione: stesso markup in tutte le pagine (<nav class="works-mode-header site-nav">),
+  riquadri bianchi piccoli in alto a sinistra. Animazioni e hover verde sono quelli già esistenti
+  di .works-mode-header (rivelazione a lettere gestita da script.js).
+- Decorazione: images/decorazione-angolo.svg, nell'angolo in alto a destra, dietro ai contenuti.
+- Testo della home e titoli delle pagine: 120pt nel riferimento, interlinea invariata.
+========================================= */
+
+:root {
+--nav-size: clamp(1.15rem, 2.38vw, 2.85rem); /* testo dei riquadri: 36px a 1512px, come nel riferimento */
+}
+
+.works-mode-header.site-nav {
+position: relative;
+z-index: 2;
+flex-wrap: wrap;
+justify-content: flex-start;
+align-items: flex-start;
+gap: 0.4em 1.33em; /* 48px tra un riquadro e l'altro a 1512px */
+width: auto;
+height: auto;
+margin: 0;
+font-size: var(--nav-size);
+}
+
+.works-mode-header.site-nav a {
+flex-shrink: 0;
+height: auto;
+max-width: none;
+margin: 0;
+padding: 0.17em 0.34em;
+font-size: inherit;
+font-weight: 700;
+line-height: 1;
+transform-origin: left center;
+}
+
+/* Schermi stretti: i riquadri in colonna, così restano a sinistra della decorazione senza toccarla */
+@media (max-width: 700px) {
+.works-mode-header.site-nav {
+flex-direction: column;
+row-gap: 0.35em;
+}
+}
+
+/* Chi sono: la navigazione sta dentro il contenuto; stessa distanza dal titolo delle altre pagine */
+body.about-page .site-nav {
+margin-bottom: clamp(2rem, 4.9vw, 4.5rem);
+}
+
+/* Decorazione: occupa la parte destra della finestra come nel riferimento (812 px su 1512) e scorre con la pagina.
+   La pagina è un contesto di sovrapposizione a sé (isolation): la decorazione resta sopra lo sfondo nero
+   ma sotto testi, immagini e pulsanti. */
+.landing-page {
+position: relative;
+isolation: isolate;
+}
+
+.site-decoration {
+position: absolute;
+top: 0;
+right: 0;
+z-index: -1;
+display: block;
+/* larga come nel riferimento (812 px su 1512), ma mai più dell'80% dell'altezza della finestra:
+   su schermi più bassi o più larghi del riferimento il testo della home sale, e la decorazione
+   si rimpicciolisce per non toccarlo */
+width: min(calc(812 / 1512 * 100%), 80dvh);
+height: auto;
+pointer-events: none;
+user-select: none;
+}
+
+/* Testo della home: 120pt nel riferimento (1512px), interlinea invariata (quella di prima, --intro-line).
+   Le immagini della riga restano alte e centrate come prima rispetto alla riga. */
+.introduction {
+--intro-line: var(--title-line); /* stessa dimensione dei titoli delle pagine interne */
+--home-image-height: calc(var(--intro-line) * 0.8);
+/* centro delle maiuscole: con interlinea più bassa del corpo il testo sale di metà della differenza */
+--home-image-center: calc(0.5325em - (1em - var(--intro-line)) / 2);
+}
+
+.introduction h1 {
+font-size: calc(var(--intro-line) * var(--display-scale));
+line-height: var(--intro-line);
+}
+
+/* L'asterisco di "Benvenut*" è verde, come nel riferimento (ultima lettera della parola, divisa da script.js) */
+.intro-line--start > span:first-child .letter:last-child {
+color: var(--accent);
+}
+
+/* Titoli delle pagine interne: stessa dimensione del testo della home, interlinea di prima */
+.works-title {
+line-height: calc(var(--title-line) * 0.95);
+}
+
+/* Prima schermata delle pagine interne: arriva al fondo della finestra qualunque sia l'altezza di
+   navigazione e titolo (--hero-top è misurato da script.js) */
+@media (min-width: 769px) {
+.project-hero,
+.about-hero {
+min-height: calc(100dvh - var(--hero-top, 14vw) - 2.5vw);
+}
+}
+
+/* Pagina Contatti: per ora solo il titolo; il footer resta in fondo alla finestra */
+body.contact-page .landing-content {
+flex: 1 0 auto;
+}
+
+body.contact-page .project-hero {
+min-height: 0;
+padding-bottom: 0;
+}
+
+body.contact-page .works-title {
+max-width: 100%;
+}
+
+@media (max-width: 900px) {
+/* Home: la navigazione resta in alto come nelle altre pagine */
+body.home-page .landing-content {
+padding-top: 0;
+}
+
+/* "Portfolio," su una riga, finestra delle immagini e "Io sono" sotto (come su smartphone):
+   con il testo più grande non c'è spazio per la finestra sulla stessa riga */
+.intro-line--covers {
+flex-direction: row;
+flex-wrap: wrap;
+}
+
+.intro-line--covers > span:first-child {
+flex-basis: 100%;
+}
+
+.intro-line--covers .home-covers {
+flex: 1 1 1em;
+margin: 0;
+}
+}
+
+/* Footer: testo al 75% della dimensione originale (a metà strada tra l'originale e la metà) */
+footer,
+body:not(.lavori-page) footer,
+body.about-page footer,
+body.lavori-page footer {
+font-size: clamp(0.7125rem, 0.96vw, 1.125rem);
+}
+
+@media (max-width: 900px) {
+footer,
+body:not(.lavori-page) footer,
+body.about-page footer,
+body.lavori-page footer {
+font-size: 0.6rem;
+}
+}
+
+@media (max-width: 620px) {
+footer,
+body:not(.lavori-page) footer,
+body.about-page footer,
+body.lavori-page footer {
+font-size: 0.675rem;
 }
 }

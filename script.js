@@ -262,9 +262,10 @@ document.addEventListener("DOMContentLoaded", () => {
       }, 2000);
     };
 
-    // Nella pagina Chi sono il titolo parte insieme al resto, dopo il loader
+    // Nelle pagine con il loader (Home e Chi sono) navigazione e titolo partono insieme al resto, dopo il loader
+    const waitsForLoader = body.classList.contains("is-loading");
     const whenHomeReady = (callback) => {
-      if (!body.classList.contains("about-page") || body.classList.contains("home-ready")) {
+      if (!waitsForLoader || body.classList.contains("home-ready")) {
         callback();
         return;
       }
@@ -840,7 +841,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
   const canvas = guide && guide.closest(".landing-canvas");
-  const buttons = [...document.querySelectorAll(".primary-nav a")];
+  const buttons = [...document.querySelectorAll(".site-nav a")];
   if (!guide || !canvas || buttons.length < 2) return;
   // elementi cliccabili sotto il personaggio: lì lascia passare i clic (i pulsanti più la finestra delle copertine)
   const clickables = [...buttons, ...document.querySelectorAll(".home-cover")];

@@ -67,6 +67,10 @@
     <section id="dashboard" hidden>
       <p class="admin-msg" id="dash-msg" role="status" aria-live="polite"></p>
 
+      <h2>Pagine</h2>
+      <p>Pagine del sito che si modificano con lo stesso editor dei progetti.</p>
+      <ul class="admin-pages" id="site-pages"></ul>
+
       <h2>Progetti</h2>
       <p>L'ordine è quello della pagina Lavori: per anno, dal più recente.</p>
       <ul class="admin-pages" id="pages"></ul>
@@ -102,6 +106,29 @@
       const showLogin = () => {
         $("dashboard").hidden = true;
         $("login").hidden = false;
+      };
+
+      // Pagine del sito modificabili dal CMS (stessa struttura delle pagine progetto, <body data-cms="page">)
+      const SITE_PAGES = [{ href: "contatti.html", name: "Contatti" }];
+
+      const renderSitePages = () => {
+        $("site-pages").replaceChildren(
+          ...SITE_PAGES.map((page) => {
+            const li = document.createElement("li");
+            li.className = "admin-page";
+            const name = document.createElement("span");
+            name.className = "admin-page-name";
+            name.textContent = page.name;
+            const meta = document.createElement("span");
+            meta.className = "admin-page-meta";
+            meta.textContent = page.href;
+            const edit = document.createElement("a");
+            edit.href = `${page.href}?edit`;
+            edit.textContent = "Modifica";
+            li.append(name, meta, edit);
+            return li;
+          }),
+        );
       };
 
       const renderPages = (items) => {
@@ -153,6 +180,7 @@
         $("dashboard").hidden = false;
         const removed = new URLSearchParams(location.search).get("eliminato");
         if (removed) message("dash-msg", `Progetto "${removed}" eliminato.`, "ok");
+        renderSitePages();
         try {
           await loadPages();
         } catch (error) {
