@@ -42,11 +42,11 @@ font-display: swap;
 1. Shared Global Styles & Reset
 ========================================================================== */
 :root {
---accent: #89ff4e; /* verde acido: unico colore di accento del sito */
+--accent: #00d06c; /* verde acido: unico colore di accento del sito */
 --primary-bg-color: var(--accent);
 --primary-solid: var(--accent);
 --secondary-color: #000000;
---tertiary-color: #ffffff;
+--tertiary-color: #fffce4;
 color: var(--tertiary-color);
 background: var(--secondary-color);
 font-family: "Funnel Display", sans-serif;
@@ -2900,12 +2900,11 @@ Toglie il maiuscolo forzato (text-transform: uppercase) dagli elementi che lo us
 Restano in maiuscolo: pulsanti della navigazione (.works-mode-header a), dati del progetto
 (etichette .project-meta dt e riquadri verdi .project-tag) e testo della home
 (.introduction h1 e nome del progetto sulla finestra delle copertine, .home-cover-label)
-e titoli delle pagine (.works-title, .about-title).
+titoli delle pagine (.works-title, .about-title) ed elenco della pagina Lavori
+(.unified-project-link, .unified-sort-button).
 i testi si vedono come sono scritti nell'HTML / nel CMS (frase normale: prima lettera maiuscola,
 nomi propri e sigle come scritti). Per tornare al tutto maiuscolo cancella questa sezione.
 ========================================= */
-.unified-project-link,
-.unified-sort-button,
 .badge-tag,
 .about-lead,
 .nav-block,
@@ -3055,6 +3054,16 @@ animation: none;
 }
 
 /* =========================================
+LAVORI — NIENTE BORDO SOTTO LE VOCI
+Il bordo era la parte bassa del riempimento verde (::before alto --rule a riposo, 100% all'hover):
+con --rule a 0 non si vede, e all'hover il riempimento sale comunque dal basso fino a coprire la riga.
+Per rimetterlo: --rule: 3px.
+========================================= */
+.unified-project-link {
+--rule: 0px;
+}
+
+/* =========================================
 LAVORI — SPAZIO INTERNO DELLE VOCI
 --works-row-pad: distanza del testo dai bordi sinistro e destro della riga (e del riempimento verde all'hover).
 Vale anche per l'intestazione Nome / Anno / Tipologia, così le colonne restano allineate.
@@ -3080,3 +3089,150 @@ padding-bottom: 0.18em;
 margin-bottom: -0.18em;
 }
 
+
+/* =========================================
+TITOLI GRANDI E COPERTINA IN ALTO A DESTRA (pagine interne, non la home)
+script.js (sezione "TITOLI A TUTTA LARGHEZZA") aggiunge .is-fitted.
+Lavori, Contatti, Chi sono (.is-full-width): stessa dimensione per tutti (--header-fit).
+Progetti: tutti i titoli hanno la stessa dimensione (--title-fit), righe da bordo a bordo come la home.
+Pagine progetto: la copertina va in alto a destra nella pagina, allineata alla navigazione.
+Con il CMS in modifica (body.cms-active) tutto torna alla disposizione normale.
+========================================= */
+/* --title-fit: dimensione dei titoli dei progetti in proporzione alla larghezza del contenuto (0.105 = 10,5%):
+   150px con uno schermo largo 1512px (contenuto 1436px), circa 37px su mobile (390px), in proporzione sugli altri.
+   Uguale per tutti; script.js la riduce solo se una parola non starebbe nella riga. */
+.works-title {
+--title-fit: 0.105;
+}
+
+body .landing-content .works-title.is-fitted {
+flex: 1 1 0;
+width: 100%;
+min-width: 0;
+max-width: none;
+white-space: normal;
+text-align: justify;
+text-align-last: justify;
+}
+
+/* Il titolo occupa tutta la riga: la copertina non sta più accanto */
+body.project-page .project-header.has-fitted-title {
+flex-direction: column;
+align-items: stretch;
+gap: clamp(1rem, 2.5vw, 2.5rem);
+}
+
+body.project-page .project-header.has-fitted-title .works-title {
+max-width: none;
+}
+
+/* Progetti: come il testo della home, ogni riga va da bordo a bordo (giustificata, anche l'ultima).
+   Un titolo di una sola parola resta normale, allineato a sinistra (script.js aggiunge .is-single-word) */
+body.project-page .landing-content .works-title.is-fitted {
+text-align: justify;
+text-align-last: justify;
+}
+
+body.project-page .landing-content .works-title.is-fitted.is-single-word {
+text-align: left;
+text-align-last: auto;
+}
+
+/* Lavori, Contatti, Chi sono: tutti alla stessa dimensione, --header-fit × larghezza della pagina
+   (0.1995 = circa 286px a 1512px, la media tra "Lavori" e il vecchio "I miei contatti" a tutta larghezza).
+   La dimensione la applica script.js */
+body .landing-content .works-title.is-full-width {
+--header-fit: 0.1995;
+white-space: normal;
+text-align: left;
+text-align-last: auto;
+}
+
+/* Chi sono: la foto va sotto il titolo, a destra */
+body.about-page .about-header:has(.is-full-width) {
+flex-direction: column;
+align-items: flex-end;
+gap: clamp(1rem, 2.5vw, 2.5rem);
+}
+
+body.about-page .about-header:has(.is-full-width) .works-title {
+flex: none;
+align-self: stretch;
+}
+
+/* Il blocco del titolo è centrato nella pagina, il testo resta a bandiera a sinistra
+   (script.js gli dà la larghezza della riga più lunga) */
+body .landing-content .works-title.is-full-width {
+flex: none;
+max-width: 100%;
+margin-left: auto;
+margin-right: auto;
+align-self: center;
+}
+
+/* Parola + trattino ("POV –") sempre sulla stessa riga e alla distanza normale */
+.title-keep {
+white-space: nowrap;
+}
+
+.title-gap {
+display: inline-block;
+width: 0.25em;
+}
+
+/* Copertina in alto a destra, allineata alla navigazione (in alto) e al bordo destro del contenuto.
+   Posizione calcolata da script.js (--cover-top, --cover-right); per la dimensione cambia width e height:
+   l'immagine si adatta per intero dentro il box, appoggiata in alto a destra. */
+body.project-page .project-header.has-corner-cover .project-cover {
+position: absolute;
+top: var(--cover-top, 0px);
+right: var(--cover-right, 0px);
+width: clamp(8rem, 22vw, 22rem);
+height: clamp(5rem, 12vw, 12rem);
+max-height: var(--cover-max-height, none); /* mai sopra il titolo (script.js) */
+max-width: none;
+margin: 0;
+object-fit: contain;
+object-position: right top;
+}
+
+/* =========================================
+CHI SONO — FOTO NASCOSTA (per ora)
+La foto resta nell'HTML (chisono.html, .about-profile-pic): per mostrarla di nuovo basta togliere questa regola.
+========================================= */
+body.about-page .about-header .about-profile-pic {
+display: none;
+}
+
+/* =========================================
+FASCIA ACCENT DIETRO AL TITOLO (Lavori, Contatti, Chi sono)
+Dal bordo alto della pagina fino a --accent-band-gap (in em del titolo) sotto il titolo, uguale su tutte le pagine:
+l'altezza (--accent-band, misurata dall'alto di .landing-page) la calcola script.js.
+Sta dentro .landing-page (contesto isolato): sopra lo sfondo nero, sotto i contenuti. Sulla fascia il titolo è nero.
+========================================= */
+body.has-accent-band .landing-page::before {
+content: "";
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: var(--accent-band, 0px);
+background: var(--accent);
+z-index: -1;
+pointer-events: none;
+}
+
+body.has-accent-band .landing-content .works-title {
+color: var(--secondary-color);
+}
+
+body.has-accent-band .landing-content .works-title {
+--accent-band-gap: 0.3;
+}
+
+/* Contatti su mobile: il testo sotto il titolo starebbe troppo vicino alla fine della fascia */
+@media (max-width: 768px) {
+body.contact-page.has-accent-band .landing-content .project-intro {
+margin-top: 2.5rem;
+}
+}
