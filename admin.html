@@ -68,7 +68,7 @@
       <p class="admin-msg" id="dash-msg" role="status" aria-live="polite"></p>
 
       <h2>Pagine</h2>
-      <p>Pagine del sito che si modificano con lo stesso editor dei progetti.</p>
+      <p>Pagine del sito: titolo e testo principale si modificano con lo stesso editor dei progetti.</p>
       <ul class="admin-pages" id="site-pages"></ul>
 
       <h2>Progetti</h2>
@@ -109,7 +109,12 @@
       };
 
       // Pagine del sito modificabili dal CMS (stessa struttura delle pagine progetto, <body data-cms="page">)
-      const SITE_PAGES = [{ href: "contatti.html", name: "Contatti" }];
+      const SITE_PAGES = [
+        { href: "index.html", name: "Home" },
+        { href: "chisono.html", name: "Chi sono" },
+        { href: "lavori.html", name: "Lavori" },
+        { href: "contatti.html", name: "Contatti" },
+      ];
 
       const renderSitePages = () => {
         $("site-pages").replaceChildren(

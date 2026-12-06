@@ -1797,7 +1797,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!hasToken) return;
 
   const load = () => {
-    if (!document.body.classList.contains("project-page")) return;
+    // pagine progetto e pagine del sito modificabili (<body data-cms>: Home, Chi sono, Lavori, Contatti)
+    if (!document.body.classList.contains("project-page") && !document.body.dataset.cms) return;
     const style = document.createElement("link");
     style.rel = "stylesheet";
     style.href = "css/cms.css";

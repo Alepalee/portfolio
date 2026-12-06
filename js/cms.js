@@ -9,8 +9,10 @@
    blocchi di testo con titolo, copertina e galleria di immagini.
    Ogni salvataggio è un unico commit nel repository (verificato lato server da GitHub).
 
-   Pagine del sito (es. contatti.html, <body data-cms="page">): stesso editor e stesso salvataggio,
-   ma senza le parti dei progetti (elenco lavori, immagine nella home, eliminazione).
+   Pagine del sito (<body data-cms="page">: Chi sono, Lavori, Contatti; data-cms="home": Home):
+   stesso editor e stesso salvataggio, ma senza le parti dei progetti (elenco lavori, immagine
+   nella home, eliminazione). Ogni pagina ha il suo titolo e, dove la struttura lo permette,
+   il testo principale (lo stesso componente di Chi sono e dei progetti), aggiungibile ed eliminabile.
    ========================================================================== */
 
 (() => {
@@ -29,11 +31,26 @@
 
   /* ---------- Pagina corrente ---------- */
   const pageFile = decodeURIComponent(location.pathname.split("/").pop() || "index.html");
-  const isProject = document.body.dataset.cms !== "page"; // false = pagina del sito (es. Contatti)
+  const page = document.body;
+  const isProject = !page.dataset.cms; // false = pagina del sito (Home, Chi sono, Lavori, Contatti)
+  const isHome = page.dataset.cms === "home";
   const noun = isProject ? "progetto" : "pagina";
-  const gallery = document.querySelector(".project-gallery");
+  const gallery = document.querySelector(".project-gallery"); // assente in Home, Chi sono e Lavori
   const coverEl = document.querySelector(".project-cover");
-  if (!document.body.classList.contains("project-page") || !gallery) return;
+  if (!page.classList.contains("project-page") && !page.dataset.cms) return;
+
+  /* Testo principale: lo stesso componente già usato nel sito, nella posizione tipica di ogni pagina.
+     - Chi sono: <p class="about-intro"> sotto titolo e foto
+     - progetti e Contatti: <p class="project-intro"> dopo la prima schermata
+     - Lavori: <p class="project-intro"> tra il titolo e l'elenco
+     La Home non lo prevede: è una composizione a schermata unica (si modificano le parole del titolo). */
+  const INTRO = page.classList.contains("about-page")
+    ? { cls: "about-intro", attrs: " data-animate-text", after: /\n([ \t]*)<header class="about-header">[\s\S]*?<\/header>/, previewAfter: ".about-header" }
+    : page.classList.contains("project-page")
+    ? { cls: "project-intro", attrs: "", before: /\n([ \t]*)(<!-- Approfondimento|<div class="project-details">|<!-- Galleria|<section\b[^>]*class="project-gallery")/, previewAfter: ".project-hero" }
+    : page.classList.contains("lavori-page")
+    ? { cls: "project-intro", attrs: "", after: /\n([ \t]*)<h1 class="works-title">[\s\S]*?<\/h1>/, previewAfter: ".works-title" }
+    : null;
 
   /* ---------- Utilità DOM ---------- */
   const $ = (tag, attrs = {}, children = []) => {
@@ -92,6 +109,9 @@
     hasMeta: false, // la pagina ha il blocco dei dati (<dl class="project-meta">)
     intro: "",
     hasIntro: false,
+    originalIntro: "", // testo principale com'era nel file: se non cambia, il file resta identico
+    homeLines: [], // Home: le parole del titolo (ogni <span data-animate-text> del titolo)
+    originalHomeLines: [],
     details: [], // { title, text }
     listing: null, // { name, year, category } nell'elenco lavori
     categories: [],
@@ -135,7 +155,8 @@
     }));
     const cover = doc.querySelector(".project-cover");
     const title = doc.querySelector(".works-title");
-    const intro = doc.querySelector(".project-intro");
+    const intro = INTRO ? doc.querySelector(`.${INTRO.cls}`) : null;
+    const homeLines = [...doc.querySelectorAll(".introduction h1 [data-animate-text]")].map((el) => el.textContent.trim());
     return {
       rows,
       cover: cover
@@ -153,6 +174,7 @@
       })),
       hasIntro: Boolean(intro),
       intro: intro ? htmlToRich(intro) : "",
+      homeLines,
       details: [...doc.querySelectorAll(".project-details")].map((block) => ({
         title: (block.querySelector("h2")?.textContent || "").trim(),
         text: [...block.querySelectorAll(".project-details-text p")].map(htmlToRich).join("\n\n"),
@@ -250,8 +272,8 @@
 
     // Titolo della pagina, scheda del browser e descrizione
     next = next.replace(/(<h1 class="works-title">)[\s\S]*?(<\/h1>)/, `$1${richToHtml(state.title)}$2`);
-    next = next.replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(title)} — Alessio Palermo</title>`);
     if (isProject) {
+      next = next.replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(title)} — Alessio Palermo</title>`);
       next = next.replace(
         /(<meta name="description" content=")[^"]*(")/,
         `$1${escAttr(title)} — progetto di Alessio Palermo.$2`,
@@ -276,10 +298,23 @@
       return `${open}${markup ? `\n${markup}` : ""}${close}`;
     });
 
-    // Testo introduttivo
-    next = next.replace(/(\n([ \t]*)<p class="project-intro">)[\s\S]*?(<\/p>)/, (all, open, indent, close) =>
-      `${open}\n${indent}  ${richToHtml(state.intro)}\n${indent}${close}`,
-    );
+    // Testo principale (aggiunto, modificato o eliminato)
+    next = buildIntro(next);
+
+    // Home: parole del titolo (solo quelle cambiate; struttura, immagini e animazioni restano)
+    if (isHome) {
+      next = next.replace(/<header class="introduction">[\s\S]*?<\/h1>/, (block) => {
+        let i = 0;
+        return block.replace(/(<span data-animate-text>)([^<]*)(<\/span>)/g, (all, open, text, close) => {
+          const n = i++;
+          const value = state.homeLines[n];
+          return value === undefined || value === state.originalHomeLines[n] ? all : `${open}${escHtml(value.trim())}${close}`;
+        });
+      });
+    }
+
+    // Senza galleria (Home, Chi sono, Lavori) non ci sono blocchi di testo né immagini da salvare
+    if (!gallery) return next;
 
     // Blocchi di testo: sostituiti tutti insieme nella posizione del primo
     const blockRe = /([ \t]*)<div class="project-details">[\s\S]*?<\/div>\s*<\/div>/g;
@@ -311,10 +346,45 @@
     return next;
   };
 
+  const buildIntro = (source) => {
+    if (!INTRO) return source;
+    const re = new RegExp(`\\n([ \\t]*)<p class="${INTRO.cls}"[^>]*>[\\s\\S]*?<\\/p>`);
+    const found = source.match(re);
+    const wanted = state.hasIntro && state.intro.trim() !== "";
+    const html = richToHtml(state.intro);
+    if (found && wanted) {
+      if (state.intro === state.originalIntro) return source; // invariato: nessuna riscrittura
+      const indent = found[1];
+      const open = found[0].match(/<p\b[^>]*>/)[0];
+      return source.replace(re, () => `\n${indent}${open}\n${indent}  ${html}\n${indent}</p>`);
+    }
+    if (found && !wanted) return source.replace(re, ""); // eliminato: titolo e resto della pagina restano
+    if (!found && wanted) {
+      const element = (indent) => `${indent}<p class="${INTRO.cls}"${INTRO.attrs}>\n${indent}  ${html}\n${indent}</p>`;
+      if (INTRO.before) {
+        const anchor = source.match(INTRO.before);
+        if (anchor) return `${source.slice(0, anchor.index)}\n${element(anchor[1])}\n${source.slice(anchor.index)}`;
+      } else {
+        const anchor = source.match(INTRO.after);
+        if (anchor) {
+          const end = anchor.index + anchor[0].length;
+          return `${source.slice(0, end)}\n\n${element(anchor[1])}${source.slice(end)}`;
+        }
+      }
+      throw new Error("Non trovo dove inserire il testo principale in questa pagina.");
+    }
+    return source;
+  };
+
   /* ---------- Anteprima dal vivo dei testi ---------- */
   const previewTexts = () => {
     const titleEl = document.querySelector(".works-title");
-    if (titleEl) {
+    if (isHome) {
+      document.querySelectorAll(".introduction h1 [data-animate-text]").forEach((el, i) => {
+        if (state.homeLines[i] !== undefined && state.homeLines[i] !== state.originalHomeLines[i]) el.textContent = state.homeLines[i];
+      });
+    }
+    if (titleEl && !isHome) {
       titleEl.innerHTML = richToHtml(state.title);
       titleEl.removeAttribute("aria-label");
     }
@@ -333,11 +403,20 @@
       );
     }
 
-    const intro = document.querySelector(".project-intro");
-    if (intro) {
+    let intro = INTRO ? document.querySelector(`.${INTRO.cls}`) : null;
+    if (INTRO && state.hasIntro) {
+      if (!intro) {
+        intro = $("p", { class: INTRO.cls });
+        const after = document.querySelector(INTRO.previewAfter);
+        if (after) after.after(intro);
+      }
       intro.innerHTML = richToHtml(state.intro);
       intro.classList.remove("project-reveal");
+    } else if (intro) {
+      intro.remove();
+      intro = null;
     }
+    if (!gallery) return;
 
     document.querySelectorAll(".landing-content > .project-details").forEach((el) => el.remove());
     const anchor = intro || document.querySelector(".project-hero");
@@ -542,6 +621,10 @@
   let drag = null;
 
   const renderGallery = () => {
+    if (!gallery) {
+      updateToolbar();
+      return;
+    }
     gallery.replaceChildren();
 
     state.rows.forEach((row, r) => {
@@ -687,7 +770,7 @@
     if (!ui.contentPanel) return;
     if (isSplit()) {
       ui.contentPanel.hidden = false;
-      ui.imagePanel.hidden = false;
+      ui.imagePanel.hidden = !gallery; // senza galleria non ci sono immagini da impostare
     } else {
       ui.contentPanel.hidden = state.view !== "content";
       ui.imagePanel.hidden = !(state.view === "image" && selectedImage());
@@ -872,7 +955,14 @@
       : null;
 
     // Titolo
-    const titleSection = section("Titolo", [
+    const titleSection = isHome
+      ? section("Titolo", [
+          ...state.homeLines.map((line, i) =>
+            field(HOME_LABELS[i] || `Parte ${i + 1}`, input(line, (v) => { state.homeLines[i] = v; })),
+          ),
+          $("p", { class: "cms-hint", text: "Le parole del titolo della home: posizione, dimensioni, immagini e animazioni restano quelle attuali." }),
+        ])
+      : section("Titolo", [
       field("Titolo della pagina", textarea(state.title, (v) => { state.title = v; }, 2), "Vai a capo per spezzare il titolo su più righe."),
     ]);
 
@@ -898,12 +988,27 @@
       button("+ Aggiungi dato", () => { state.meta.push({ label: "", value: "" }); textChanged(); renderContent(); }),
     ]);
 
-    // Testo introduttivo
-    const introSection = state.hasIntro
-      ? section("Testo introduttivo", [
-          field("Testo", textarea(state.intro, (v) => { state.intro = v; }, 6), "Metti tra *asterischi* le parti da evidenziare in verde."),
+    // Testo principale: indipendente dal titolo, si aggiunge, si modifica e si elimina
+    const introSection = !INTRO
+      ? null
+      : state.hasIntro
+      ? section("Testo principale", [
+          field("Testo", textarea(state.intro, (v) => { state.intro = v; }, 6), "Metti tra *asterischi* le parti da evidenziare in verde. Vai a capo per una nuova riga."),
+          button("Elimina testo principale", () => {
+            if (state.intro.trim() && !confirm("Eliminare il testo principale? Il titolo resta com'è.")) return;
+            state.hasIntro = false;
+            textChanged();
+            renderContent();
+          }, { class: "cms-btn cms-btn--danger" }),
         ])
-      : null;
+      : section("Testo principale", [
+          $("p", { class: "cms-hint", text: "Il testo grande sotto il titolo, con lo stesso stile delle altre pagine." }),
+          button("+ Aggiungi testo principale", () => {
+            state.hasIntro = true;
+            textChanged();
+            renderContent();
+          }),
+        ]);
 
     // Blocchi di testo
     const blocks = state.details.map((block, i) =>
@@ -923,7 +1028,7 @@
         field("Testo", textarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde."),
       ]),
     );
-    const detailsSection = section("Blocchi di testo", [
+    const detailsSection = !gallery ? null : section("Blocchi di testo", [
       ...blocks,
       button("+ Aggiungi blocco di testo", () => { state.details.push({ title: "", text: "" }); textChanged(); renderContent(); }),
     ]);
@@ -970,6 +1075,16 @@
       ...[listingSection, homeSection, titleSection, coverSection, metaSection, introSection, detailsSection, dangerSection].filter(Boolean),
     );
   };
+
+  // Home: nomi dei campi per le parole del titolo, nell'ordine in cui compaiono
+  const HOME_LABELS = [
+    "Riga 1 — prima parte",
+    "Riga 1 — seconda parte",
+    "Riga 2 — prima della finestra immagini",
+    "Riga 2 — dopo la finestra immagini",
+    "Riga 3 — nome",
+    "Riga 3 — cognome",
+  ];
 
   /* ---------- Immagine nella home ---------- */
   // Proporzioni della finestra della home: un solo valore, --home-image-ratio in style.css
@@ -1081,8 +1196,8 @@
         state.selected = null;
         renderGallery();
       }, { class: "cms-btn cms-btn--accent cms-only-narrow" }),
-      $("label", { class: "cms-inline" }, [$("span", { text: "Cartella immagini" }), ui.folder]),
-      $("label", { class: "cms-inline", title: "Converte JPG/PNG in WebP con lato massimo 2400px" }, [ui.optimize, $("span", { text: "Ottimizza (WebP)" })]),
+      gallery ? $("label", { class: "cms-inline" }, [$("span", { text: "Cartella immagini" }), ui.folder]) : null,
+      gallery ? $("label", { class: "cms-inline", title: "Converte JPG/PNG in WebP con lato massimo 2400px" }, [ui.optimize, $("span", { text: "Ottimizza (WebP)" })]) : null,
       ui.status,
       ui.discard,
       ui.save,
@@ -1169,14 +1284,16 @@
 
   /* ---------- Salvataggio (un unico commit) ---------- */
   const validate = () => {
-    if (!plainTitle()) return "Il titolo non può essere vuoto.";
+    if (isHome) {
+      if (state.homeLines.some((line) => !line.trim())) return "Le parole del titolo non possono essere vuote.";
+    } else if (!plainTitle()) return "Il titolo non può essere vuoto.";
     if (state.listing) {
       if (!state.listing.name.trim()) return "Il nome nell'elenco lavori non può essere vuoto.";
       if (!/^\d{4}$/.test(state.listing.year.trim())) return "L'anno deve essere di 4 cifre (es. 2026).";
       if (!state.listing.category.trim()) return "Indica la tipologia del progetto.";
     }
     const folder = ui.folder.value.trim().replace(/^\/+|\/+$/g, "");
-    if (!/^images(\/[\w.-]+)*$/.test(folder)) return "La cartella deve trovarsi dentro images/ (es. images/progetto).";
+    if (gallery && !/^images(\/[\w.-]+)*$/.test(folder)) return "La cartella deve trovarsi dentro images/ (es. images/progetto).";
     return null;
   };
 
@@ -1290,6 +1407,8 @@
         delete item.previousSrc;
       });
       state.originalSrcs = collectSrcs();
+      state.originalIntro = state.hasIntro ? state.intro : "";
+      state.originalHomeLines = [...state.homeLines];
       state.dirty = false;
       state.busy = false;
       updateToolbar();
@@ -1356,6 +1475,9 @@
         hasMeta: parsed.hasMeta,
         intro: parsed.intro,
         hasIntro: parsed.hasIntro,
+        originalIntro: parsed.intro,
+        homeLines: parsed.homeLines,
+        originalHomeLines: [...parsed.homeLines],
         details: parsed.details,
         listing: entry ? { name: entry.name, year: entry.year, category: entry.category } : null,
         categories: [...new Set(items.map((item) => item.category).filter(Boolean))].sort(),

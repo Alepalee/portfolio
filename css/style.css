@@ -1748,7 +1748,7 @@ text-transform: uppercase;
 }
 
 .text-accent {
-color: var(--project-accent);
+color: var(--project-accent, var(--accent)); /* anche fuori dalle pagine progetto (testo principale dal CMS) */
 }
 
 .project-details {
@@ -2745,10 +2745,63 @@ min-height: calc(100dvh - var(--hero-top, 14vw) - 2.5vw);
 }
 }
 
-/* Pagina Contatti: come Chi sono e i progetti, il titolo occupa la prima schermata
-   e le sezioni aggiunte dal CMS partono da sotto. Senza copertina il titolo può usare tutta la larghezza. */
+/* Pagina Contatti: come Lavori, i contenuti partono dopo il titolo alla stessa distanza
+   della lista dei lavori (vedi .works-content), non in fondo alla prima schermata.
+   Senza copertina il titolo può usare tutta la larghezza. */
 body.contact-page .works-title {
 max-width: 100%;
+}
+
+body.contact-page .project-hero {
+min-height: 0;
+padding-bottom: 0;
+margin-bottom: 11rem;
+}
+
+body.contact-page .project-hero + .project-intro {
+margin-top: 0;
+}
+
+/* Testo principale di Contatti e Lavori: come quello di Chi sono (rientro della prima riga) */
+body.contact-page .project-intro,
+body.lavori-page:not(.project-page) .project-intro {
+text-indent: 20%;
+}
+
+/* Lavori: testo principale (dal CMS) tra il titolo e l'elenco; dal titolo la stessa distanza dell'elenco */
+body.lavori-page:not(.project-page) .project-intro {
+margin: 11rem 0 0;
+}
+
+body.lavori-page:not(.project-page) .project-intro + .works-content {
+margin-top: clamp(2.5rem, 7vw, 8rem);
+}
+
+@media (max-width: 900px) {
+body.contact-page .project-hero {
+margin-bottom: 2rem;
+}
+
+body.lavori-page:not(.project-page) .project-intro {
+margin-top: 2rem;
+}
+}
+
+@media (max-width: 768px) {
+body.contact-page .project-intro,
+body.lavori-page:not(.project-page) .project-intro {
+text-indent: 0; /* come Chi sono su schermi stretti */
+}
+}
+
+@media (max-width: 620px) {
+body.contact-page .project-hero {
+margin-bottom: 1.5rem;
+}
+
+body.lavori-page:not(.project-page) .project-intro {
+margin-top: 1.5rem;
+}
 }
 
 @media (max-width: 900px) {

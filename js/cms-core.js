@@ -114,7 +114,8 @@
         out += "\n";
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const inner = htmlToRich(child);
-        out += child.classList.contains("text-accent") ? `*${inner.trim()}*` : inner;
+        // text-green (Chi sono) e text-accent (progetti) sono la stessa evidenziazione verde
+        out += child.classList.contains("text-accent") || child.classList.contains("text-green") ? `*${inner.trim()}*` : inner;
       }
     });
     return out.replace(/ *\n */g, "\n").trim();
