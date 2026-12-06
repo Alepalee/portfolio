@@ -2643,7 +2643,7 @@ Riferimento: progetto Figma a 1512 × 982 px.
 - Navigazione: stesso markup in tutte le pagine (<nav class="works-mode-header site-nav">),
   riquadri bianchi piccoli in alto a sinistra. Animazioni e hover verde sono quelli già esistenti
   di .works-mode-header (rivelazione a lettere gestita da script.js).
-- Decorazione: images/decorazione-angolo.svg, nell'angolo in alto a destra, dietro ai contenuti.
+- Decorazione: images/decorazione-angolo.svg, nell'angolo in alto a destra, dietro ai contenuti (solo nella home).
 - Testo della home e titoli delle pagine: 120pt nel riferimento, interlinea invariata.
 ========================================= */
 
@@ -2745,16 +2745,8 @@ min-height: calc(100dvh - var(--hero-top, 14vw) - 2.5vw);
 }
 }
 
-/* Pagina Contatti: per ora solo il titolo; il footer resta in fondo alla finestra */
-body.contact-page .landing-content {
-flex: 1 0 auto;
-}
-
-body.contact-page .project-hero {
-min-height: 0;
-padding-bottom: 0;
-}
-
+/* Pagina Contatti: come Chi sono e i progetti, il titolo occupa la prima schermata
+   e le sezioni aggiunte dal CMS partono da sotto. Senza copertina il titolo può usare tutta la larghezza. */
 body.contact-page .works-title {
 max-width: 100%;
 }
