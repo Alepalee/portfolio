@@ -2,8 +2,9 @@
    CURSORE PERSONALIZZATO — quadrato verde acido con scia a evidenziatore pixellato
    Condiviso da tutte le pagine: lo carica script.js (e admin.html).
    - Solo con un vero puntatore (mouse/trackpad): sui dispositivi touch non compare.
-   - Quadrato e scia usano mix-blend-mode: difference (vedi .site-cursor in style.css),
-     quindi invertono i colori sotto di sé senza coprire testi e immagini.
+   - Quadrato e scia usano mix-blend-mode: difference (vedi .site-cursor in style.css), quindi invertono i colori
+     sotto di sé senza coprire testi e immagini. Il loro colore (--cursor-color) è calcolato qui sotto perché
+     sullo sfondo della pagina appaiano esattamente del colore di accento (--accent).
    - Non intercetta nulla (pointer-events: none): clic, hover, selezione e trascinamenti restano invariati.
    - Con "riduci movimento" la scia è disattivata.
    ========================================================================== */
@@ -54,7 +55,7 @@
   let wobbleWalk = 0; // ondeggiamento intorno al percorso, che cambia piano piano lungo il tratto
   let frameId = 0;
   let dirty = false;
-  let accent = [110, 255, 69]; // --accent in RGB
+  let accent = "#6eff45"; // colore di quadrato e scia (--cursor-color), calcolato all'avvio da --accent e dallo sfondo
 
   /* --- Stato del quadrato --- */
   const setState = () => {
@@ -132,12 +133,7 @@
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     points = points.filter((p) => now - p.born < p.life);
     if (!points.length) return;
-    // Svanire = scurirsi verso il nero: con mix-blend-mode: difference il nero non cambia ciò che sta sotto,
-    // quindi l'effetto è identico a una trasparenza, ma i quadrati che si sovrappongono non fanno macchie più dense
-    // ("lighten" tiene il più chiaro dei due).
-    ctx.globalCompositeOperation = "lighten";
     const g = SETTINGS.grid;
-    const snap = (value) => Math.round(value / g) * g;
     // Ogni punto, spostato di poco perpendicolarmente al percorso (bordi irregolari)
     const at = points.map((p, i) => {
       const a = points[Math.max(0, i - 1)];
@@ -152,12 +148,21 @@
       };
     });
     // Il tratto è una fila di quadrati (come il cursore) allineati alla griglia: un evidenziatore pixellato.
-    // Tra due punti i quadrati si ripetono ogni "grid" px, così il tratto resta continuo anche nei movimenti veloci.
+    // Ogni cella della griglia ("pixel") tiene solo il valore più visibile tra i quadrati che la coprono
+    // e viene disegnata una volta sola: le sovrapposizioni non creano macchie più dense.
+    const cells = new Map();
     const stamp = (px, py, size, fade) => {
-      const side = Math.max(g, snap(size));
-      ctx.fillStyle = `rgb(${accent.map((c) => Math.round(c * fade)).join(",")})`;
-      ctx.fillRect(snap(px - side / 2), snap(py - side / 2), side, side);
+      const n = Math.max(1, Math.round(size / g));
+      const cx = Math.round(px / g - n / 2);
+      const cy = Math.round(py / g - n / 2);
+      for (let i = 0; i < n; i += 1) {
+        for (let j = 0; j < n; j += 1) {
+          const key = (cx + i) * 100000 + (cy + j);
+          if (!(cells.get(key) >= fade)) cells.set(key, fade);
+        }
+      }
     };
+    // Tra due punti i quadrati si ripetono ogni "grid" px, così il tratto resta continuo anche nei movimenti veloci
     points.forEach((p, i) => {
       const b = at[i];
       if (p.start || i === 0) {
@@ -171,14 +176,29 @@
         stamp(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.size + (b.size - a.size) * t, a.fade + (b.fade - a.fade) * t);
       }
     });
-    ctx.globalCompositeOperation = "source-over";
-    // sotto il quadrato i due verdi si annullerebbero (difference): lì il tratto non si disegna
+    // Colore sempre pieno (nessuna trasparenza): la scia non sbiadisce ma si sgretola.
+    // Ogni pixel ha una sua soglia fissa (casuale ma stabile): quando la scia invecchia sotto quella soglia
+    // il pixel si spegne, così il tratto si dissolve a pixel con la stessa curva e durata di prima.
+    const threshold = (key) => {
+      const n = Math.sin(key * 12.9898) * 43758.5453;
+      return n - Math.floor(n);
+    };
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    cells.forEach((fade, key) => {
+      if (fade <= threshold(key)) return;
+      const cx = Math.round(key / 100000);
+      ctx.rect(cx * g, (key - cx * 100000) * g, g, g);
+    });
+    ctx.fill();
+    // sotto il quadrato i due colori uguali si annullerebbero (difference): lì la scia non si disegna
     if (visible && cursor) {
       const half = cursor.firstElementChild.offsetWidth / 2 + 3;
       const halfY = cursor.firstElementChild.offsetHeight / 2 + 3;
       ctx.clearRect(x - half, y - halfY, half * 2, halfY * 2);
     }
   };
+
 
   /* --- Ciclo di disegno: gira solo finché c'è qualcosa da aggiornare --- */
   const frame = (now) => {
@@ -308,10 +328,25 @@
     canvas.setAttribute("aria-hidden", "true");
     ctx = canvas.getContext("2d");
     resize();
-    // colore della scia = --accent (style.css), convertito in RGB per poterlo scurire mentre svanisce
-    ctx.fillStyle = getComputedStyle(root).getPropertyValue("--accent").trim() || "#6eff45";
-    const hex = /^#([0-9a-f]{6})$/i.exec(ctx.fillStyle);
-    if (hex) accent = [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16));
+    // Colore di quadrato e scia: con mix-blend-mode: difference ciò che si vede è |sfondo - colore|.
+    // Per ogni canale (rosso, verde, blu) si sceglie il colore che sullo sfondo della pagina dà esattamente --accent.
+    const toRgb = (value) => {
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = value;
+      const hex = /^#([0-9a-f]{6})$/i.exec(ctx.fillStyle);
+      return hex ? [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)) : null;
+    };
+    const style = getComputedStyle(root);
+    const want = toRgb(style.getPropertyValue("--accent").trim() || "#6eff45") || [110, 255, 69];
+    const page = toRgb(style.getPropertyValue("--secondary-color").trim() || "#000") || [0, 0, 0];
+    const mix = want.map((a, i) => {
+      const b = page[i];
+      if (b + a <= 255) return b + a;
+      if (b - a >= 0) return b - a;
+      return Math.abs(b + a - 255) < Math.abs(b - a) ? 255 : 0; // nessuna soluzione esatta: la più vicina
+    });
+    accent = `rgb(${mix.join(", ")})`;
+    root.style.setProperty("--cursor-color", accent);
 
     document.body.append(canvas, cursor);
     root.classList.add("has-site-cursor");

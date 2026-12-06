@@ -441,6 +441,8 @@
              --center (1 immagine centrata, più stretta), --grid (griglia 2 colonne di tavole) -->
         <section class="project-gallery" aria-label="Immagini del progetto">
         </section>
+        <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->
+        <a class="more-works" href="lavori.html">Guarda altri lavori</a>
       </section>
 
       <footer>

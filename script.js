@@ -191,7 +191,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Suddivisione in lettere ed elementi parola per header, titolo e righe della lista
   const worksRevealElements = document.querySelectorAll(
-    ".works-mode-header a, .works-title, .unified-project-link span",
+    ".works-mode-header a, .works-title, .unified-project-link span, .more-works",
   );
 
   if (worksRevealElements.length > 0) {
@@ -326,10 +326,12 @@ document.addEventListener("DOMContentLoaded", () => {
      ========================================================================== */
 
   // Dopo la prima schermata, i contenuti compaiono man mano che si scorre
-  // (stessa comparsa anche in Chi sono: tutto ciò che sta sotto il testo principale)
+  // (stessa comparsa anche in Chi sono: tutto ciò che sta sotto il testo principale;
+  // in Lavori vale per il testo principale aggiunto dal CMS)
   if (
     document.body.classList.contains("project-page") ||
-    document.body.classList.contains("about-page")
+    document.body.classList.contains("about-page") ||
+    document.body.classList.contains("lavori-page")
   ) {
     // Misura quanto spazio c'è sopra la prima schermata, così occupa esattamente l'altezza della finestra
     const hero = document.querySelector(".project-hero, .about-hero");
@@ -348,7 +350,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const revealTargets = document.querySelectorAll(
-      ".project-intro, .project-details, .project-gallery-row, .project-footer, .about-row, .about-footer",
+      ".project-intro, .project-details, .project-gallery-row, .project-footer, .about-row, .about-footer, .more-works",
     );
 
     if ("IntersectionObserver" in window && revealTargets.length > 0) {
@@ -358,11 +360,28 @@ document.addEventListener("DOMContentLoaded", () => {
             if (entry.isIntersecting) {
               entry.target.classList.add("is-visible");
               revealObserver.unobserve(entry.target);
+              // "Guarda altri lavori": a comparsa finita le lettere si fermano e l'hover le può rianimare
+              if (entry.target.classList.contains("more-works")) {
+                const letters = entry.target.querySelectorAll(".works-reveal-letter").length;
+                window.setTimeout(() => entry.target.classList.add("is-revealed"), 390 + letters * 24 + 300);
+              }
             }
           });
         },
         { threshold: 0.15, rootMargin: "0px 0px -8% 0px" },
       );
+
+      // Testi (anche quelli aggiunti dal CMS: testo principale e blocchi di testo):
+      // stessa animazione di Chi sono, le parole salgono dal basso una dopo l'altra quando il blocco entra nello schermo.
+      // Stile in style.css, sezione "TESTI CHE SALGONO".
+      document
+        .querySelectorAll(".project-intro, .project-details h2, .project-details p")
+        .forEach((element) => {
+          if (element.querySelector(".letter") || !element.textContent.trim()) return;
+          splitRichText(element);
+          element.classList.add("text-swipe");
+          element.closest(".project-intro, .project-details")?.classList.add("has-text-swipe");
+        });
 
       revealTargets.forEach((target) => {
         target.classList.add("project-reveal");
