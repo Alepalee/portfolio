@@ -2082,7 +2082,13 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("load", fit);
 
   // CMS: in modifica il titolo torna normale (anteprima e salvataggio lavorano sull'originale)
-  new MutationObserver(() => {
-    if (body.classList.contains("cms-active")) teardown();
-  }).observe(body, { attributes: true, attributeFilter: ["class"] });
+  // (una volta sola: teardown cambia a sua volta le classi del body, e senza disconnettere l'osservatore
+  // si richiamerebbe all'infinito bloccando la pagina)
+  const cmsObserver = new MutationObserver(() => {
+    if (!body.classList.contains("cms-active")) return;
+    cmsObserver.disconnect();
+    teardown();
+  });
+  if (body.classList.contains("cms-active")) teardown();
+  else cmsObserver.observe(body, { attributes: true, attributeFilter: ["class"] });
 });

@@ -384,6 +384,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="${escAttr(title)} — progetto di Alessio Palermo.">
   <title>${t} — Alessio Palermo</title>
+  <!-- Font principale scaricato subito: i titoli animati aspettano che sia pronto -->
+  <link rel="preload" href="fonts/FunnelDisplay.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script src="script.js" defer></script>
 </head>

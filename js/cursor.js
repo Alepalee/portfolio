@@ -54,6 +54,7 @@
   let widthWalk = 0; // variazione di spessore che cambia piano piano lungo il tratto
   let wobbleWalk = 0; // ondeggiamento intorno al percorso, che cambia piano piano lungo il tratto
   let frameId = 0;
+  let drawn = null; // zona del canvas disegnata nell'ultimo fotogramma
   let dirty = false;
   let accent = "#6eff45"; // colore di quadrato e scia (--cursor-color), calcolato all'avvio da --accent e dallo sfondo
 
@@ -65,6 +66,18 @@
     cursor.dataset.state = state;
     cursor.classList.toggle("is-pressed", pressed);
     cursor.classList.toggle("is-visible", visible);
+    measureBox();
+  };
+
+  // Misure del quadrato lette solo quando cambia stato (e a fine transizione), non a ogni fotogramma:
+  // leggerle durante il disegno costringerebbe il browser a ricalcolare gli stili ogni volta
+  let boxHalfX = 12;
+  let boxHalfY = 12;
+  const measureBox = () => {
+    const box = cursor && cursor.firstElementChild;
+    if (!box) return;
+    boxHalfX = box.offsetWidth / 2 + 3;
+    boxHalfY = box.offsetHeight / 2 + 3;
   };
 
   const kindOf = (target) => {
@@ -79,10 +92,13 @@
   /* --- Scia a evidenziatore (un solo canvas) --- */
   const resize = () => {
     if (!canvas) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // La scia è fatta di quadrati di 3px: basta la risoluzione normale anche sugli schermi Retina
+    // (4 volte meno pixel da disegnare e da fondere con la pagina a ogni fotogramma)
+    dpr = 1;
     canvas.width = Math.round(window.innerWidth * dpr);
     canvas.height = Math.round(window.innerHeight * dpr);
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawn = null; // ridimensionare il canvas lo svuota già
   };
 
   const trailOn = () => Boolean(ctx) && !reducedMotion.matches;
@@ -130,7 +146,9 @@
   };
 
   const draw = (now) => {
-    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    // cancella solo la zona disegnata al fotogramma precedente
+    if (drawn) ctx.clearRect(drawn.x, drawn.y, drawn.w, drawn.h);
+    drawn = null;
     points = points.filter((p) => now - p.born < p.life);
     if (!points.length) return;
     const g = SETTINGS.grid;
@@ -185,17 +203,22 @@
     };
     ctx.fillStyle = accent;
     ctx.beginPath();
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     cells.forEach((fade, key) => {
       if (fade <= threshold(key)) return;
       const cx = Math.round(key / 100000);
-      ctx.rect(cx * g, (key - cx * 100000) * g, g, g);
+      const cy = key - cx * 100000;
+      ctx.rect(cx * g, cy * g, g, g);
+      if (cx < minX) minX = cx;
+      if (cx > maxX) maxX = cx;
+      if (cy < minY) minY = cy;
+      if (cy > maxY) maxY = cy;
     });
     ctx.fill();
+    if (minX <= maxX) drawn = { x: minX * g - 1, y: minY * g - 1, w: (maxX - minX + 1) * g + 2, h: (maxY - minY + 1) * g + 2 };
     // sotto il quadrato i due colori uguali si annullerebbero (difference): lì la scia non si disegna
     if (visible && cursor) {
-      const half = cursor.firstElementChild.offsetWidth / 2 + 3;
-      const halfY = cursor.firstElementChild.offsetHeight / 2 + 3;
-      ctx.clearRect(x - half, y - halfY, half * 2, halfY * 2);
+      ctx.clearRect(x - boxHalfX, y - boxHalfY, boxHalfX * 2, boxHalfY * 2);
     }
   };
 
@@ -322,6 +345,8 @@
     cursor.className = "site-cursor";
     cursor.setAttribute("aria-hidden", "true");
     cursor.innerHTML = '<span class="site-cursor__box"></span>';
+    // a fine transizione (es. da freccia a link) il quadrato ha la misura nuova
+    cursor.addEventListener("transitionend", measureBox);
 
     canvas = document.createElement("canvas");
     canvas.className = "site-cursor-trail";
