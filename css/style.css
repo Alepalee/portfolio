@@ -3306,7 +3306,7 @@ così le righe vicine non la coprono.
 --works-cover-right: distanza dal bordo destro della riga all'inizio dell'anno (calcolata da script.js).
 ========================================= */
 .unified-project-link {
---works-cover-h: 2em;
+--works-cover-h: 2.5em; /* 2,5 volte l'altezza del testo */
 --works-cover-gap: 0.5em;
 }
 
