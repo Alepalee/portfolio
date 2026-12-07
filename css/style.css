@@ -45,8 +45,8 @@ font-display: swap;
 --accent: #00d06c; /* verde acido: unico colore di accento del sito */
 --primary-bg-color: var(--accent);
 --primary-solid: var(--accent);
---secondary-color: #000000;
---tertiary-color: #fffce4;
+--secondary-color: #f7f4da;
+--tertiary-color: #000000;
 color: var(--tertiary-color);
 background: var(--secondary-color);
 font-family: "Funnel Display", sans-serif;
@@ -1257,7 +1257,7 @@ color: var(--primary-bg-color);
 .green-text.is-underlined {
 text-decoration: underline;
 text-underline-offset: 4px;
-text-decoration-thickness: 1px;
+text-decoration-thickness: 4px;
 transition: opacity 0.2s ease;
 }
 
@@ -1528,7 +1528,7 @@ text-transform: uppercase;
 .link-green {
 color: var(--neon-green);
 text-decoration: none;
-border-bottom: 1px solid currentColor;
+border-bottom: 4px solid currentColor;
 box-decoration-break: clone;
 -webkit-box-decoration-break: clone;
 }
@@ -2004,45 +2004,6 @@ inset: auto;
 height: auto;
 margin-top: 10rem;
 margin-bottom: 2rem;
-}
-
-/* =========================================
-ANTEPRIMA COPERTINA AL PASSAGGIO DEL MOUSE (lavori.html)
-Creata da script.js: segue il cursore mentre si è sopra una voce dell'elenco.
-========================================= */
-.works-preview {
-position: fixed;
-top: 0;
-left: 0;
-z-index: 50;
-width: clamp(9rem, 15vw, 17rem);
-aspect-ratio: 1 / 1;
-pointer-events: none;
-opacity: 0;
-transition: opacity 180ms ease;
-will-change: transform, opacity;
-}
-
-.works-preview.is-visible {
-opacity: 1;
-}
-
-.works-preview img {
-display: block;
-width: 100%;
-height: 100%;
-object-fit: contain;
-/* Alone chiaro sottile (visibile sul nero) + ombra scura morbida (visibile sul bianco)
-filter:
-  drop-shadow(0 0 1px rgba(255, 255, 255, 0.85))
-  drop-shadow(0 0px 6px rgba(0, 0, 0, 1));
-*/
-}
-
-@media (hover: none), (prefers-reduced-motion: reduce) {
-.works-preview {
-display: none;
-}
 }
 
 /* =========================================
@@ -3233,13 +3194,16 @@ margin-top: 2.5rem;
 
 /* =========================================
 LOADER (prima apertura del sito: Home o Chi sono)
-Sfondo color accent, numeri neri. Il numero entra e esce salendo dentro .loader-mask (come i testi del sito);
-a 100 il pannello sale e scopre la pagina. Durata del conteggio: loaderDuration in script.js.
+Sfondo color accent, numeri neri. Si vede a ogni nuova apertura del sito (sessionStorage). Il numero entra salendo dentro .loader-mask (come i testi del sito);
+a 100 il bordo inferiore del pannello verde sale come una maschera (clip-path): il 100 resta fermo al centro e viene coperto insieme alla parte verde.
+Durata del conteggio: loaderDuration in script.js.
 ========================================= */
 .page-loader {
 color: #000;
 background: var(--accent);
-transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) 220ms;
+font-size: clamp(7rem, 16vw, 18rem);
+clip-path: inset(0 0 0 0);
+transition: clip-path 1100ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .loader-mask {
@@ -3249,24 +3213,23 @@ padding-bottom: 0.08em;
 line-height: 1;
 }
 
+/* il numero entra salendo da sotto la maschera */
+@keyframes loader-number-in {
+from { transform: translateY(110%); }
+to { transform: translateY(0); }
+}
+
 #loader-progress {
 display: inline-block;
-animation: letter-reveal 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
-transform: translateY(110%);
-transition: transform 300ms cubic-bezier(0.64, 0, 0.78, 0);
+animation: loader-number-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
 font-variant-numeric: tabular-nums;
 }
 
-/* a 100: niente dissolvenza, il numero esce in alto e il pannello sale */
+/* a 100: niente dissolvenza, il bordo basso del verde sale e nasconde il 100 che resta fermo */
 .page-loader.is-complete {
 opacity: 1;
 visibility: visible;
-transform: translateY(-100%);
-}
-
-.page-loader.is-complete #loader-progress {
-animation: none;
-transform: translateY(-110%);
+clip-path: inset(0 0 100% 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3276,4 +3239,89 @@ transition: none;
 animation: none;
 transform: none;
 }
+.page-loader.is-complete { visibility: hidden; }
+}
+
+/* =========================================
+FASCIA ACCENT — COMPARSA
+All'apertura di Lavori, Contatti e Chi sono la fascia verde scende dall'alto (swipe dall'alto verso il basso).
+In Chi sono, se c'è il conteggio iniziale, parte quando il conteggio finisce (body.is-loading tolto).
+========================================= */
+@keyframes accent-band-in {
+from { transform: scaleY(0); }
+to { transform: scaleY(1); }
+}
+
+body.has-accent-band .landing-page::before {
+transform-origin: top center;
+animation: accent-band-in 700ms cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+body.has-accent-band.is-loading .landing-page::before {
+animation: none;
+transform: scaleY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+body.has-accent-band .landing-page::before {
+animation: none;
+transform: none;
+}
+}
+
+/* =========================================
+SFONDO AMBIENTALE (js/background.js) — tutte le pagine, home compresa
+Canvas piccolo ingrandito a pixel netti, fisso dietro a tutto. Il nero resta sull'html:
+body e .landing-page diventano trasparenti solo quando lo sfondo è attivo.
+========================================= */
+.site-ambient {
+position: fixed;
+top: 0;
+left: 0;
+z-index: -1;
+display: block;
+pointer-events: none;
+image-rendering: crisp-edges;
+image-rendering: pixelated;
+opacity: 0;
+transition: opacity 1600ms ease;
+}
+
+.site-ambient.is-visible {
+opacity: 1;
+}
+
+html.has-site-ambient body,
+html.has-site-ambient body.about-page,
+html.has-site-ambient .landing-page {
+background: transparent;
+}
+
+/* =========================================
+LAVORI — COPERTINA ALL'HOVER (script.js, sezione "LAVORI — COPERTINA A SINISTRA DELL'ANNO")
+A sinistra dell'anno compare l'immagine scelta per la home, con le sue proporzioni (--home-image-ratio),
+alta il doppio del testo (--works-cover-h) e centrata sulla riga. È sovrapposta alla lista: non occupa spazio,
+non sposta nulla ed esce sopra e sotto la riga. La voce con la copertina passa in primo piano (.has-cover)
+così le righe vicine non la coprono.
+--works-cover-right: distanza dal bordo destro della riga all'inizio dell'anno (calcolata da script.js).
+========================================= */
+.unified-project-link {
+--works-cover-h: 2em;
+--works-cover-gap: 0.5em;
+}
+
+.unified-project-link.has-cover {
+z-index: 2;
+}
+
+.works-row-cover {
+position: absolute;
+top: 50%;
+right: calc(var(--works-cover-right, 0px) + var(--works-cover-gap));
+z-index: 1;
+height: var(--works-cover-h);
+aspect-ratio: var(--home-image-ratio);
+overflow: hidden;
+transform: translateY(-50%);
+pointer-events: none;
 }

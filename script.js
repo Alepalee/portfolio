@@ -5,18 +5,29 @@
   document.head.appendChild(script);
 })();
 
+// Sfondo animato a pixel verdi (tutte le pagine, home compresa): codice in js/background.js
+// INTERRUTTORE: true = sfondo animato attivo, false = disattivato (pagine con lo sfondo normale)
+const SFONDO_ANIMATO = false;
+(() => {
+  if (!SFONDO_ANIMATO || !document.body) return;
+  const script = document.createElement("script");
+  script.src = "js/background.js";
+  document.head.appendChild(script);
+})();
+
 // Redirect per compatibilità con i vecchi link a index.html#lavori
 if (window.location.hash === "#lavori") {
   window.location.replace("lavori.html");
 }
 
-// Il caricamento iniziale (conteggio 0–100) si vede solo la prima volta che si apre il sito in questo browser
+// Il caricamento iniziale (conteggio 0–100) si vede alla prima pagina aperta ogni volta che si apre il sito:
+// sessionStorage si svuota chiudendo la scheda o il browser, quindi riaprendo il sito ricompare
 try {
-  if (window.localStorage.getItem("site-loader-seen") === "true") {
+  if (window.sessionStorage.getItem("site-loader-seen") === "true") {
     document.documentElement.classList.add("skip-home-loader");
   }
 } catch (error) {
-  // Il loader funziona anche se localStorage non è disponibile
+  // Il loader funziona anche se sessionStorage non è disponibile
 }
 
 /* ==========================================================================
@@ -186,45 +197,26 @@ document.addEventListener("DOMContentLoaded", () => {
   // non deve comparire dopo, aprendo la Home o Chi sono
   if (!loader) {
     try {
-      window.localStorage.setItem("site-loader-seen", "true");
+      window.sessionStorage.setItem("site-loader-seen", "true");
     } catch (error) {
-      // senza localStorage non si ricorda
+      // senza sessionStorage non si ricorda
     }
   }
 
   if (loader && loaderProgress) {
-    const loaderDuration = 2500;
-    const loadingSteps = [
-      { time: 0, value: 0 },
-      { time: 0.08, value: 6 },
-      { time: 0.18, value: 23 },
-      { time: 0.29, value: 42 },
-      { time: 0.38, value: 42 },
-      { time: 0.53, value: 68 },
-      { time: 0.62, value: 74 },
-      { time: 0.7, value: 74 },
-      { time: 0.82, value: 91 },
-      { time: 0.9, value: 93 },
-      { time: 0.95, value: 93 },
-      { time: 1, value: 100 },
-    ];
+    const loaderDuration = 3000;
     const loaderStart = performance.now();
-    const loaderInterval = 50;
-    let loaderElapsed = 0;
-    let loaderTimer = null;
+    let loaderFrame = 0;
     // Il conteggio viene saltato anche se l'utente preferisce ridurre il movimento
     const shouldSkipLoader =
       document.documentElement.classList.contains("skip-home-loader") ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // Conteggio quasi lineare (appena più lento all'inizio e alla fine): circa un numero ogni 30ms,
+    // aggiornato a ogni fotogramma, così si vedono più o meno tutti i numeri da 0 a 100
     const getLoadingValue = (progress) => {
-      const nextIndex = loadingSteps.findIndex((step) => step.time >= progress);
-      const endIndex = nextIndex < 1 ? 1 : nextIndex;
-      const start = loadingSteps[endIndex - 1];
-      const end = loadingSteps[endIndex];
-      const segment = (progress - start.time) / (end.time - start.time);
-      const easedSegment = 1 - Math.pow(1 - Math.max(0, Math.min(1, segment)), 2);
-      return Math.floor(start.value + (end.value - start.value) * easedSegment);
+      const eased = progress * 0.8 + (progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2) * 0.2;
+      return Math.min(100, Math.floor(eased * 100));
     };
 
     const revealHome = () => {
@@ -244,21 +236,16 @@ document.addEventListener("DOMContentLoaded", () => {
       loaderProgress.textContent = "100";
       window.setTimeout(() => {
         loader.classList.add("is-complete");
-        window.setTimeout(revealHome, 280);
-        window.setTimeout(() => loader.remove(), 1100);
-      }, 120);
+        window.setTimeout(revealHome, 350); // la pagina inizia ad apparire mentre il verde sale
+        window.setTimeout(() => loader.remove(), 1300);
+      }, 800); // il 100 resta fermo un momento prima che il verde salga
     };
 
     const updateLoading = () => {
-      loaderElapsed += loaderInterval;
-      const elapsed = Math.max(performance.now() - loaderStart, loaderElapsed);
-      const progress = Math.min(elapsed / loaderDuration, 1);
+      const progress = Math.min((performance.now() - loaderStart) / loaderDuration, 1);
       loaderProgress.textContent = String(getLoadingValue(progress));
-
-      if (progress >= 1) {
-        window.clearInterval(loaderTimer);
-        completeLoading();
-      }
+      if (progress >= 1) completeLoading();
+      else loaderFrame = window.requestAnimationFrame(updateLoading);
     };
 
     if (shouldSkipLoader) {
@@ -266,12 +253,11 @@ document.addEventListener("DOMContentLoaded", () => {
       revealHome();
     } else {
       try {
-        window.localStorage.setItem("site-loader-seen", "true");
+        window.sessionStorage.setItem("site-loader-seen", "true");
       } catch (error) {
         // Continua senza persistenza se lo storage non è disponibile
       }
 
-      loaderTimer = window.setInterval(updateLoading, loaderInterval);
       updateLoading();
     }
   }
@@ -535,121 +521,156 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   /* ==========================================================================
-     ANTEPRIMA COPERTINA SEGUENDO IL CURSORE (lavori.html)
-     Ogni voce dell'elenco ha data-preview con il percorso della copertina del progetto
-     (la stessa immagine usata come .project-cover nella pagina di dettaglio).
+     LAVORI — COPERTINA A SINISTRA DELL'ANNO AL PASSAGGIO DEL MOUSE (lavori.html)
+     - L'immagine è quella scelta nel CMS per la HOME (data-home), con la stessa inquadratura (data-home-style)
+       e le stesse proporzioni della finestra della home (--home-image-ratio).
+     - È sovrapposta alla lista (position: absolute): non sposta nulla e può uscire sopra e sotto la riga.
+       Dimensioni e livelli in style.css, sezione "LAVORI — COPERTINA ALL'HOVER".
+     - Compare con lo swipe verde della home (coverSwipe, verso l'alto) e sparisce con lo stesso swipe verso il basso, con tempi adattati:
+       entrando nella lista COVER_TIMES.enter, passando da una voce all'altra COVER_TIMES.switch (quasi immediato),
+       uscendo dalla lista COVER_TIMES.leave (più morbido). Mai due copertine visibili insieme.
+     - Le voci senza immagine per la home non mostrano nulla.
+     - Solo con mouse/trackpad (o tastiera): sui dispositivi touch niente copertine.
      ========================================================================== */
-
-  const previewLinks = document.querySelectorAll(".unified-project-link[data-preview]");
+  const coverList = document.querySelector(".unified-project-list");
   const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const COVER_TIMES = { enter: 240, switch: 110, leave: 300 }; // durata di ciascuna metà dello swipe (ms)
 
-  if (previewLinks.length > 0 && canHover && !prefersReducedMotion) {
-    const preview = document.createElement("div");
-    preview.className = "works-preview";
-    preview.setAttribute("aria-hidden", "true");
-    const previewImage = document.createElement("img");
-    previewImage.alt = "";
-    preview.appendChild(previewImage);
-    document.body.appendChild(preview);
+  if (coverList && canHover) {
+    const covers = new Map(); // voce -> { holder, img, wipe, running }
+    let activeLink = null;
 
-    // Precarica (e decodifica) le copertine così compaiono subito, senza riquadro vuoto
-    const preloaded = [];
-    new Set([...previewLinks].map((link) => link.dataset.preview)).forEach((src) => {
-      const image = new Image();
-      image.src = src;
-      if (image.decode) image.decode().catch(() => {});
-      preloaded.push(image);
-    });
-
-    const offset = 12;
-    const follow = 1; // 1 = segue il cursore istantaneamente; valori più bassi = più morbido
-    let mouseX = 0;
-    let mouseY = 0;
-    let currentX = 0;
-    let currentY = 0;
-    let frame = null;
-    let isActive = false;
-    let pointerInside = false; // il puntatore è nella finestra (serve per aggiornare l'anteprima durante lo scorrimento)
-
-    const place = (x, y) => {
-      const height = preview.offsetHeight;
-      // Sempre a destra del cursore, centrata in verticale (senza uscire dallo schermo in alto/basso)
-      const left = x + offset;
-      const top = Math.min(Math.max(y - height / 2, 8), window.innerHeight - height - 8);
-      preview.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+    const build = (link) => {
+      const holder = document.createElement("span");
+      holder.className = "works-row-cover";
+      holder.setAttribute("aria-hidden", "true");
+      const img = document.createElement("img");
+      img.className = "home-cover-img";
+      img.alt = "";
+      img.decoding = "async";
+      const framing = link.getAttribute("data-home-style");
+      if (framing) img.setAttribute("style", framing);
+      img.style.opacity = "0"; // nascosta finché non arriva lo swipe
+      img.src = link.getAttribute("data-home");
+      const wipe = document.createElement("span");
+      wipe.className = "home-cover-wipe";
+      holder.append(img, wipe);
+      link.prepend(holder);
+      const cover = { holder, img, wipe, running: null };
+      covers.set(link, cover);
+      return cover;
     };
 
-    const tick = () => {
-      currentX += (mouseX - currentX) * follow;
-      currentY += (mouseY - currentY) * follow;
-      place(currentX, currentY);
-      frame = isActive ? window.requestAnimationFrame(tick) : null;
+    // La copertina finisce subito a sinistra del testo dell'anno (allineato a destra nella sua colonna)
+    const place = (link) => {
+      const year = link.querySelector(".unified-project-year");
+      if (!year || !year.firstChild) return;
+      const range = document.createRange();
+      range.selectNodeContents(year);
+      const left = range.getBoundingClientRect().left - link.getBoundingClientRect().left;
+      link.style.setProperty("--works-cover-right", `${link.clientWidth - left}px`);
     };
 
-    const showPreview = (link, event) => {
-      if (previewImage.getAttribute("src") !== link.dataset.preview) previewImage.src = link.dataset.preview;
-      mouseX = event.clientX;
-      mouseY = event.clientY;
-      if (!isActive && !preview.classList.contains("is-visible")) {
-        currentX = mouseX;
-        currentY = mouseY;
-        place(currentX, currentY);
-      }
-      isActive = true;
-      preview.classList.add("is-visible");
-      if (frame === null) frame = window.requestAnimationFrame(tick);
-    };
-
-    const hidePreview = () => {
-      isActive = false;
-      preview.classList.remove("is-visible");
-    };
-
-    previewLinks.forEach((link) => {
-      link.addEventListener("mouseenter", (event) => showPreview(link, event));
-      link.addEventListener("mousemove", (event) => {
-        // se era stata nascosta (es. dopo uno scorrimento) ricompare al primo movimento
-        if (!isActive) showPreview(link, event);
-        mouseX = event.clientX;
-        mouseY = event.clientY;
+    const swipe = (link, show, half) => {
+      const cover = covers.get(link);
+      if (!cover) return;
+      if (cover.running) cover.running.cancel();
+      link.classList.add("has-cover"); // in primo piano finché la copertina è visibile o in animazione
+      // entrata verso l'alto (come nella home), uscita verso il basso
+      const run = coverSwipe(cover.wipe, cover.img, show, { half, down: !show });
+      cover.running = run;
+      run.finished.then(() => {
+        if (cover.running !== run) return;
+        cover.running = null;
+        if (!show) link.classList.remove("has-cover");
       });
-      link.addEventListener("mouseleave", hidePreview);
-    });
-
-    // Scorrendo con la rotella la voce sotto il puntatore cambia senza eventi del mouse:
-    // l'anteprima segue la voce che ora si trova sotto il puntatore (o si nasconde se non ce n'è una)
-    let scrollFrame = 0;
-    const syncToPointer = () => {
-      scrollFrame = 0;
-      if (!pointerInside) return;
-      const under = document.elementFromPoint(mouseX, mouseY);
-      const link = under && under.closest(".unified-project-link[data-preview]");
-      if (link) showPreview(link, { clientX: mouseX, clientY: mouseY });
-      else hidePreview();
     };
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (!scrollFrame) scrollFrame = window.requestAnimationFrame(syncToPointer);
-      },
-      { passive: true },
-    );
-    document.addEventListener(
-      "mousemove",
-      (event) => {
-        pointerInside = true;
-        mouseX = event.clientX;
-        mouseY = event.clientY;
-      },
-      { passive: true },
-    );
-    document.documentElement.addEventListener("mouseleave", () => {
-      pointerInside = false;
-      hidePreview();
+
+    const activate = (link) => {
+      if (link === activeLink) return;
+      const switching = Boolean(activeLink);
+      if (activeLink) swipe(activeLink, false, COVER_TIMES.switch);
+      activeLink = link;
+      if (!link.hasAttribute("data-home")) {
+        activeLink = null;
+        return;
+      }
+      if (!covers.has(link)) build(link);
+      place(link);
+      swipe(link, true, switching ? COVER_TIMES.switch : COVER_TIMES.enter);
+    };
+
+    const release = () => {
+      if (!activeLink) return;
+      swipe(activeLink, false, COVER_TIMES.leave);
+      activeLink = null;
+    };
+
+    // Le copertine si preparano subito (immagini già caricate al primo passaggio)
+    coverList.querySelectorAll(".unified-project-link[data-home]").forEach(build);
+
+    coverList.addEventListener("mouseover", (event) => {
+      const link = event.target instanceof Element && event.target.closest(".unified-project-link");
+      if (link) activate(link);
+    });
+    coverList.addEventListener("mouseleave", release);
+    coverList.addEventListener("focusin", (event) => {
+      const link = event.target.closest && event.target.closest(".unified-project-link");
+      if (link && link.matches(":focus-visible")) activate(link);
+    });
+    coverList.addEventListener("focusout", (event) => {
+      if (!coverList.contains(event.relatedTarget)) release();
     });
   }
 });
+
+/* ==========================================================================
+   SWIPE VERDE DELLE COPERTINE — condiviso da home e Lavori
+   Il pannello verde (.home-cover-wipe) entra dal basso e copre la finestra, poi esce verso l'alto:
+   a metà, quando il verde copre tutto, l'immagine compare (show = true) o sparisce (show = false).
+   Stessa curva e durata del riempimento dei pulsanti.
+   ========================================================================== */
+const COVER_SWIPE = { half: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+
+// half: durata di ciascuna metà dello swipe (ms), di norma quella dei pulsanti
+// down: true = movimento verso il basso (il verde entra dall'alto ed esce in basso)
+const coverSwipe = (wipe, img, show = true, { delay = 0, half = COVER_SWIPE.half, down = false } = {}) => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    wipe.style.transform = "scaleY(0)";
+    img.style.opacity = show ? "" : "0";
+    return { finished: Promise.resolve(), cancel() {} };
+  }
+  const timing = { duration: half * 2, delay, fill: "both" };
+  const swipe = wipe.animate(
+    [
+      { transform: "scaleY(0)", transformOrigin: down ? "top center" : "bottom center", easing: COVER_SWIPE.easing },
+      { transform: "scaleY(1)", transformOrigin: down ? "top center" : "bottom center", offset: 0.5 },
+      { transform: "scaleY(1)", transformOrigin: down ? "bottom center" : "top center", offset: 0.5001, easing: COVER_SWIPE.easing },
+      { transform: "scaleY(0)", transformOrigin: down ? "bottom center" : "top center" },
+    ],
+    timing,
+  );
+  const [from, to] = show ? [0, 1] : [1, 0];
+  const image = img.animate(
+    [{ opacity: from }, { opacity: from, offset: 0.4999 }, { opacity: to, offset: 0.5 }, { opacity: to }],
+    timing,
+  );
+  const finished = swipe.finished
+    .then(() => {
+      wipe.style.transform = "scaleY(0)";
+      img.style.opacity = show ? "" : "0";
+      swipe.cancel();
+      image.cancel();
+    })
+    .catch(() => {}); // interrotto da un nuovo swipe
+  return {
+    finished,
+    cancel() {
+      swipe.cancel();
+      image.cancel();
+    },
+  };
+};
 
 /* ==========================================================================
    HOME — IMMAGINI DEI PROGETTI (index.html)
@@ -674,8 +695,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const COVERS = {
     interval: 3500, // ms tra l'inizio di un cambio e l'inizio del successivo
-    wipe: 320, // durata di ciascuna metà dello swipe (come il riempimento dei pulsanti)
-    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    wipe: COVER_SWIPE.half, // durata di ciascuna metà dello swipe (come il riempimento dei pulsanti)
+    easing: COVER_SWIPE.easing,
     revealDelay: 900, // dopo la comparsa della home, prima della prima comparsa (uguale al ritardo della foto in style.css)
     labelOffset: 26, // distanza dell'etichetta (nome + "Vai al progetto") dal puntatore
     storage: "home-covers",
@@ -800,26 +821,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     // il ritardo si conta dalla comparsa della home (come per la foto), non dall'arrivo dei dati
     const delay = Math.max(0, COVERS.revealDelay - (performance.now() - homeReadyAt));
-    const timing = { duration: COVERS.wipe * 2, delay, fill: "both" };
-    const swipe = wipe.animate(
-      [
-        { transform: "scaleY(0)", transformOrigin: "bottom center", easing: COVERS.easing },
-        { transform: "scaleY(1)", transformOrigin: "bottom center", offset: 0.5 },
-        { transform: "scaleY(1)", transformOrigin: "top center", offset: 0.5001, easing: COVERS.easing },
-        { transform: "scaleY(0)", transformOrigin: "top center" },
-      ],
-      timing,
-    );
-    // l'immagine compare solo quando il verde la copre del tutto
-    const appear = img.animate(
-      [{ opacity: 0 }, { opacity: 0, offset: 0.4999 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }],
-      timing,
-    );
-    return swipe.finished.then(() => {
-      wipe.style.transform = "scaleY(0)";
-      swipe.cancel();
-      appear.cancel();
-    });
+    return coverSwipe(wipe, img, true, { delay }).finished;
   };
 
   /* --- Ciclo automatico: un solo timer, mai due cambi sovrapposti --- */
