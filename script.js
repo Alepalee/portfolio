@@ -10,13 +10,13 @@ if (window.location.hash === "#lavori") {
   window.location.replace("lavori.html");
 }
 
-// Verifica se l'animazione di caricamento iniziale della Home è già stata visualizzata nella sessione
+// Il caricamento iniziale (conteggio 0–100) si vede solo la prima volta che si apre il sito in questo browser
 try {
-  if (window.sessionStorage.getItem("home-loader-seen") === "true") {
+  if (window.localStorage.getItem("site-loader-seen") === "true") {
     document.documentElement.classList.add("skip-home-loader");
   }
 } catch (error) {
-  // Il loader funziona anche se sessionStorage non è disponibile
+  // Il loader funziona anche se localStorage non è disponibile
 }
 
 /* ==========================================================================
@@ -182,8 +182,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const loader = document.querySelector(".page-loader");
   const loaderProgress = document.querySelector("#loader-progress");
 
+  // Entrando nel sito da una pagina senza loader (es. un progetto) il caricamento conta come già visto:
+  // non deve comparire dopo, aprendo la Home o Chi sono
+  if (!loader) {
+    try {
+      window.localStorage.setItem("site-loader-seen", "true");
+    } catch (error) {
+      // senza localStorage non si ricorda
+    }
+  }
+
   if (loader && loaderProgress) {
-    const loaderDuration = 4000;
+    const loaderDuration = 2500;
     const loadingSteps = [
       { time: 0, value: 0 },
       { time: 0.08, value: 6 },
@@ -228,10 +238,15 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     };
 
+    // A 100: il numero esce verso l'alto, poi il pannello sale e scopre la pagina
+    // (stessa animazione di swipe del resto del sito; tempi in css/style.css, sezione "LOADER")
     const completeLoading = () => {
       loaderProgress.textContent = "100";
-      loader.classList.add("is-complete");
-      window.setTimeout(revealHome, 450);
+      window.setTimeout(() => {
+        loader.classList.add("is-complete");
+        window.setTimeout(revealHome, 280);
+        window.setTimeout(() => loader.remove(), 1100);
+      }, 120);
     };
 
     const updateLoading = () => {
@@ -251,7 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
       revealHome();
     } else {
       try {
-        window.sessionStorage.setItem("home-loader-seen", "true");
+        window.localStorage.setItem("site-loader-seen", "true");
       } catch (error) {
         // Continua senza persistenza se lo storage non è disponibile
       }
