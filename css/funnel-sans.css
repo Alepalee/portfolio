@@ -1,0 +1,85 @@
+/* ==========================================================================
+   FONT DEL SITO: TESTI CORRENTI IN FUNNEL SANS, TESTI GRANDI IN FUNNEL DISPLAY
+   Entrambi dai file in fonts/ (dichiarati in style.css). Caricato dopo style.css in ogni pagina,
+   sotto il commento "Testi correnti in Funnel Sans": cancellando quella riga si torna alla versione
+   precedente di style.css.
+   !important serve solo qui, per sostituire in un colpo solo tutte le regole dei font di style.css.
+   ========================================================================== */
+:root {
+  --font-testo: "Funnel Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+/* Testi correnti: Funnel Sans */
+html,
+body,
+body *,
+body *::before,
+body *::after {
+  font-family: var(--font-testo) !important;
+}
+
+/* Testi grandi in Funnel Display Bold:
+   titoli delle pagine, voci della navigazione, testo della home e righe di Contatti, titoletti verdi dei blocchi
+   di testo ("Altro", "Info tecniche"...) e di Chi sono ("Formazione", "Competenze"), pulsante "Guarda altri lavori",
+   nomi, anni e tipologie dell'elenco della pagina Lavori, numero del caricamento */
+.works-title,
+.works-title *,
+.about-title,
+.about-title *,
+.works-mode-header a,
+.works-mode-header a *,
+.introduction h1,
+.introduction h1 *,
+.contact-lines,
+.contact-lines *,
+.project-details h2.project-tag,
+.project-details h2.project-tag *,
+.bg-green,
+.bg-green *,
+.more-works,
+.more-works *,
+.unified-project-name,
+.unified-project-name *,
+.unified-project-year,
+.unified-project-year *,
+.unified-project-category,
+.unified-project-category * {
+  font-family: "Funnel Display", sans-serif !important;
+  font-weight: 700;
+}
+
+/* Testi introduttivi grandi (progetti, Lavori, Contatti, Chi sono): Funnel Display col peso di style.css */
+.project-intro,
+.project-intro *,
+.about-intro,
+.about-intro *,
+.page-loader,
+.page-loader * {
+  font-family: "Funnel Display", sans-serif !important;
+}
+
+/* Chi sono: "Formazione" e "Competenze" in maiuscolo */
+.bg-green {
+  text-transform: uppercase;
+}
+
+/* Etichette dei tag ("Collaborazione", "Gruppo di lavoro"...), sotto il titolo e nei blocchi di dati tecnici:
+   Bold (non corsivo), scritte come sono (maiuscola solo all'inizio), un po' più grandi di style.css (max(0.6rem, 0.56em)) */
+body.project-page .project-meta dt {
+  font-size: max(0.7rem, 0.65em);
+  font-weight: 700;
+  font-style: normal;
+  text-transform: none;
+}
+
+/* Pagina Lavori: intestazioni "Nome", "Anno", "Tipologia" scritte come sono (non corsivo) */
+.unified-sort-button,
+.unified-sort-button * {
+  font-style: normal;
+  text-transform: none;
+}
+
+/* Footer un po' più grande, in proporzione alla dimensione che ha a ogni larghezza */
+footer > p {
+  font-size: 1.15em;
+}

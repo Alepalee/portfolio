@@ -1256,7 +1256,7 @@ color: var(--primary-bg-color);
 
 .green-text.is-underlined {
 text-decoration: underline;
-text-underline-offset: 4px;
+text-underline-offset: -1px;
 text-decoration-thickness: 4px;
 transition: opacity 0.2s ease;
 }
@@ -1528,7 +1528,7 @@ text-transform: uppercase;
 .link-green {
 color: var(--neon-green);
 text-decoration: none;
-border-bottom: 4px solid currentColor;
+border-bottom: max(1.5px, 0.06em) solid currentColor; /* sottile come i link dei testi (.text-link) */
 box-decoration-break: clone;
 -webkit-box-decoration-break: clone;
 }
@@ -3656,4 +3656,406 @@ grid-column: 1;
 .project-meta .project-tag .text-link:hover,
 .project-meta .project-tag .text-link:focus-visible {
 color: var(--tertiary-color);
+}
+
+/* Freccia del sito (Contatti, griglia di Lavori): una sola forma, usata come maschera colorata con currentColor.
+   Disegnata verso destra; ruotata di -45° diventa la freccia inclinata (in alto a destra). */
+:root {
+--arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 62'%3E%3Cpath d='M0 23h114L94 3l9-9 43 37-43 37-9-9 20-20H0z'/%3E%3C/svg%3E");
+}
+
+/* =========================================
+CONTATTI — COME UNA PAGINA PROGETTO
+Prima schermata come nei progetti: titolo "Contatti" nero (senza fascia verde), grande come i titoli di Lavori e
+Chi sono, centrato, un po' sopra la metà tra la navigazione e le righe; in fondo le righe dei contatti con l'aspetto dei dati tecnici
+(blocco "dati tecnici" del CMS, etichette vuote): una per riga, Instagram / mail / Behance centrati.
+========================================= */
+body.contact-page.has-accent-band .landing-page::before {
+content: none;
+}
+
+body.contact-page .landing-content .works-title,
+body.contact-page.has-accent-band .landing-content .works-title {
+color: var(--tertiary-color);
+}
+
+/* grande come i titoli di Lavori e Chi sono (--header-fit di style.css, applicato da script.js), centrato */
+body.contact-page .landing-content .works-title.is-full-width {
+margin-right: auto;
+margin-left: auto;
+align-self: center;
+text-align: center;
+}
+
+/* titolo al centro dello spazio tra navigazione e righe; le righe chiudono la prima schermata */
+body.contact-page .landing-content {
+flex: 1 1 auto;
+}
+
+body.contact-page .project-hero {
+display: flex;
+flex: 1 1 auto;
+flex-direction: column;
+min-height: 0;
+margin-bottom: 0;
+}
+
+/* titolo più in alto del centro: lo spazio libero sotto è il doppio di quello sopra;
+   i due spazi si restringono fino a zero sugli schermi bassi, così la pagina non scorre */
+body.contact-page .project-hero::before,
+body.contact-page .project-hero::after {
+content: "";
+flex: 1 1 0;
+}
+
+body.contact-page .project-hero::after {
+flex-grow: 2;
+}
+
+body.contact-page .project-hero > .project-header {
+margin: 0;
+}
+
+/* righe dei contatti: quasi il triplo dei dati tecnici dei progetti (clamp(0.95rem, 1.45vw, 1.6rem)),
+   parole in Funnel Display Bold come gli altri testi grandi */
+body.contact-page .project-specs {
+--meta-size: clamp(2.2rem, min(4vw, 6.5dvh), 4.4rem);
+}
+
+body.contact-page .project-specs .project-tag,
+body.contact-page .project-specs .project-tag * {
+font-family: "Funnel Display", sans-serif !important; /* !important: vince su css/funnel-sans.css */
+font-weight: 700;
+}
+
+/* una per riga, a tutta larghezza */
+body.contact-page .project-specs .project-meta-item {
+flex-basis: 100%;
+flex-wrap: nowrap;
+justify-content: space-between;
+padding: 0.2em 0 0.28em; /* filetti vicini alle parole (nei progetti 0.6em) */
+}
+
+body.contact-page .project-specs .project-meta-item {
+justify-content: center;
+}
+
+body.contact-page .project-specs .project-tag {
+margin: 0 auto;
+text-align: center;
+}
+
+/* etichette vuote: non occupano spazio */
+body.contact-page .project-specs dt:empty {
+display: none;
+}
+
+/* pagina corta: righe e footer chiudono la schermata senza scorrere */
+body.contact-page .project-details--specs {
+margin-bottom: 0;
+}
+
+body.contact-page footer {
+margin-top: clamp(1.5rem, 5dvh, 5rem);
+}
+
+@media (min-width: 901px) {
+body.contact-page .landing-canvas {
+min-height: calc(100dvh - 8dvh); /* finestra meno i margini sopra e sotto (4dvh ciascuno) */
+}
+}
+
+/* parole senza sottolineatura; al passaggio del mouse compare davanti alla parola una freccia inclinata di 45°
+   (la freccia verso destra ruotata verso sinistra: punta in alto a destra) */
+body.contact-page .project-specs .text-link {
+position: relative;
+border-bottom: 0;
+}
+
+/* fuori dal flusso (a sinistra della parola), così non sposta la parola dal centro */
+body.contact-page .project-specs .text-link::before {
+content: "";
+position: absolute;
+top: 50%;
+right: calc(100% + 0.2em);
+margin-top: -0.4em;
+width: 0.8em;
+height: 0.8em;
+background: currentColor;
+-webkit-mask: var(--arrow-mask) center / contain no-repeat;
+mask: var(--arrow-mask) center / contain no-repeat;
+opacity: 0;
+transform: rotate(-45deg) translateX(-0.3em);
+transition: opacity 180ms ease, transform 180ms ease;
+}
+
+body.contact-page .project-specs .text-link:hover::before,
+body.contact-page .project-specs .text-link:focus-visible::before {
+opacity: 1;
+transform: rotate(-45deg);
+}
+
+/* =========================================
+LAVORI — VISTA A GRIGLIA (selettore, griglia, hover)
+Comportamento in script.js (sezione "LAVORI — VISTA A GRIGLIA"). La vista Lista resta quella di sempre:
+in vista Griglia (html[data-works-view="grid"]) intestazioni e lista sono nascoste e compare la griglia.
+========================================= */
+
+/* --- Selettore Lista / Griglia: come l'interruttore del tema, ma orizzontale ---
+   Poco sopra il fondo della fascia verde (--accent-band, calcolata da script.js), al centro della pagina */
+.works-view-toggle {
+position: absolute;
+top: var(--accent-band, 0px);
+left: 50%;
+z-index: 2;
+display: flex;
+align-items: center;
+gap: 0.45rem;
+margin: 0;
+padding: 0;
+border: 0;
+color: var(--tertiary-color);
+background: none;
+font: inherit;
+cursor: pointer;
+opacity: 0;
+transform: translate(-50%, calc(-100% - clamp(0.6rem, 1.4vw, 1.25rem)));
+}
+
+/* compare dopo la discesa della fascia verde */
+body.has-accent-band .works-view-toggle {
+animation: works-view-toggle-in 300ms ease 600ms forwards;
+}
+
+@keyframes works-view-toggle-in {
+to { opacity: 1; }
+}
+
+.works-view-text {
+font-size: 0.68rem;
+font-weight: 600;
+line-height: 1;
+text-transform: uppercase;
+white-space: nowrap;
+opacity: 0.4;
+transition: opacity 200ms ease;
+}
+
+/* modalità attiva: scritta piena */
+.works-view-toggle[aria-checked="false"] .works-view-list,
+.works-view-toggle[aria-checked="true"] .works-view-grid {
+opacity: 1;
+}
+
+/* binario orizzontale: stesso bordo dell'interruttore del tema */
+.works-view-track {
+width: 2.3rem;
+height: 1.15rem;
+}
+
+.works-view-knob {
+top: 2px;
+bottom: 2px;
+left: 2px;
+right: auto;
+height: auto;
+}
+
+/* a sinistra = Lista, a destra = Griglia */
+.works-view-toggle[aria-checked="true"] .works-view-knob {
+transform: translateX(calc(2.3rem - 4px - 4px - 100%));
+}
+
+.works-view-toggle:focus-visible {
+outline: 2px solid var(--accent);
+outline-offset: 4px;
+}
+
+/* Smartphone: sotto il titolo la fascia è troppo bassa; il selettore passa appena sotto la fascia
+   e lista e griglia scendono quanto serve per non toccarlo */
+@media (max-width: 620px) {
+.works-view-toggle {
+transform: translate(-50%, 0.9rem);
+}
+
+body.lavori-page:not(.project-page) .works-content {
+padding-top: 2.25rem;
+}
+}
+
+/* --- Viste --- */
+.works-grid {
+display: none;
+}
+
+html[data-works-view="grid"] .works-content .unified-sort,
+html[data-works-view="grid"] .works-content .unified-project-list {
+display: none;
+}
+
+/* Griglia sfalsata come nel riferimento, sempre bilanciata: script.js divide i progetti in righe con lo stesso
+   numero di copertine o al massimo una di differenza (desktop fino a 4 per riga, tablet 3, smartphone 2) e
+   centra ogni riga. Righe con una copertina in meno risultano spostate di mezza copertina; due righe vicine con
+   lo stesso numero sono spostate di un quarto, una a sinistra e una a destra. Nessuna riga resta zoppa.
+   Ogni copertina occupa 4 sottocolonne (--grid-col, --grid-row calcolate da script.js); --grid-slots = copertine
+   per riga (letta da script.js); una sottocolonna di margine per lato, tranne su smartphone. Le immagini mantengono le proporzioni originali: limitate in larghezza e in
+   altezza, centrate nel loro spazio, mai ritagliate. */
+html[data-works-view="grid"] .works-grid {
+--grid-slots: 4;
+--grid-img-h: clamp(11rem, 17vw, 21rem);
+display: grid;
+grid-template-columns: repeat(18, minmax(0, 1fr)); /* 4 sottocolonne per copertina + 1 di margine per lato */
+align-items: center;
+gap: clamp(2.5rem, 5vw, 5rem) 0;
+margin: clamp(2.5rem, 5vw, 4rem) 0 0;
+padding: 0;
+list-style: none;
+}
+
+.works-grid-item {
+grid-row: var(--grid-row, auto);
+grid-column: var(--grid-col, auto) / span 4;
+}
+
+.works-grid-link {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 0.6rem;
+color: inherit;
+text-decoration: none;
+}
+
+.works-grid-frame {
+display: flex;
+justify-content: center;
+width: 100%;
+}
+
+.works-grid-img {
+display: block;
+width: auto;
+height: auto;
+max-width: 90%;
+max-height: var(--grid-img-h);
+transition: filter 300ms ease;
+}
+
+/* progetto senza immagine: riquadro col nome */
+.works-grid-frame.is-empty {
+align-items: center;
+width: 90%;
+aspect-ratio: 4 / 3;
+padding: 1rem;
+border: 2px solid var(--tertiary-color);
+font-family: "Funnel Display", sans-serif;
+font-weight: 700;
+text-align: center;
+text-transform: uppercase;
+}
+
+/* Al passaggio del mouse l'immagine si scurisce appena (come nella home) */
+@media (hover: hover) {
+.works-grid-link:hover .works-grid-img {
+filter: brightness(0.62);
+}
+}
+
+.works-grid-link:focus-visible {
+outline: none;
+}
+
+.works-grid-link:focus-visible .works-grid-img,
+.works-grid-link:focus-visible .works-grid-frame.is-empty {
+outline: 2px solid var(--accent);
+outline-offset: 3px;
+filter: brightness(0.62);
+}
+
+/* Riquadro accanto al puntatore: quello della home (.home-cover-label), nome un po' più grande */
+.works-grid-label .home-cover-label-name {
+font-size: 18px;
+}
+
+/* "Vai al progetto" con la freccia inclinata del sito (la stessa di Contatti) alla sua sinistra */
+.works-grid-action {
+display: inline-flex;
+align-items: center;
+gap: 0.35em;
+}
+
+.works-grid-action::before {
+content: "";
+flex: 0 0 auto;
+width: 1.1em;
+height: 1.1em;
+background: currentColor;
+-webkit-mask: var(--arrow-mask) center / contain no-repeat;
+mask: var(--arrow-mask) center / contain no-repeat;
+transform: rotate(-45deg);
+}
+
+/* Touch (niente hover): nome e collegamento sempre visibili sotto l'immagine */
+.works-grid-caption {
+display: none;
+}
+
+@media (hover: none) {
+.works-grid-caption {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 0.25rem;
+text-align: center;
+text-transform: uppercase;
+}
+
+.works-grid-caption-name {
+font-family: "Funnel Display", sans-serif;
+font-size: 0.95rem;
+font-weight: 700;
+line-height: 1.05;
+}
+
+.works-grid-caption .works-grid-action {
+color: var(--accent);
+font-size: 0.7rem;
+font-weight: 600;
+}
+}
+
+/* Tablet: fino a 3 copertine per riga */
+@media (max-width: 1024px) {
+html[data-works-view="grid"] .works-grid {
+--grid-slots: 3;
+--grid-img-h: clamp(9rem, 24vw, 15rem);
+grid-template-columns: repeat(14, minmax(0, 1fr));
+}
+}
+
+/* Smartphone: 2 copertine per riga, immagini grandi quanto la loro colonna */
+@media (max-width: 620px) {
+html[data-works-view="grid"] .works-grid {
+--grid-slots: 2;
+--grid-img-h: 15rem;
+grid-template-columns: repeat(8, minmax(0, 1fr)); /* senza la sottocolonna di margine: immagini più grandi */
+align-items: start;
+gap: 2rem 0;
+margin-top: 1.25rem;
+}
+
+.works-grid-img {
+max-width: 92%;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+body.has-accent-band .works-view-toggle {
+animation: none;
+opacity: 1;
+}
+.works-view-text,
+.works-grid-img {
+transition: none;
+}
 }

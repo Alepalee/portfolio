@@ -18,6 +18,9 @@
   let saved = null;
   try {
     saved = window.localStorage.getItem(KEY);
+    // Pagina Lavori: vista a griglia scelta in una visita precedente (selettore Lista/Griglia, script.js),
+    // applicata qui per non mostrare la lista per un istante
+    if (window.localStorage.getItem("works-view") === "grid") root.dataset.worksView = "grid";
   } catch (error) {
     // senza localStorage resta il tema chiaro
   }

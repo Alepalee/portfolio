@@ -364,6 +364,7 @@
         preview: link?.getAttribute("data-preview") || "",
         home: link?.getAttribute("data-home") || "", // immagine mostrata nella home (scelta dal CMS)
         homeStyle: link?.getAttribute("data-home-style") || "", // sua inquadratura (zoom e posizione)
+        grid: link?.getAttribute("data-grid") || "", // immagine alternativa per la vista a griglia (facoltativa)
         name: pick(".unified-project-name"),
         year: pick(".unified-project-year"),
         category: pick(".unified-project-category"),
@@ -387,7 +388,8 @@
         const preview = item.preview ? ` data-preview="${escAttr(item.preview)}"` : "";
         const home =
           (item.home ? ` data-home="${escAttr(item.home)}"` : "") +
-          (item.home && item.homeStyle ? ` data-home-style="${escAttr(item.homeStyle)}"` : "");
+          (item.home && item.homeStyle ? ` data-home-style="${escAttr(item.homeStyle)}"` : "") +
+          (item.grid ? ` data-grid="${escAttr(item.grid)}"` : "");
         return [
           `${i1}<li class="unified-project-item">`,
           `${i2}<a class="unified-project-link" href="${escAttr(item.href)}"${preview}${home}>`,
@@ -421,10 +423,8 @@
   <link rel="icon" href="images/favicon/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="images/favicon/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
-  <!-- PROVA BEMBO (Adobe Fonts): per tornare al Funnel cancella queste tre righe -->
-  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
-  <link rel="stylesheet" href="https://use.typekit.net/lap0gkh.css">
-  <link rel="stylesheet" href="css/prova-bembo.css">
+  <!-- Testi correnti in Funnel Sans, testi grandi in Funnel Display: per tornare alla versione precedente cancella questa riga -->
+  <link rel="stylesheet" href="css/funnel-sans.css">
   <script src="script.js" defer></script>
 </head>
 <body class="lavori-page project-page">
@@ -531,7 +531,11 @@
       .filter(Boolean);
 
     const lavori = await readBlobText(ctx, "lavori.html");
-    const items = parseLavori(lavori).filter((item) => item.href !== file);
+    const all = parseLavori(lavori);
+    // anche l'immagine alternativa della griglia, se resta senza altri usi
+    const own = all.find((item) => item.href === file);
+    if (own && own.grid) images.push(repoPath(own.grid));
+    const items = all.filter((item) => item.href !== file);
     const nextLavori = renderLavori(lavori, items);
 
     const changes = [

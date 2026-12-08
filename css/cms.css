@@ -591,6 +591,23 @@ body.cms-split .cms-stage-inner > .landing-page {
   padding: 0 12px;
 }
 
+/* Immagine alternativa della griglia: anteprima intera, con le sue proporzioni (orizzontale o verticale) */
+.cms-grid-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: 1px solid #fff;
+  background: #000;
+}
+
+.cms-grid-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+}
+
 .cms-home-thumbs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
@@ -697,11 +714,12 @@ body.cms-split .cms-stage-inner > .landing-page {
    FONT DELL'INTERFACCIA: HELVETICA, BEN LEGGIBILE
    Vale per pannelli, barra in alto, pulsante di accesso e barre sopra le immagini, ma non per la pagina in
    anteprima (che resta col font del sito). !important: deve prevalere anche su eventuali prove di font del
-   sito (es. css/prova-bembo.css, che cambia il font di tutti gli elementi).
+   sito (es. css/funnel-sans.css, che cambia il font di tutti gli elementi).
    ========================================= */
 :is(.cms-launcher, .cms-toolbar, .cms-panel, .cms-row-bar, .cms-empty, .cms-item-bar, .cms-add-row, .cms-move),
 :is(.cms-launcher, .cms-toolbar, .cms-panel, .cms-row-bar, .cms-empty, .cms-item-bar, .cms-add-row, .cms-move) * {
   font-family: var(--cms-font) !important;
+  font-size-adjust: none !important; /* niente ingrandimento delle prove di font del sito */
   font-style: normal;
   letter-spacing: normal;
 }

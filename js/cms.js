@@ -125,6 +125,9 @@
     // oppure un'immagine solo per la home { src, file?, blobUrl? }; null = il progetto non compare nella home
     home: null,
     homeFraming: { pos: "", zoom: 1 }, // sua inquadratura nella finestra della home (data-home-style)
+    // immagine alternativa per la vista a griglia di Lavori (data-grid in lavori.html): { src, file?, blobUrl? };
+    // null = nella griglia si usa l'immagine della home
+    grid: null,
     originalSrcs: new Set(),
     selected: null,
     // interfaccia
@@ -205,6 +208,7 @@
     state.rows.forEach((row) => row.images.forEach((img) => img.src && !img.file && srcs.add(img.src)));
     if (state.cover && state.cover.src && !state.cover.file) srcs.add(state.cover.src);
     if (state.home && state.home.src && !state.home.file) srcs.add(state.home.src);
+    if (state.grid && state.grid.src && !state.grid.file) srcs.add(state.grid.src);
     return srcs;
   };
 
@@ -1057,6 +1061,19 @@
         ])
       : null;
 
+    // Immagine alternativa per la vista a griglia di Lavori (facoltativa)
+    ui.gridPicker = $("div", { class: "cms-home-picker cms-grid-picker" });
+    fillGridPicker(ui.gridPicker);
+    const gridSection = isProject && state.listing
+      ? section("Immagine alternativa per visualizzazione griglia", [
+          ui.gridPicker,
+          $("p", {
+            class: "cms-hint",
+            text: "Usata solo nella vista Griglia della pagina Lavori, con le sue proporzioni (orizzontale o verticale). Senza immagine alternativa la griglia usa l'immagine della home.",
+          }),
+        ])
+      : null;
+
     // Titolo
     const titleSection = isHome
       ? section("Titolo", [
@@ -1211,7 +1228,7 @@
     panel.append(
       $("div", { class: "cms-panel-head" }, [$("strong", { text: isProject ? "Testi e dati del progetto" : "Testi della pagina" }), button("Chiudi", closePanel, { class: "cms-btn cms-only-narrow" })]),
       // le sezioni assenti in questa pagina sono null: append() le scriverebbe come testo "null"
-      ...[listingSection, homeSection, titleSection, coverSection, metaSection, introSection, detailsSection, dangerSection].filter(Boolean),
+      ...[listingSection, homeSection, gridSection, titleSection, coverSection, metaSection, introSection, detailsSection, dangerSection].filter(Boolean),
     );
   };
 
@@ -1288,6 +1305,35 @@
           filePicker(false, ([file]) => setHome({ src: "", file, blobUrl: URL.createObjectURL(file) })),
         ),
         current ? button("Nessuna", () => setHome(null), { class: "cms-btn cms-btn--danger" }) : null,
+      ]),
+    );
+  };
+
+  /* ---------- Immagine alternativa per la griglia ---------- */
+  const setGrid = (image) => {
+    if (state.grid && state.grid.blobUrl) URL.revokeObjectURL(state.grid.blobUrl);
+    state.grid = image;
+    markDirty();
+    if (ui.gridPicker) fillGridPicker(ui.gridPicker);
+  };
+
+  // Anteprima con le proporzioni dell'immagine (nessun ritaglio) + carica / sostituisci / elimina
+  const fillGridPicker = (box) => {
+    const current = state.grid;
+    const url = current ? current.blobUrl || current.src : "";
+    box.replaceChildren(
+      url
+        ? $("div", { class: "cms-grid-preview" }, [$("img", { src: url, alt: "" })])
+        : $("div", { class: "cms-home-preview is-empty" }, [$("span", { text: "Nessuna immagine alternativa: nella griglia compare l'immagine della home" })]),
+      $("p", {
+        class: "cms-panel-path",
+        text: !current ? "" : current.file ? `Nuova: ${current.file.name}` : repoPath(current.src) || current.src,
+      }),
+      $("div", { class: "cms-inline" }, [
+        button(current ? "Sostituisci immagine…" : "Carica immagine…", () =>
+          filePicker(false, ([file]) => setGrid({ src: "", file, blobUrl: URL.createObjectURL(file) })),
+        ),
+        current ? button("Elimina", () => setGrid(null), { class: "cms-btn cms-btn--danger" }) : null,
       ]),
     );
   };
@@ -1462,6 +1508,7 @@
       state.rows.forEach((row) => row.images.forEach((img) => img.file && pending.push(img)));
       if (state.cover && state.cover.file) pending.push(state.cover);
       if (state.home && state.home.file && !pending.includes(state.home)) pending.push(state.home);
+      if (state.grid && state.grid.file) pending.push(state.grid);
 
       const changes = [];
       if (pending.length) {
@@ -1510,6 +1557,7 @@
           if (state.cover && repoPath(state.cover.src)) entry.preview = state.cover.src;
           entry.home = state.home && state.home.src ? state.home.src : "";
           entry.homeStyle = entry.home ? framingStyle(state.homeFraming) : "";
+          entry.grid = state.grid && state.grid.src ? state.grid.src : "";
           const updated = core.renderLavori(lavori, items);
           if (updated !== lavori) {
             changes.push({ path: "lavori.html", content: updated });
@@ -1628,6 +1676,7 @@
       // immagine della home: se è anche nella galleria si usa lo stesso oggetto (spostarla o cambiarne il file la segue)
       state.home = entry && entry.home ? parsed.rows.flatMap((row) => row.images).find((image) => image.src === entry.home) || { src: entry.home } : null;
       state.homeFraming = parseFraming(entry ? entry.homeStyle : "");
+      state.grid = entry && entry.grid ? { src: entry.grid } : null;
       state.originalSrcs = collectSrcs();
       readCoverDefault();
       showCover();

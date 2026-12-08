@@ -2227,3 +2227,209 @@ document.addEventListener("DOMContentLoaded", () => {
   const hero = title.closest(".project-hero, .about-hero, .landing-content");
   if (hero) new MutationObserver(scheduleFit).observe(hero, { childList: true });
 });
+
+/* ==========================================================================
+   LAVORI — VISTA A GRIGLIA (lavori.html)
+   - Selettore Lista / Griglia (stesso linguaggio dell'interruttore del tema, ma orizzontale) poco sopra il fondo
+     della fascia verde. La scelta resta salvata nel browser (localStorage "works-view"); js/theme.js la applica
+     subito all'apertura (html[data-works-view="grid"]), così la pagina non mostra prima la lista.
+   - La griglia si costruisce dall'elenco esistente (nessun dato duplicato): stesso ordine della lista (anche
+     dopo un riordino), stessi link. Immagine: data-grid (immagine alternativa scelta nel CMS) oppure, se manca,
+     data-home (quella della home e dell'hover della lista), con le proporzioni originali.
+   - Mouse: l'immagine si scurisce e accanto al puntatore compare il riquadro della home (nome del progetto +
+     freccia + "Vai al progetto", classi .home-cover-label). Touch: nome e "Vai al progetto" sotto l'immagine.
+   Stile in style.css, sezione "LAVORI — VISTA A GRIGLIA".
+   ========================================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  const list = document.querySelector("body.lavori-page:not(.project-page) .unified-project-list");
+  const page = document.querySelector(".landing-page");
+  if (!list || !page) return;
+  const content = list.closest(".works-content");
+  const root = document.documentElement;
+  const KEY = "works-view";
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* --- Griglia --- */
+  const grid = document.createElement("ol");
+  grid.className = "works-grid";
+  grid.setAttribute("aria-label", "Lavori (griglia)");
+  content.append(grid);
+
+  const tile = (link) => {
+    const name = link.querySelector(".unified-project-name").textContent.replace(/\s+/g, " ").trim();
+    const src = link.getAttribute("data-grid") || link.getAttribute("data-home") || link.getAttribute("data-preview");
+    const item = document.createElement("li");
+    item.className = "works-grid-item";
+    const a = document.createElement("a");
+    a.className = "works-grid-link";
+    a.href = link.getAttribute("href");
+    a.dataset.name = name;
+    a.setAttribute("aria-label", `${name} — vai al progetto`);
+    const frame = document.createElement("span");
+    frame.className = "works-grid-frame";
+    if (src) {
+      const img = document.createElement("img");
+      img.className = "works-grid-img";
+      img.src = src;
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      frame.append(img);
+    } else {
+      frame.classList.add("is-empty");
+      frame.textContent = name;
+    }
+    // sui dispositivi touch (niente hover) nome e collegamento restano visibili sotto l'immagine
+    const caption = document.createElement("span");
+    caption.className = "works-grid-caption";
+    caption.setAttribute("aria-hidden", "true");
+    caption.innerHTML = '<span class="works-grid-caption-name"></span><span class="works-grid-action">Vai al progetto</span>';
+    caption.firstChild.textContent = name;
+    a.append(frame, caption);
+    item.append(a);
+    return item;
+  };
+
+  // Righe bilanciate: stesso numero di copertine per riga (al massimo una di differenza), ogni riga centrata.
+  // Le righe con una copertina in meno risultano spostate di mezza copertina (sfalsamento del riferimento);
+  // righe vicine con lo stesso numero si spostano di un quarto, alternando sinistra e destra (non su smartphone).
+  // Ogni copertina occupa 4 sottocolonne; la griglia ha slots × 4 sottocolonne + 1 di margine per lato
+  // (tranne su smartphone): style.css, --grid-slots.
+  const layout = () => {
+    const items = [...grid.children];
+    const slots = parseInt(getComputedStyle(grid).getPropertyValue("--grid-slots"), 10) || 4;
+    const rows = Math.max(1, Math.ceil(items.length / slots));
+    const base = Math.floor(items.length / rows);
+    let extra = items.length % rows;
+    const counts = Array.from({ length: rows }, () => base);
+    // le copertine in più vanno alle righe alterne (1ª, 3ª, ...), poi alle altre: così le righe si alternano
+    for (let r = 0; r < rows && extra; r += 2, extra -= 1) counts[r] += 1;
+    for (let r = 1; r < rows && extra; r += 2, extra -= 1) counts[r] += 1;
+    // spostamento di un quarto per le righe vicine con lo stesso numero di copertine
+    const shifts = counts.map(() => 0);
+    if (slots > 2) {
+      let r = 0;
+      while (r < rows) {
+        let end = r;
+        while (end + 1 < rows && counts[end + 1] === counts[r]) end += 1;
+        if (end > r) for (let k = r; k <= end; k += 1) shifts[k] = (k - r) % 2 ? 1 : -1;
+        r = end + 1;
+      }
+    }
+    const margin = slots > 2 ? 1 : 0; // sottocolonna di margine per lato (non su smartphone)
+    let n = 0;
+    counts.forEach((count, r) => {
+      const start = 2 * (slots - count) + 1 + margin + shifts[r];
+      for (let i = 0; i < count; i += 1, n += 1) {
+        items[n].style.setProperty("--grid-row", String(r + 1));
+        items[n].style.setProperty("--grid-col", String(start + 4 * i));
+      }
+    });
+  };
+
+  const build = () => {
+    grid.replaceChildren(...[...list.querySelectorAll(".unified-project-link")].map(tile));
+    layout();
+  };
+  build();
+  // cambiando larghezza cambia il numero di copertine per riga
+  let lastSlots = null;
+  window.addEventListener("resize", () => {
+    const slots = getComputedStyle(grid).getPropertyValue("--grid-slots");
+    if (slots !== lastSlots) {
+      lastSlots = slots;
+      layout();
+    }
+  });
+  // riordino della lista (Nome / Anno / Tipologia): la griglia segue lo stesso ordine
+  new MutationObserver(build).observe(list, { childList: true });
+
+  /* --- Riquadro al passaggio del mouse (lo stesso della home) --- */
+  const label = document.createElement("span");
+  label.className = "home-cover-label works-grid-label";
+  label.setAttribute("aria-hidden", "true");
+  label.innerHTML = '<span class="home-cover-label-name"></span><span class="home-cover-label-action works-grid-action">Vai al progetto</span>';
+  const labelName = label.firstChild;
+  const OFFSET = 18;
+  const placeLabel = (event) => {
+    const width = label.offsetWidth;
+    const height = label.offsetHeight;
+    let x = event.clientX + OFFSET;
+    if (x + width > window.innerWidth - 8) x = event.clientX - OFFSET - width; // vicino al bordo passa a sinistra
+    const y = Math.min(event.clientY + OFFSET - height / 2, window.innerHeight - height - 8);
+    label.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+  };
+  grid.addEventListener("pointerover", (event) => {
+    const link = event.target.closest && event.target.closest(".works-grid-link");
+    if (!link || event.pointerType === "touch") return;
+    if (!label.isConnected) document.body.append(label);
+    labelName.textContent = link.dataset.name;
+    placeLabel(event);
+    label.classList.add("is-visible");
+  });
+  grid.addEventListener("pointermove", (event) => {
+    if (label.classList.contains("is-visible")) placeLabel(event);
+  });
+  grid.addEventListener("pointerout", (event) => {
+    const from = event.target.closest && event.target.closest(".works-grid-link");
+    const to = event.relatedTarget && event.relatedTarget.closest && event.relatedTarget.closest(".works-grid-link");
+    if (from && from !== to) label.classList.remove("is-visible");
+  });
+  window.addEventListener("scroll", () => label.classList.remove("is-visible"), { passive: true });
+
+  /* --- Selettore Lista / Griglia --- */
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "works-view-toggle";
+  toggle.setAttribute("role", "switch");
+  toggle.setAttribute("aria-label", "Vista a griglia");
+  toggle.innerHTML =
+    '<span class="works-view-text works-view-list" aria-hidden="true">Lista</span>' +
+    '<span class="theme-toggle-track works-view-track" aria-hidden="true"><span class="theme-toggle-knob works-view-knob"></span></span>' +
+    '<span class="works-view-text works-view-grid" aria-hidden="true">Griglia</span>';
+  page.append(toggle);
+
+  const isGrid = () => root.dataset.worksView === "grid";
+  const sync = () => toggle.setAttribute("aria-checked", String(isGrid()));
+  sync();
+
+  // Passaggio morbido: la vista attuale svanisce, poi la nuova compare (le copertine una dopo l'altra)
+  let switching = null;
+  const views = () => [content.querySelector(".unified-sort"), list, grid];
+  toggle.addEventListener("click", () => {
+    const next = isGrid() ? "list" : "grid";
+    try {
+      window.localStorage.setItem(KEY, next);
+    } catch (error) {
+      // la scelta vale solo per questa pagina
+    }
+    if (switching) switching.forEach((animation) => animation.cancel());
+    const apply = () => {
+      if (next === "grid") root.dataset.worksView = "grid";
+      else delete root.dataset.worksView;
+      sync();
+      layout(); // il numero di copertine per riga si legge solo con la griglia visibile
+    };
+    if (reduced) {
+      apply();
+      return;
+    }
+    const outgoing = views().filter((el) => el && el.offsetParent !== null);
+    const out = outgoing.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease", fill: "forwards" }));
+    switching = out;
+    toggle.setAttribute("aria-checked", String(next === "grid")); // il quadratino si sposta subito
+    Promise.all(out.map((a) => a.finished)).then(() => {
+      if (switching !== out) return;
+      switching = null;
+      apply();
+      out.forEach((a) => a.cancel());
+      const incoming = next === "grid" ? [...grid.children] : views().slice(0, 2).filter(Boolean);
+      incoming.forEach((el, i) =>
+        el.animate(
+          [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }],
+          { duration: 320, delay: Math.min(i, 12) * 30, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
+        ),
+      );
+    }).catch(() => {});
+  });
+});
