@@ -109,7 +109,9 @@
 
   const accent = (html) => html.replace(/\*([^*\n]+)\*/g, '<span class="text-accent">$1</span>');
 
-  const richToHtml = (text) => {
+  // options.accent === false: senza evidenziazione verde (per i valori dei tag, dove "*" è un carattere normale)
+  const richToHtml = (text, options = {}) => {
+    const mark = options.accent === false ? (html) => html : accent;
     // i link si mettono da parte prima dell'escape (l'indirizzo va in un attributo) e si rimettono alla fine
     const links = [];
     const marked = String(text)
@@ -119,12 +121,12 @@
         links.push({ label, url });
         return `\u0000${links.length - 1}\u0000`;
       });
-    return accent(escHtml(marked))
+    return mark(escHtml(marked))
       .replace(/\n/g, "<br>")
       .replace(/\u0000(\d+)\u0000/g, (all, index) => {
         const { label, url } = links[Number(index)];
         const external = /^https?:\/\//i.test(url) ? ' target="_blank" rel="noopener noreferrer"' : "";
-        return `<a class="text-link" href="${escAttr(url)}"${external}>${accent(escHtml(label))}</a>`;
+        return `<a class="text-link" href="${escAttr(url)}"${external}>${mark(escHtml(label))}</a>`;
       });
   };
 

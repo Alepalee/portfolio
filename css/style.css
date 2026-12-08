@@ -3650,3 +3650,10 @@ grid-column: 2;
 grid-column: 1;
 }
 }
+
+/* Link nei tag (valori verdi della riga sotto il titolo e dei dati tecnici): restano verdi,
+   al passaggio del mouse diventano del colore del testo */
+.project-meta .project-tag .text-link:hover,
+.project-meta .project-tag .text-link:focus-visible {
+color: var(--tertiary-color);
+}

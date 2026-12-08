@@ -19,10 +19,13 @@
   <script src="js/cms-core.js"></script>
   <script src="js/cursor.js" defer></script>
   <style>
-    .admin-wrap { width: min(52rem, 100% - 32px); margin: 0 auto; padding: 8vh 0 4rem; font-family: "Funnel Sans", sans-serif; }
-    .admin-wrap h1 { margin: 0 0 2rem; font-family: "Funnel Display", sans-serif; font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 600; line-height: 1; text-transform: uppercase; }
+    /* Pagina del CMS: tutti i testi in Helvetica, anche durante le prove di font del sito (es. css/prova-bembo.css).
+       Testi, bordi e pulsanti secondari usano i colori del tema (--tertiary-color), leggibili sia in chiaro sia in scuro. */
+    .admin-wrap, .admin-wrap * { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important; }
+    .admin-wrap { width: min(52rem, 100% - 32px); margin: 0 auto; padding: 8vh 0 4rem; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    .admin-wrap h1 { margin: 0 0 2rem; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 600; line-height: 1; text-transform: uppercase; }
     .admin-wrap h1 span, .admin-wrap h2 { color: var(--accent); }
-    .admin-wrap h2 { margin: 3rem 0 1rem; font: 600 clamp(1.4rem, 3vw, 2rem) "Funnel Display", sans-serif; text-transform: uppercase; }
+    .admin-wrap h2 { margin: 3rem 0 1rem; font: 600 clamp(1.4rem, 3vw, 2rem) "Helvetica Neue", Helvetica, Arial, sans-serif; text-transform: uppercase; }
     .admin-form { display: flex; flex-direction: column; gap: 1rem; }
     .admin-form label { display: flex; flex-direction: column; gap: 0.4rem; font-size: 1rem; }
     .admin-form input[type="password"], .admin-form input[type="text"] { min-height: 48px; padding: 0 12px; border: 1px solid #fff; border-radius: 0; color: #fff; background: #000; font: inherit; }
@@ -30,21 +33,21 @@
     .admin-form .admin-check input { width: 20px; height: 20px; accent-color: var(--accent); }
     .admin-grid { display: grid; grid-template-columns: 2fr 1fr 1.4fr; gap: 1rem; }
     @media (max-width: 620px) { .admin-grid { grid-template-columns: 1fr 1fr; } .admin-grid label:first-child { grid-column: 1 / -1; } }
-    .admin-btn { min-height: 48px; padding: 0 20px; border: 0; color: #000; background: var(--accent); font: 700 1rem "Funnel Sans", sans-serif; text-transform: uppercase; cursor: pointer; }
+    .admin-btn { min-height: 48px; padding: 0 20px; border: 0; color: #000; background: var(--accent); font: 700 1rem "Helvetica Neue", Helvetica, Arial, sans-serif; text-transform: uppercase; cursor: pointer; }
     .admin-btn:disabled { opacity: 0.4; cursor: default; }
-    .admin-btn--ghost { color: #fff; background: none; border: 1px solid #fff; }
+    .admin-btn--ghost { color: var(--tertiary-color); background: none; border: 1px solid var(--tertiary-color); }
     .admin-msg { min-height: 1.5em; margin: 0; }
     .admin-msg[data-kind="error"] { font-weight: 700; }
     .admin-msg[data-kind="error"]::before { content: "Errore: "; color: var(--accent); }
     .admin-msg[data-kind="ok"] { color: var(--accent); }
-    .admin-help { margin-top: 2.5rem; color: #bbb; font-size: 0.95rem; line-height: 1.5; }
+    .admin-help { margin-top: 2.5rem; color: var(--tertiary-color); opacity: 0.8; font-size: 1rem; line-height: 1.5; }
     .admin-help a, .admin-msg a { color: var(--accent); }
     .admin-pages { margin: 0 0 1rem; padding: 0; list-style: none; }
     .admin-page { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 0.5rem 1rem; min-height: 56px; padding: 6px 0; border-bottom: 2px solid var(--accent); }
-    .admin-page-name { font: 300 clamp(1.1rem, 2.6vw, 1.6rem) "Funnel Display", sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
+    .admin-page-name { font: 300 clamp(1.1rem, 2.6vw, 1.6rem) "Helvetica Neue", Helvetica, Arial, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
     .admin-page-meta { color: var(--accent); font-size: 0.95rem; text-transform: uppercase; white-space: nowrap; }
-    .admin-page a, .admin-page button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #fff; color: #fff; background: none; font: 600 0.9rem "Funnel Sans", sans-serif; text-decoration: none; text-transform: uppercase; cursor: pointer; }
-    .admin-page a:hover, .admin-page a:focus-visible, .admin-page button:hover, .admin-page button:focus-visible { color: #000; background: #fff; outline: none; }
+    .admin-page a, .admin-page button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--tertiary-color); color: var(--tertiary-color); background: none; font: 600 0.9rem "Helvetica Neue", Helvetica, Arial, sans-serif; text-decoration: none; text-transform: uppercase; cursor: pointer; }
+    .admin-page a:hover, .admin-page a:focus-visible, .admin-page button:hover, .admin-page button:focus-visible { color: var(--secondary-color); background: var(--tertiary-color); outline: none; }
     @media (max-width: 620px) { .admin-page { grid-template-columns: minmax(0, 1fr) auto; } .admin-page-meta { grid-column: 1 / -1; grid-row: 2; } }
   </style>
 </head>

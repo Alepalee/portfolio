@@ -1,13 +1,18 @@
 /* ==========================================================================
    CMS PRIVATO — stili dell'interfaccia di modifica
    Caricato solo per chi ha effettuato l'accesso (vedi script.js e js/cms.js).
+   Tutti i testi dell'interfaccia sono in Helvetica (--cms-font), indipendenti dai font del sito.
    ========================================================================== */
+
+:root {
+  --cms-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
 
 .cms-launcher,
 .cms-toolbar,
 .cms-panel {
   --cms-accent: var(--accent, #6eff45);
-  font-family: "Funnel Sans", "Funnel Display", sans-serif;
+  font-family: var(--cms-font);
   font-size: 14px;
   line-height: 1.3;
   color: #fff;
@@ -77,7 +82,7 @@ body.cms-active {
 .cms-status {
   flex: 1 1 12rem;
   min-width: 0;
-  color: #bbb;
+  color: #d0d0d0;
 }
 
 .cms-status[data-kind="ok"] {
@@ -147,7 +152,7 @@ body.cms-active .project-gallery {
   align-items: center;
   gap: 6px;
   margin-bottom: 10px;
-  font-family: "Funnel Sans", sans-serif;
+  font-family: var(--cms-font);
   font-size: 14px;
 }
 
@@ -166,8 +171,8 @@ body.cms-active .project-gallery {
 .cms-empty {
   padding: 2rem 1rem;
   border: 1px dashed #fff;
-  color: #bbb;
-  font-family: "Funnel Sans", sans-serif;
+  color: #d0d0d0;
+  font-family: var(--cms-font);
   font-size: 14px;
   text-align: center;
 }
@@ -211,7 +216,7 @@ body.cms-active .project-gallery {
   padding: 2px 6px;
   color: #000;
   background: var(--accent, #6eff45);
-  font: 700 12px/1.2 "Funnel Sans", sans-serif;
+  font: 700 12px/1.2 var(--cms-font);
   text-transform: uppercase;
 }
 
@@ -278,7 +283,7 @@ body.cms-active .project-gallery {
 
 .cms-panel-path {
   margin: 0;
-  color: #bbb;
+  color: #d0d0d0;
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -296,7 +301,7 @@ body.cms-active .project-gallery {
 
 .cms-hint {
   margin: 0;
-  color: #bbb;
+  color: #d0d0d0;
   font-size: 12px;
 }
 
@@ -450,7 +455,7 @@ body.cms-active .project-reveal {
 
 .cms-panel-empty {
   margin: 0;
-  color: #bbb;
+  color: #d0d0d0;
   font-size: 13px;
   line-height: 1.4;
 }
@@ -464,7 +469,7 @@ body.cms-active .project-reveal {
 
 .cms-move > span {
   margin-right: 4px;
-  color: #bbb;
+  color: #d0d0d0;
 }
 
 .cms-move .cms-btn--danger {
@@ -547,7 +552,7 @@ body.cms-split .cms-stage-inner > .landing-page {
   padding: 2px 6px;
   color: #000;
   background: var(--accent, #6eff45);
-  font: 700 12px/1.2 "Funnel Sans", sans-serif;
+  font: 700 12px/1.2 var(--cms-font);
   text-transform: uppercase;
 }
 
@@ -577,7 +582,7 @@ body.cms-split .cms-stage-inner > .landing-page {
 
 .cms-home-preview.is-empty {
   border-style: dashed;
-  color: #bbb;
+  color: #d0d0d0;
   font-size: 12px;
   text-align: center;
 }
@@ -681,4 +686,34 @@ body.cms-split .cms-stage-inner > .landing-page {
   min-height: 30px;
   padding: 2px 10px;
   font-size: 12px;
+}
+
+/* Righe dei tag e dei dati tecnici con il pulsante "Link" (una colonna in più) */
+.cms-list-row--link {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto auto auto auto;
+}
+
+/* =========================================
+   FONT DELL'INTERFACCIA: HELVETICA, BEN LEGGIBILE
+   Vale per pannelli, barra in alto, pulsante di accesso e barre sopra le immagini, ma non per la pagina in
+   anteprima (che resta col font del sito). !important: deve prevalere anche su eventuali prove di font del
+   sito (es. css/prova-bembo.css, che cambia il font di tutti gli elementi).
+   ========================================= */
+:is(.cms-launcher, .cms-toolbar, .cms-panel, .cms-row-bar, .cms-empty, .cms-item-bar, .cms-add-row, .cms-move),
+:is(.cms-launcher, .cms-toolbar, .cms-panel, .cms-row-bar, .cms-empty, .cms-item-bar, .cms-add-row, .cms-move) * {
+  font-family: var(--cms-font) !important;
+  font-style: normal;
+  letter-spacing: normal;
+}
+
+.cms-launcher,
+.cms-toolbar,
+.cms-panel {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.cms-hint {
+  font-size: 13px;
+  line-height: 1.4;
 }

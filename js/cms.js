@@ -22,6 +22,9 @@
   if (!core || !core.getToken()) return;
 
   const { escAttr, escHtml, repoPath, encodePath, slugify, richToHtml, htmlToRich } = core;
+
+  // Valore di un tag letto dalla pagina: testo semplice, o [Nome](indirizzo) se contiene un link
+  const ddToValue = (dd) => (dd.querySelector("a[href]") ? htmlToRich(dd) : dd.textContent.trim());
   const { framingPoint, framingStyle, applyFraming, parseFraming, FRAMING_ZOOM_MAX } = core;
 
   const MAX_SIDE = 2400; // lato massimo delle immagini ottimizzate (px)
@@ -171,7 +174,7 @@
       meta: [...doc.querySelectorAll(".project-meta:not(.project-specs) .project-meta-item")].map((item) => ({
         label: (item.querySelector("dt")?.textContent || "").trim(),
         // più valori (es. i nomi del gruppo di lavoro) = più <dd>: nel CMS separati da virgola
-        value: [...item.querySelectorAll("dd")].map((dd) => dd.textContent.trim()).filter(Boolean).join(", "),
+        value: [...item.querySelectorAll("dd")].map(ddToValue).filter(Boolean).join(", "),
       })),
       hasIntro: Boolean(intro),
       intro: intro ? htmlToRich(intro) : "",
@@ -183,7 +186,7 @@
               title: (block.querySelector("h2")?.textContent || "").trim(),
               items: [...block.querySelectorAll(".project-meta-item")].map((item) => ({
                 label: (item.querySelector("dt")?.textContent || "").trim(),
-                value: [...item.querySelectorAll("dd")].map((dd) => dd.textContent.trim()).filter(Boolean).join(", "),
+                value: [...item.querySelectorAll("dd")].map(ddToValue).filter(Boolean).join(", "),
               })),
             }
           : {
@@ -245,8 +248,16 @@
       })
       .join("\n");
 
-  // Valori di un dato: separati da virgola nel CMS, un <dd> ciascuno nella pagina
-  const metaValues = (value) => value.split(",").map((part) => part.trim()).filter(Boolean);
+  // Valori di un dato: separati da virgola nel CMS, un <dd> ciascuno nella pagina.
+  // Un valore può essere un link: [Nome](indirizzo) (la virgola dentro il link non separa i valori).
+  const metaValues = (value) =>
+    (value.match(/(?:\[[^\]\n]*\]\([^()\s]*\)|[^,])+/g) || []).map((part) => part.trim()).filter(Boolean);
+  const tagHtml = (value) => richToHtml(value, { accent: false });
+  const tagDd = (value) => {
+    const dd = $("dd", { class: "project-tag" });
+    dd.innerHTML = tagHtml(value);
+    return dd;
+  };
 
   const metaMarkup = (indent) =>
     state.meta
@@ -255,7 +266,7 @@
         [
           `${indent}<div class="project-meta-item">`,
           `${indent}  <dt>${escHtml(item.label.trim())}</dt>`,
-          ...metaValues(item.value).map((value) => `${indent}  <dd class="project-tag">${escHtml(value)}</dd>`),
+          ...metaValues(item.value).map((value) => `${indent}  <dd class="project-tag">${tagHtml(value)}</dd>`),
           `${indent}</div>`,
         ].join("\n"),
       )
@@ -274,19 +285,22 @@
         if (block.type === "specs") {
           return [
             `${indent}<div class="project-details project-details--specs">`,
-            `${indent}  <h2 class="project-tag">${escHtml(block.title.trim())}</h2>`,
+            // senza titolo niente riquadro verde
+            block.title.trim() ? `${indent}  <h2 class="project-tag">${escHtml(block.title.trim())}</h2>` : "",
             `${indent}  <dl class="project-meta project-specs">`,
             ...specItems(block).map((item) =>
               [
                 `${indent}    <div class="project-meta-item">`,
                 `${indent}      <dt>${escHtml(item.label.trim())}</dt>`,
-                ...metaValues(item.value).map((value) => `${indent}      <dd class="project-tag">${escHtml(value)}</dd>`),
+                ...metaValues(item.value).map((value) => `${indent}      <dd class="project-tag">${tagHtml(value)}</dd>`),
                 `${indent}    </div>`,
               ].join("\n"),
             ),
             `${indent}  </dl>`,
             `${indent}</div>`,
-          ].join("\n");
+          ]
+            .filter((line) => line !== "")
+            .join("\n");
         }
         const paragraphs = block.text
           .split(/\n\s*\n/)
@@ -440,7 +454,7 @@
           .map((item) =>
             $("div", { class: "project-meta-item" }, [
               $("dt", { text: item.label }),
-              ...metaValues(item.value).map((value) => $("dd", { class: "project-tag", text: value })),
+              ...metaValues(item.value).map((value) => tagDd(value)),
             ]),
           ),
       );
@@ -469,11 +483,11 @@
       .forEach((block) => {
         const el = block.type === "specs"
           ? $("div", { class: "project-details project-details--specs" }, [
-              $("h2", { class: "project-tag", text: block.title }),
+              block.title.trim() ? $("h2", { class: "project-tag", text: block.title }) : null,
               $("dl", { class: "project-meta project-specs" }, specItems(block).map((item) =>
                 $("div", { class: "project-meta-item" }, [
                   $("dt", { text: item.label }),
-                  ...metaValues(item.value).map((value) => $("dd", { class: "project-tag", text: value })),
+                  ...metaValues(item.value).map((value) => tagDd(value)),
                 ]),
               )),
             ])
@@ -968,31 +982,33 @@
     // Campo di testo con il pulsante per i link: seleziona le parole, premi il pulsante e scrivi l'indirizzo.
     // Nel testo il link diventa [parole](indirizzo): si può anche scrivere o correggere a mano.
     const LINK_ADDRESS = /^(https?:\/\/|mailto:|tel:|#)|^[\w\-./]+\.html(#[\w-]*)?$/i;
+    // Trasforma in link le parole selezionate in un campo (testo o tag): chiede l'indirizzo e scrive [parole](indirizzo)
+    const linkSelection = (field) => {
+      const { selectionStart: start, selectionEnd: end } = field;
+      const words = field.value.slice(start, end);
+      if (!words.trim() || /[\[\]\n]/.test(words)) {
+        alert("Seleziona nel campo le parole da trasformare in link (su una sola riga), poi premi di nuovo il pulsante.");
+        return;
+      }
+      let url = (prompt(`Indirizzo del link per "${words.trim()}":\n(es. https://sito.it, mailto:nome@email.it, lavori.html)`) || "").trim();
+      if (!url) return;
+      if (/^www\./i.test(url)) url = `https://${url}`;
+      else if (!/^[a-z]+:/i.test(url) && /^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(url)) url = `mailto:${url}`;
+      if (!LINK_ADDRESS.test(url) || /[()\s]/.test(url)) {
+        alert("Indirizzo non valido: usa un sito (https://...), un'email (mailto:...) o una pagina del sito (es. lavori.html).");
+        return;
+      }
+      // gli spazi all'inizio e alla fine della selezione restano fuori dal link
+      const lead = words.match(/^\s*/)[0];
+      const trail = words.match(/\s*$/)[0];
+      field.setRangeText(`${lead}[${words.trim()}](${url})${trail}`, start, end, "end");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.focus();
+    };
+
     const richTextarea = (value, onInput, rows = 4) => {
       const area = textarea(value, onInput, rows);
-      const addLink = () => {
-        const { selectionStart: start, selectionEnd: end } = area;
-        const words = area.value.slice(start, end);
-        if (!words.trim() || /[\[\]\n]/.test(words)) {
-          alert("Seleziona nel testo le parole da trasformare in link (su una sola riga), poi premi di nuovo il pulsante.");
-          return;
-        }
-        let url = (prompt(`Indirizzo del link per "${words.trim()}":\n(es. https://sito.it, mailto:nome@email.it, lavori.html)`) || "").trim();
-        if (!url) return;
-        if (/^www\./i.test(url)) url = `https://${url}`;
-        else if (!/^[a-z]+:/i.test(url) && /^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(url)) url = `mailto:${url}`;
-        if (!LINK_ADDRESS.test(url) || /[()\s]/.test(url)) {
-          alert("Indirizzo non valido: usa un sito (https://...), un'email (mailto:...) o una pagina del sito (es. lavori.html).");
-          return;
-        }
-        // gli spazi all'inizio e alla fine della selezione restano fuori dal link
-        const lead = words.match(/^\s*/)[0];
-        const trail = words.match(/\s*$/)[0];
-        const link = `${lead}[${words.trim()}](${url})${trail}`;
-        area.setRangeText(link, start, end, "end");
-        area.dispatchEvent(new Event("input", { bubbles: true }));
-        area.focus();
-      };
+      const addLink = () => linkSelection(area);
       return $("div", { class: "cms-rich" }, [
         area,
         button("Aggiungi link alla selezione", addLink, { class: "cms-btn cms-btn--small" }),
@@ -1054,26 +1070,28 @@
     ]);
 
     // Dati del progetto
-    const metaRows = state.meta.map((item, i) =>
-      $("div", { class: "cms-list-row" }, [
-        input(item.label, (v) => { item.label = v; }, { "aria-label": "Etichetta", placeholder: "Etichetta" }),
-        input(item.value, (v) => {
+    const metaRows = state.meta.map((item, i) => {
+      const valueInput = input(item.value, (v) => {
           item.value = v;
           if (i === yearMetaIndex() && state.listing) {
             state.listing.year = v;
             const yearInput = panel.querySelector('[inputmode="numeric"]');
             if (yearInput) yearInput.value = v;
           }
-        }, { "aria-label": "Valore", placeholder: "Valore (più nomi: separati da virgola)", "data-meta-value": String(i) }),
+        }, { "aria-label": "Valore", placeholder: "Valore (più nomi: separati da virgola)", "data-meta-value": String(i) });
+      return $("div", { class: "cms-list-row cms-list-row--link" }, [
+        input(item.label, (v) => { item.label = v; }, { "aria-label": "Etichetta", placeholder: "Etichetta" }),
+        valueInput,
+        button("Link", () => linkSelection(valueInput), { title: "Trasforma in link le parole selezionate nel valore" }),
         button("↑", () => { if (i > 0) { state.meta.splice(i - 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta su", disabled: i === 0 ? "" : null }),
         button("↓", () => { if (i < state.meta.length - 1) { state.meta.splice(i + 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta giù", disabled: i === state.meta.length - 1 ? "" : null }),
         button("✕", () => { state.meta.splice(i, 1); textChanged(); renderContent(); }, { title: "Rimuovi", class: "cms-btn cms-btn--danger" }),
-      ]),
-    );
+      ]);
+    });
     const metaSection = !state.hasMeta ? null : section("Dati del progetto", [
       $("p", {
         class: "cms-hint",
-        text: "Riga dei tag sotto il titolo, nell'ordine scelto qui. Anno e Progetto mostrano solo il valore. Più valori in un dato (es. Gruppo di lavoro: Nome, Nome, Nome) vanno su una riga a sé.",
+        text: "Riga dei tag sotto il titolo, nell'ordine scelto qui. Anno e Progetto mostrano solo il valore. Più valori in un dato (es. Gruppo di lavoro: Nome, Nome, Nome) vanno su una riga a sé. Link: seleziona un nome nel valore e premi \"Link\" (diventa [Nome](indirizzo)).",
       }),
       ...metaRows,
       button("+ Aggiungi dato", () => { state.meta.push({ label: "", value: "" }); textChanged(); renderContent(); }),
@@ -1106,15 +1124,17 @@
     const specsEditor = (block) => {
       block.items = block.items || [];
       return [
-        ...block.items.map((item, j) =>
-          $("div", { class: "cms-list-row" }, [
+        ...block.items.map((item, j) => {
+          const valueInput = input(item.value, (v) => { item.value = v; }, { "aria-label": "Valore", placeholder: "Valore (più valori: separati da virgola)" });
+          return $("div", { class: "cms-list-row cms-list-row--link" }, [
             input(item.label, (v) => { item.label = v; }, { "aria-label": "Etichetta", placeholder: "Etichetta (es. Formato)" }),
-            input(item.value, (v) => { item.value = v; }, { "aria-label": "Valore", placeholder: "Valore (più valori: separati da virgola)" }),
+            valueInput,
+            button("Link", () => linkSelection(valueInput), { title: "Trasforma in link le parole selezionate nel valore" }),
             button("↑", () => { if (j > 0) moveRow(block.items, j, -1); }, { title: "Sposta su", disabled: j === 0 ? "" : null }),
             button("↓", () => { if (j < block.items.length - 1) moveRow(block.items, j, 1); }, { title: "Sposta giù", disabled: j === block.items.length - 1 ? "" : null }),
             button("✕", () => { block.items.splice(j, 1); textChanged(); renderContent(); }, { title: "Rimuovi", class: "cms-btn cms-btn--danger" }),
-          ]),
-        ),
+          ]);
+        }),
         button("+ Aggiungi riga", () => { block.items.push({ label: "", value: "" }); textChanged(); renderContent(); }),
       ];
     };
@@ -1131,9 +1151,7 @@
             renderContent();
           }, { class: "cms-btn cms-btn--danger" }),
         ]),
-        block.type === "specs"
-          ? field("Titolo del blocco", input(block.title, (v) => { block.title = v; }))
-          : field("Titolo del blocco", input(block.title, (v) => { block.title = v; }), "Facoltativo: se lo lasci vuoto il blocco non ha il riquadro verde."),
+        field("Titolo del blocco", input(block.title, (v) => { block.title = v; }), "Facoltativo: se lo lasci vuoto il blocco non ha il riquadro verde."),
         block.type === "specs"
           ? null
           : field(
@@ -1144,7 +1162,7 @@
               }, "Posizione del testo"),
             ),
         ...(block.type === "specs"
-          ? [$("p", { class: "cms-hint", text: "Righe come quella dei tag sotto il titolo: etichetta piccola + valore in verde." }), ...specsEditor(block)]
+          ? [$("p", { class: "cms-hint", text: "Righe come quella dei tag sotto il titolo: etichetta piccola + valore in verde. Link: seleziona le parole nel valore e premi \"Link\"." }), ...specsEditor(block)]
           : [field("Testo", richTextarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde. Link: seleziona le parole e premi \"Aggiungi link alla selezione\" (nel testo diventano [parole](indirizzo)).")]),
       ]),
     );
