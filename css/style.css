@@ -1764,7 +1764,7 @@ margin-bottom: clamp(3rem, 12vw, 13rem);
 padding-right: 0.41vw;
 font-family: "Funnel Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
 font-size: clamp(1rem, 1.8vw, 2.1rem);
-font-weight: 700;
+font-weight: 400;
 line-height: 1;
 }
 
@@ -1977,7 +1977,7 @@ body .about-col-text,
 body .project-details-text {
 font-family: "Funnel Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
 font-size: var(--size-body);
-font-weight: 700;
+font-weight: 400;
 line-height: 1;
 }
 /* =========================================
@@ -3569,4 +3569,84 @@ body.project-page .project-details--specs .project-specs {
 grid-column: 1 / -1;
 justify-self: stretch;
 margin: 0;
+}
+
+/* =========================================
+HOME — "PORTFOLIO," ACCANTO A "IO SONO", ENTRAMBE A DESTRA
+Lo spazio vuoto (.home-covers, la finestra delle immagini, ora spenta) passa a sinistra delle due parole.
+Sotto i 900px "portfolio," è su una riga da sola: va a destra, sopra "io sono".
+========================================= */
+.intro-line--covers > span:first-child {
+text-align: right;
+}
+
+@media (min-width: 901px) {
+.intro-line--covers {
+gap: 0 0.3em;
+}
+
+.intro-line--covers .home-covers {
+order: -1;
+margin: 0;
+}
+}
+
+/* =========================================
+LAVORI — "ANNO" CENTRATO SULLE DATE
+Date e intestazione "Anno" centrate nella stessa colonna (fissa), così il centro coincide con qualsiasi font.
+Su smartphone l'elenco ha un'altra impaginazione e resta com'era.
+========================================= */
+@media (min-width: 621px) {
+.unified-project-year {
+text-align: center;
+}
+
+.unified-sort-year {
+justify-self: center;
+}
+}
+
+/* =========================================
+LINK NEI TESTI (aggiunti dal CMS: [parole](indirizzo))
+Sottolineati con un bordo (text-decoration non attraversa le parole animate, come in .link-green);
+al passaggio del mouse diventano verdi.
+========================================= */
+.text-link {
+color: inherit;
+text-decoration: none;
+border-bottom: max(1px, 0.06em) solid currentColor;
+box-decoration-break: clone;
+-webkit-box-decoration-break: clone;
+transition: color 160ms ease;
+}
+
+.text-link:hover,
+.text-link:focus-visible {
+color: var(--accent);
+}
+
+/* =========================================
+BLOCCHI DI TESTO: TITOLO FACOLTATIVO E COLONNA A SCELTA (CMS)
+Colonne assegnate in modo esplicito, così anche senza titolo (nessun riquadro verde) il testo resta nella colonna scelta.
+Predefinito: titolo a sinistra, testo a destra. "project-details--left": testo a sinistra, titolo a destra.
+Su smartphone (una colonna sola) titolo e testo restano uno sotto l'altro come prima.
+========================================= */
+@media (min-width: 769px) {
+.project-details:not(.project-details--specs) > h2 {
+grid-column: 1;
+grid-row: 1;
+}
+
+.project-details > .project-details-text {
+grid-column: 2;
+grid-row: 1;
+}
+
+.project-details.project-details--left > h2 {
+grid-column: 2;
+}
+
+.project-details--left > .project-details-text {
+grid-column: 1;
+}
 }

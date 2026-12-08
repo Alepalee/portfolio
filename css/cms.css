@@ -668,3 +668,17 @@ body.cms-split .cms-stage-inner > .landing-page {
   color: var(--cms-accent);
   font-variant-numeric: tabular-nums;
 }
+
+/* Campo di testo con il pulsante per i link (testo principale e blocchi di testo) */
+.cms-rich {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cms-btn--small {
+  align-self: flex-start;
+  min-height: 30px;
+  padding: 2px 10px;
+  font-size: 12px;
+}

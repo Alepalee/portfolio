@@ -190,6 +190,8 @@
               type: "text",
               title: (block.querySelector("h2")?.textContent || "").trim(),
               text: [...block.querySelectorAll(".project-details-text p")].map(htmlToRich).join("\n\n"),
+              // posizione del testo nella pagina: colonna destra (predefinita) o sinistra
+              align: block.classList.contains("project-details--left") ? "left" : "right",
             },
       ),
     };
@@ -292,9 +294,10 @@
           .filter(Boolean)
           .map((p) => `${indent}    <p>${richToHtml(p)}</p>`)
           .join("\n");
+        // senza titolo niente riquadro verde; "--left" = testo nella colonna di sinistra
         return [
-          `${indent}<div class="project-details">`,
-          `${indent}  <h2 class="project-tag">${escHtml(block.title.trim())}</h2>`,
+          `${indent}<div class="project-details${block.align === "left" ? " project-details--left" : ""}">`,
+          block.title.trim() ? `${indent}  <h2 class="project-tag">${escHtml(block.title.trim())}</h2>` : "",
           `${indent}  <div class="project-details-text">`,
           paragraphs,
           `${indent}  </div>`,
@@ -356,8 +359,8 @@
     if (!gallery) return next;
 
     // Blocchi di testo: sostituiti tutti insieme nella posizione del primo
-    // testo: <div class="project-details">…</div></div>; dati tecnici: <div class="project-details project-details--specs">…</dl></div>
-    const blockRe = /([ \t]*)<div class="project-details(?: project-details--specs)?">[\s\S]*?<\/(?:div|dl)>\s*<\/div>/g;
+    // testo: <div class="project-details"> (o "project-details project-details--left")…</div></div>; dati tecnici: <div class="project-details project-details--specs">…</dl></div>
+    const blockRe = /([ \t]*)<div class="project-details(?: project-details--(?:specs|left))?">[\s\S]*?<\/(?:div|dl)>\s*<\/div>/g;
     const blocks = [...next.matchAll(blockRe)];
     if (blocks.length) {
       const first = blocks[0];
@@ -474,8 +477,8 @@
                 ]),
               )),
             ])
-          : $("div", { class: "project-details" }, [
-          $("h2", { class: "project-tag", text: block.title }),
+          : $("div", { class: `project-details${block.align === "left" ? " project-details--left" : ""}` }, [
+          block.title.trim() ? $("h2", { class: "project-tag", text: block.title }) : null,
           $(
             "div",
             { class: "project-details-text" },
@@ -962,6 +965,40 @@
     const textarea = (value, onInput, rows = 4) =>
       $("textarea", { rows: String(rows), oninput: (event) => { onInput(event.target.value); textChanged(); } }, [document.createTextNode(value)]);
 
+    // Campo di testo con il pulsante per i link: seleziona le parole, premi il pulsante e scrivi l'indirizzo.
+    // Nel testo il link diventa [parole](indirizzo): si può anche scrivere o correggere a mano.
+    const LINK_ADDRESS = /^(https?:\/\/|mailto:|tel:|#)|^[\w\-./]+\.html(#[\w-]*)?$/i;
+    const richTextarea = (value, onInput, rows = 4) => {
+      const area = textarea(value, onInput, rows);
+      const addLink = () => {
+        const { selectionStart: start, selectionEnd: end } = area;
+        const words = area.value.slice(start, end);
+        if (!words.trim() || /[\[\]\n]/.test(words)) {
+          alert("Seleziona nel testo le parole da trasformare in link (su una sola riga), poi premi di nuovo il pulsante.");
+          return;
+        }
+        let url = (prompt(`Indirizzo del link per "${words.trim()}":\n(es. https://sito.it, mailto:nome@email.it, lavori.html)`) || "").trim();
+        if (!url) return;
+        if (/^www\./i.test(url)) url = `https://${url}`;
+        else if (!/^[a-z]+:/i.test(url) && /^[^\s@/]+@[^\s@/]+\.[a-z]{2,}$/i.test(url)) url = `mailto:${url}`;
+        if (!LINK_ADDRESS.test(url) || /[()\s]/.test(url)) {
+          alert("Indirizzo non valido: usa un sito (https://...), un'email (mailto:...) o una pagina del sito (es. lavori.html).");
+          return;
+        }
+        // gli spazi all'inizio e alla fine della selezione restano fuori dal link
+        const lead = words.match(/^\s*/)[0];
+        const trail = words.match(/\s*$/)[0];
+        const link = `${lead}[${words.trim()}](${url})${trail}`;
+        area.setRangeText(link, start, end, "end");
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+        area.focus();
+      };
+      return $("div", { class: "cms-rich" }, [
+        area,
+        button("Aggiungi link alla selezione", addLink, { class: "cms-btn cms-btn--small" }),
+      ]);
+    };
+
     const section = (title, children) =>
       $("section", { class: "cms-section" }, [$("h3", { class: "cms-section-title", text: title }), ...children]);
 
@@ -1047,7 +1084,7 @@
       ? null
       : state.hasIntro
       ? section("Testo principale", [
-          field("Testo", textarea(state.intro, (v) => { state.intro = v; }, 6), "Metti tra *asterischi* le parti da evidenziare in verde. Vai a capo per una nuova riga."),
+          field("Testo", richTextarea(state.intro, (v) => { state.intro = v; }, 6), "Metti tra *asterischi* le parti da evidenziare in verde. Vai a capo per una nuova riga. Link: seleziona le parole e premi \"Aggiungi link alla selezione\" (nel testo diventano [parole](indirizzo))."),
           button("Elimina testo principale", () => {
             if (state.intro.trim() && !confirm("Eliminare il testo principale? Il titolo resta com'è.")) return;
             state.hasIntro = false;
@@ -1094,15 +1131,26 @@
             renderContent();
           }, { class: "cms-btn cms-btn--danger" }),
         ]),
-        field("Titolo del blocco", input(block.title, (v) => { block.title = v; })),
+        block.type === "specs"
+          ? field("Titolo del blocco", input(block.title, (v) => { block.title = v; }))
+          : field("Titolo del blocco", input(block.title, (v) => { block.title = v; }), "Facoltativo: se lo lasci vuoto il blocco non ha il riquadro verde."),
+        block.type === "specs"
+          ? null
+          : field(
+              "Posizione del testo",
+              select([["right", "Colonna di destra"], ["left", "Colonna di sinistra"]], block.align === "left" ? "left" : "right", (value) => {
+                block.align = value;
+                textChanged();
+              }, "Posizione del testo"),
+            ),
         ...(block.type === "specs"
           ? [$("p", { class: "cms-hint", text: "Righe come quella dei tag sotto il titolo: etichetta piccola + valore in verde." }), ...specsEditor(block)]
-          : [field("Testo", textarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde.")]),
+          : [field("Testo", richTextarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde. Link: seleziona le parole e premi \"Aggiungi link alla selezione\" (nel testo diventano [parole](indirizzo)).")]),
       ]),
     );
     const detailsSection = !gallery ? null : section("Blocchi di testo e dati tecnici", [
       ...blocks,
-      button("+ Aggiungi blocco di testo", () => { state.details.push({ type: "text", title: "", text: "" }); textChanged(); renderContent(); }),
+      button("+ Aggiungi blocco di testo", () => { state.details.push({ type: "text", title: "", text: "", align: "right" }); textChanged(); renderContent(); }),
       button("+ Aggiungi blocco di dati tecnici", () => { state.details.push({ type: "specs", title: "Info", items: [{ label: "", value: "" }] }); textChanged(); renderContent(); }),
     ]);
 

@@ -82,11 +82,30 @@ window.kernLetters = (() => {
     return text;
   };
 
-  const kernWord = (word) => {
+  // "f" seguita da f, i, l, j, b, h, k, t: le due lettere restano nello stesso elemento, così il browser usa la legatura
+  // del font (fi, fl, ff...). Separate, in alcuni font la "f" urterebbe la lettera dopo.
+  const joinLigatures = (letters) => {
+    for (let i = letters.length - 2; i >= 0; i -= 1) {
+      if (/f$/.test(letters[i].textContent) && /^[fijlbhkt]/.test(letters[i + 1].textContent)) {
+        letters[i].textContent += letters[i + 1].textContent;
+        letters[i + 1].remove();
+        letters.splice(i + 1, 1);
+      }
+    }
+  };
+
+  const kernWord = (word, retried = false) => {
     const letters = [...word.children].filter((el) => el.matches(LETTERS));
+    joinLigatures(letters);
     if (letters.length < 2) return;
     const style = getComputedStyle(letters[0]);
     const font = `${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
+    // Con font esterni (Adobe Fonts) ogni peso/stile si scarica solo quando serve: si misura solo a font pronto,
+    // altrimenti il canvas misurerebbe un altro font e le lettere si accavallerebbero
+    if (document.fonts && !document.fonts.check(font)) {
+      if (!retried) document.fonts.load(font).then(() => word.isConnected && kernWord(word, true), () => {});
+      return;
+    }
     const chars = letters.map((el) => transform(el.textContent, style.textTransform));
     letters.forEach((letter, index) => {
       if (index === letters.length - 1) {
@@ -104,7 +123,7 @@ window.kernLetters = (() => {
   const kern = (root = document) => {
     if (!root.querySelectorAll) return;
     if (root.matches && root.matches(WORDS)) kernWord(root);
-    root.querySelectorAll(WORDS).forEach(kernWord);
+    root.querySelectorAll(WORDS).forEach((word) => kernWord(word));
   };
 
   const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
@@ -2115,13 +2134,19 @@ document.addEventListener("DOMContentLoaded", () => {
   // quindi il titolo sembrava rientrato rispetto ai riquadri della navigazione e ai tag. La prima lettera di ogni riga
   // si sposta a sinistra di quel margine, così il tratto parte esattamente dal bordo sinistro del contenuto.
   const inkCanvas = document.createElement("canvas").getContext("2d");
-  const alignInk = () => {
+  const alignInk = (retried = false) => {
     const letters = [...title.querySelectorAll(".works-reveal-word")].map((word) => word.querySelector(".works-reveal-letter"));
     letters.forEach((letter) => letter && letter.style.removeProperty("margin-left"));
     const style = getComputedStyle(title);
     const size = parseFloat(style.fontSize) || 0;
     if (!size || !letters.length) return;
-    inkCanvas.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
+    const font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
+    // come per la crenatura: si misura solo quando il font è pronto
+    if (document.fonts && !document.fonts.check(font)) {
+      if (retried !== true) document.fonts.load(font).then(() => alignInk(true), () => {});
+      return;
+    }
+    inkCanvas.font = font;
     const left = title.getBoundingClientRect().left;
     const scale = zoom();
     letters.forEach((letter) => {

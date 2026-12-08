@@ -99,11 +99,34 @@
   const encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
 
   /* Testo "ricco" semplificato usato nei campi del CMS:
-     *parole* = evidenziate in verde (span.text-accent), a capo = <br> */
-  const richToHtml = (text) =>
-    escHtml(String(text).trim())
-      .replace(/\*([^*\n]+)\*/g, '<span class="text-accent">$1</span>')
-      .replace(/\n/g, "<br>");
+     *parole* = evidenziate in verde (span.text-accent), a capo = <br>,
+     [parole](indirizzo) = link (a.text-link; i siti esterni si aprono in una nuova scheda) */
+  const LINK_RE = /\[([^\]\n]+)\]\(([^()\s]+)\)/g;
+
+  // Indirizzi ammessi nei link: siti (http/https), email (mailto:), telefono (tel:), pagine del sito e ancore.
+  // Tutto il resto (es. "javascript:") resta testo normale.
+  const safeUrl = (url) => /^(https?:\/\/|mailto:|tel:|#)/i.test(url) || /^[\w\-./]+\.html(#[\w-]*)?$/i.test(url);
+
+  const accent = (html) => html.replace(/\*([^*\n]+)\*/g, '<span class="text-accent">$1</span>');
+
+  const richToHtml = (text) => {
+    // i link si mettono da parte prima dell'escape (l'indirizzo va in un attributo) e si rimettono alla fine
+    const links = [];
+    const marked = String(text)
+      .trim()
+      .replace(LINK_RE, (all, label, url) => {
+        if (!safeUrl(url)) return all;
+        links.push({ label, url });
+        return `\u0000${links.length - 1}\u0000`;
+      });
+    return accent(escHtml(marked))
+      .replace(/\n/g, "<br>")
+      .replace(/\u0000(\d+)\u0000/g, (all, index) => {
+        const { label, url } = links[Number(index)];
+        const external = /^https?:\/\//i.test(url) ? ' target="_blank" rel="noopener noreferrer"' : "";
+        return `<a class="text-link" href="${escAttr(url)}"${external}>${accent(escHtml(label))}</a>`;
+      });
+  };
 
   const htmlToRich = (node) => {
     let out = "";
@@ -114,8 +137,11 @@
         out += "\n";
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const inner = htmlToRich(child);
+        const href = child.nodeName === "A" ? child.getAttribute("href") || "" : "";
         // text-green (Chi sono) e text-accent (progetti) sono la stessa evidenziazione verde
-        out += child.classList.contains("text-accent") || child.classList.contains("text-green") ? `*${inner.trim()}*` : inner;
+        if (child.classList.contains("text-accent") || child.classList.contains("text-green")) out += `*${inner.trim()}*`;
+        else if (href && safeUrl(href)) out += `[${inner.trim()}](${href})`;
+        else out += inner;
       }
     });
     return out.replace(/ *\n */g, "\n").trim();
@@ -393,6 +419,10 @@
   <link rel="icon" href="images/favicon/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="images/favicon/apple-touch-icon.png">
   <link rel="stylesheet" href="css/style.css">
+  <!-- PROVA BEMBO (Adobe Fonts): per tornare al Funnel cancella queste tre righe -->
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+  <link rel="stylesheet" href="https://use.typekit.net/lap0gkh.css">
+  <link rel="stylesheet" href="css/prova-bembo.css">
   <script src="script.js" defer></script>
 </head>
 <body class="lavori-page project-page">
