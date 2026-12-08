@@ -112,7 +112,7 @@
     originalIntro: "", // testo principale com'era nel file: se non cambia, il file resta identico
     homeLines: [], // Home: le parole del titolo (ogni <span data-animate-text> del titolo)
     originalHomeLines: [],
-    details: [], // { title, text }
+    details: [], // { type: "text", title, text } oppure { type: "specs", title, items: [{ label, value }] }
     listing: null, // { name, year, category } nell'elenco lavori
     categories: [],
     // immagini
@@ -167,18 +167,31 @@
           }
         : null,
       title: title ? htmlToRich(title) : "",
-      hasMeta: Boolean(doc.querySelector(".project-meta")),
-      meta: [...doc.querySelectorAll(".project-meta .project-meta-item")].map((item) => ({
+      hasMeta: Boolean(doc.querySelector(".project-meta:not(.project-specs)")),
+      meta: [...doc.querySelectorAll(".project-meta:not(.project-specs) .project-meta-item")].map((item) => ({
         label: (item.querySelector("dt")?.textContent || "").trim(),
-        value: (item.querySelector("dd")?.textContent || "").trim(),
+        // più valori (es. i nomi del gruppo di lavoro) = più <dd>: nel CMS separati da virgola
+        value: [...item.querySelectorAll("dd")].map((dd) => dd.textContent.trim()).filter(Boolean).join(", "),
       })),
       hasIntro: Boolean(intro),
       intro: intro ? htmlToRich(intro) : "",
       homeLines,
-      details: [...doc.querySelectorAll(".project-details")].map((block) => ({
-        title: (block.querySelector("h2")?.textContent || "").trim(),
-        text: [...block.querySelectorAll(".project-details-text p")].map(htmlToRich).join("\n\n"),
-      })),
+      details: [...doc.querySelectorAll(".project-details")].map((block) =>
+        block.classList.contains("project-details--specs")
+          ? {
+              type: "specs",
+              title: (block.querySelector("h2")?.textContent || "").trim(),
+              items: [...block.querySelectorAll(".project-meta-item")].map((item) => ({
+                label: (item.querySelector("dt")?.textContent || "").trim(),
+                value: [...item.querySelectorAll("dd")].map((dd) => dd.textContent.trim()).filter(Boolean).join(", "),
+              })),
+            }
+          : {
+              type: "text",
+              title: (block.querySelector("h2")?.textContent || "").trim(),
+              text: [...block.querySelectorAll(".project-details-text p")].map(htmlToRich).join("\n\n"),
+            },
+      ),
     };
   };
 
@@ -230,6 +243,9 @@
       })
       .join("\n");
 
+  // Valori di un dato: separati da virgola nel CMS, un <dd> ciascuno nella pagina
+  const metaValues = (value) => value.split(",").map((part) => part.trim()).filter(Boolean);
+
   const metaMarkup = (indent) =>
     state.meta
       .filter((item) => item.label.trim() || item.value.trim())
@@ -237,16 +253,39 @@
         [
           `${indent}<div class="project-meta-item">`,
           `${indent}  <dt>${escHtml(item.label.trim())}</dt>`,
-          `${indent}  <dd class="project-tag">${escHtml(item.value.trim())}</dd>`,
+          ...metaValues(item.value).map((value) => `${indent}  <dd class="project-tag">${escHtml(value)}</dd>`),
           `${indent}</div>`,
         ].join("\n"),
       )
       .join("\n");
 
+  // Blocco vuoto = senza titolo e senza contenuto: non viene salvato
+  const specItems = (block) => (block.items || []).filter((item) => item.label.trim() || item.value.trim());
+  const blockFilled = (block) =>
+    Boolean(block.title.trim() || (block.type === "specs" ? specItems(block).length : (block.text || "").trim()));
+
   const detailsMarkup = (indent) =>
     state.details
-      .filter((block) => block.title.trim() || block.text.trim())
+      .filter(blockFilled)
       .map((block) => {
+        // Dati tecnici: stessa struttura (e stesso aspetto) della riga dei tag del progetto
+        if (block.type === "specs") {
+          return [
+            `${indent}<div class="project-details project-details--specs">`,
+            `${indent}  <h2 class="project-tag">${escHtml(block.title.trim())}</h2>`,
+            `${indent}  <dl class="project-meta project-specs">`,
+            ...specItems(block).map((item) =>
+              [
+                `${indent}    <div class="project-meta-item">`,
+                `${indent}      <dt>${escHtml(item.label.trim())}</dt>`,
+                ...metaValues(item.value).map((value) => `${indent}      <dd class="project-tag">${escHtml(value)}</dd>`),
+                `${indent}    </div>`,
+              ].join("\n"),
+            ),
+            `${indent}  </dl>`,
+            `${indent}</div>`,
+          ].join("\n");
+        }
         const paragraphs = block.text
           .split(/\n\s*\n/)
           .map((p) => p.trim())
@@ -317,7 +356,8 @@
     if (!gallery) return next;
 
     // Blocchi di testo: sostituiti tutti insieme nella posizione del primo
-    const blockRe = /([ \t]*)<div class="project-details">[\s\S]*?<\/div>\s*<\/div>/g;
+    // testo: <div class="project-details">…</div></div>; dati tecnici: <div class="project-details project-details--specs">…</dl></div>
+    const blockRe = /([ \t]*)<div class="project-details(?: project-details--specs)?">[\s\S]*?<\/(?:div|dl)>\s*<\/div>/g;
     const blocks = [...next.matchAll(blockRe)];
     if (blocks.length) {
       const first = blocks[0];
@@ -329,7 +369,7 @@
       // senza blocchi si rimuove anche la riga vuota che li seguiva
       const tail = markup ? end : end + (next.slice(end).match(/^\n[ \t]*\n/) || [""])[0].length - 1;
       next = next.slice(0, start) + markup + next.slice(Math.max(end, tail));
-    } else if (state.details.some((b) => b.title.trim() || b.text.trim())) {
+    } else if (state.details.some(blockFilled)) {
       const anchor = next.match(/\n([ \t]*)(<!-- Galleria|<section\b[^>]*class="project-gallery")/);
       if (anchor) {
         const pos = anchor.index + 1;
@@ -389,7 +429,7 @@
       titleEl.removeAttribute("aria-label");
     }
 
-    const dl = document.querySelector(".project-meta");
+    const dl = document.querySelector(".project-meta:not(.project-specs)");
     if (dl) {
       dl.replaceChildren(
         ...state.meta
@@ -397,7 +437,7 @@
           .map((item) =>
             $("div", { class: "project-meta-item" }, [
               $("dt", { text: item.label }),
-              $("dd", { class: "project-tag", text: item.value }),
+              ...metaValues(item.value).map((value) => $("dd", { class: "project-tag", text: value })),
             ]),
           ),
       );
@@ -422,9 +462,19 @@
     const anchor = intro || document.querySelector(".project-hero");
     let after = anchor;
     state.details
-      .filter((block) => block.title.trim() || block.text.trim())
+      .filter(blockFilled)
       .forEach((block) => {
-        const el = $("div", { class: "project-details" }, [
+        const el = block.type === "specs"
+          ? $("div", { class: "project-details project-details--specs" }, [
+              $("h2", { class: "project-tag", text: block.title }),
+              $("dl", { class: "project-meta project-specs" }, specItems(block).map((item) =>
+                $("div", { class: "project-meta-item" }, [
+                  $("dt", { text: item.label }),
+                  ...metaValues(item.value).map((value) => $("dd", { class: "project-tag", text: value })),
+                ]),
+              )),
+            ])
+          : $("div", { class: "project-details" }, [
           $("h2", { class: "project-tag", text: block.title }),
           $(
             "div",
@@ -977,13 +1027,17 @@
             const yearInput = panel.querySelector('[inputmode="numeric"]');
             if (yearInput) yearInput.value = v;
           }
-        }, { "aria-label": "Valore", placeholder: "Valore", "data-meta-value": String(i) }),
+        }, { "aria-label": "Valore", placeholder: "Valore (più nomi: separati da virgola)", "data-meta-value": String(i) }),
         button("↑", () => { if (i > 0) { state.meta.splice(i - 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta su", disabled: i === 0 ? "" : null }),
         button("↓", () => { if (i < state.meta.length - 1) { state.meta.splice(i + 1, 0, state.meta.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta giù", disabled: i === state.meta.length - 1 ? "" : null }),
         button("✕", () => { state.meta.splice(i, 1); textChanged(); renderContent(); }, { title: "Rimuovi", class: "cms-btn cms-btn--danger" }),
       ]),
     );
     const metaSection = !state.hasMeta ? null : section("Dati del progetto", [
+      $("p", {
+        class: "cms-hint",
+        text: "Riga dei tag sotto il titolo, nell'ordine scelto qui. Anno e Progetto mostrano solo il valore. Più valori in un dato (es. Gruppo di lavoro: Nome, Nome, Nome) vanno su una riga a sé.",
+      }),
       ...metaRows,
       button("+ Aggiungi dato", () => { state.meta.push({ label: "", value: "" }); textChanged(); renderContent(); }),
     ]);
@@ -1010,27 +1064,46 @@
           }),
         ]);
 
-    // Blocchi di testo
+    // Blocchi: testo (titolo + paragrafi) oppure dati tecnici (titolo + righe etichetta/valore, come la riga dei tag)
+    const moveRow = (list, i, d) => { list.splice(i + d, 0, list.splice(i, 1)[0]); textChanged(); renderContent(); };
+    const specsEditor = (block) => {
+      block.items = block.items || [];
+      return [
+        ...block.items.map((item, j) =>
+          $("div", { class: "cms-list-row" }, [
+            input(item.label, (v) => { item.label = v; }, { "aria-label": "Etichetta", placeholder: "Etichetta (es. Formato)" }),
+            input(item.value, (v) => { item.value = v; }, { "aria-label": "Valore", placeholder: "Valore (più valori: separati da virgola)" }),
+            button("↑", () => { if (j > 0) moveRow(block.items, j, -1); }, { title: "Sposta su", disabled: j === 0 ? "" : null }),
+            button("↓", () => { if (j < block.items.length - 1) moveRow(block.items, j, 1); }, { title: "Sposta giù", disabled: j === block.items.length - 1 ? "" : null }),
+            button("✕", () => { block.items.splice(j, 1); textChanged(); renderContent(); }, { title: "Rimuovi", class: "cms-btn cms-btn--danger" }),
+          ]),
+        ),
+        button("+ Aggiungi riga", () => { block.items.push({ label: "", value: "" }); textChanged(); renderContent(); }),
+      ];
+    };
     const blocks = state.details.map((block, i) =>
       $("div", { class: "cms-block" }, [
         $("div", { class: "cms-block-head" }, [
-          $("strong", { text: `Blocco ${i + 1}` }),
+          $("strong", { text: `${block.type === "specs" ? "Dati tecnici" : "Blocco"} ${i + 1}` }),
           button("↑", () => { if (i > 0) { state.details.splice(i - 1, 0, state.details.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta su", disabled: i === 0 ? "" : null }),
           button("↓", () => { if (i < state.details.length - 1) { state.details.splice(i + 1, 0, state.details.splice(i, 1)[0]); textChanged(); renderContent(); } }, { title: "Sposta giù", disabled: i === state.details.length - 1 ? "" : null }),
           button("Elimina", () => {
-            if ((block.title || block.text) && !confirm(`Eliminare il blocco "${block.title || i + 1}"?`)) return;
+            if (blockFilled(block) && !confirm(`Eliminare il blocco "${block.title || i + 1}"?`)) return;
             state.details.splice(i, 1);
             textChanged();
             renderContent();
           }, { class: "cms-btn cms-btn--danger" }),
         ]),
         field("Titolo del blocco", input(block.title, (v) => { block.title = v; })),
-        field("Testo", textarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde."),
+        ...(block.type === "specs"
+          ? [$("p", { class: "cms-hint", text: "Righe come quella dei tag sotto il titolo: etichetta piccola + valore in verde." }), ...specsEditor(block)]
+          : [field("Testo", textarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde.")]),
       ]),
     );
-    const detailsSection = !gallery ? null : section("Blocchi di testo", [
+    const detailsSection = !gallery ? null : section("Blocchi di testo e dati tecnici", [
       ...blocks,
-      button("+ Aggiungi blocco di testo", () => { state.details.push({ title: "", text: "" }); textChanged(); renderContent(); }),
+      button("+ Aggiungi blocco di testo", () => { state.details.push({ type: "text", title: "", text: "" }); textChanged(); renderContent(); }),
+      button("+ Aggiungi blocco di dati tecnici", () => { state.details.push({ type: "specs", title: "Info", items: [{ label: "", value: "" }] }); textChanged(); renderContent(); }),
     ]);
 
     // Copertina

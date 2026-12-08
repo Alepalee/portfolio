@@ -434,13 +434,36 @@ document.addEventListener("DOMContentLoaded", () => {
     document.body.classList.contains("about-page") ||
     document.body.classList.contains("lavori-page")
   ) {
+    // Riga dei tag: Anno e Progetto mostrano solo il valore (l'etichetta resta per i lettori di schermo).
+    // Rifatto quando il CMS riscrive i dati del progetto.
+    const metaList = document.querySelector(".project-meta:not(.project-specs)");
+    if (metaList) {
+      const markMeta = () =>
+        metaList.querySelectorAll(".project-meta-item").forEach((item) => {
+          const label = (item.querySelector("dt")?.textContent || "").trim();
+          item.classList.toggle("is-value-only", /^(anno|progetto)$/i.test(label));
+        });
+      markMeta();
+      new MutationObserver(markMeta).observe(metaList, { childList: true });
+    }
+
     // Misura quanto spazio c'è sopra la prima schermata, così occupa esattamente l'altezza della finestra
     const hero = document.querySelector(".project-hero, .about-hero");
     if (hero) {
+      // Pagine progetto: la riga dei tag chiude la prima schermata. --hero-bottom = distanza della riga dal fondo
+      // della finestra (uguale a quella della navigazione dal bordo alto), --hero-lead = spazio già presente tra
+      // navigazione e titolo, ripetuto sopra i tag: titolo e copertina restano a metà tra navigazione e tag.
+      // Stile in style.css, sezione "PAGINE PROGETTO — RIGA DEI TAG E PRIMA SCHERMATA".
+      const nav = document.querySelector(".site-nav");
       const measureHero = () => {
         hero.style.removeProperty("--hero-top");
         const top = hero.getBoundingClientRect().top + window.scrollY;
         hero.style.setProperty("--hero-top", `${top}px`);
+        if (nav && document.body.classList.contains("project-page")) {
+          const navBox = nav.getBoundingClientRect();
+          hero.style.setProperty("--hero-bottom", `${Math.max(0, navBox.top + window.scrollY)}px`);
+          hero.style.setProperty("--hero-lead", `${Math.max(0, top - (navBox.bottom + window.scrollY))}px`);
+        }
       };
       measureHero();
       window.addEventListener("resize", measureHero);

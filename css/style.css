@@ -3442,3 +3442,131 @@ La foto accanto a "Alessio Palermo" non si vede. Per rimetterla: togliere questa
 body.home-page .home-portrait {
 display: none;
 }
+
+/* =========================================
+PAGINE PROGETTO — RIGA DEI TAG E PRIMA SCHERMATA
+Dati del progetto (<dl class="project-meta">, modificabili dal CMS in "Dati del progetto") come righe orizzontali
+separate da filetti: etichetta piccola + valore verde. Anno e Progetto mostrano solo il valore (.is-value-only,
+script.js). Un dato con più valori (più <dd>, es. Gruppo di lavoro) occupa una riga a sé: etichetta a sinistra,
+valori a destra.
+Prima schermata: la riga dei tag finisce sul fondo della finestra, distante dal bordo quanto la navigazione
+dal bordo alto (--hero-bottom); titolo e copertina stanno a metà tra navigazione e tag (--hero-lead).
+Misure da script.js (sezione PAGINE PROGETTO); 100svh = finestra con le barre del browser visibili (mobile).
+========================================= */
+body.project-page:not(.contact-page) .project-hero {
+justify-content: flex-start;
+min-height: calc(100vh - var(--hero-top, 14vw) - var(--hero-bottom, 2.5vw));
+min-height: calc(100svh - var(--hero-top, 14vw) - var(--hero-bottom, 2.5vw));
+padding-bottom: 0;
+}
+
+body.project-page:not(.contact-page) .project-hero > .project-header {
+margin-top: auto;
+margin-bottom: auto;
+}
+
+body.project-page .project-meta {
+--meta-rule: 2px;
+--meta-size: clamp(0.95rem, 1.45vw, 1.6rem);
+position: relative;
+display: flex;
+flex-wrap: wrap;
+justify-content: space-between;
+align-items: stretch;
+gap: 0 clamp(1.5rem, 6vw, 6.5rem);
+margin: var(--hero-lead, 2rem) 0 0;
+overflow: hidden; /* taglia i filetti delle righe alla larghezza del contenuto */
+border-bottom: var(--meta-rule) solid var(--tertiary-color);
+font-size: var(--meta-size);
+}
+
+body.project-page .project-meta-item {
+position: relative;
+display: flex;
+flex-direction: row;
+flex-wrap: wrap;
+align-items: center; /* etichetta piccola centrata in altezza sul valore */
+gap: 0.3em 0.45em;
+padding: 0.6em 0;
+}
+
+/* Filetto sopra ogni riga: ogni voce disegna una linea larghissima alla propria altezza,
+   le voci della stessa riga si sovrappongono e formano un'unica linea continua */
+body.project-page .project-meta-item::before {
+content: "";
+position: absolute;
+top: 0;
+left: -100vw;
+right: -100vw;
+height: var(--meta-rule);
+background: var(--tertiary-color);
+}
+
+body.project-page .project-meta dt {
+color: var(--tertiary-color);
+font-size: max(0.6rem, 0.56em);
+font-weight: 500;
+line-height: 1;
+text-align: left;
+text-transform: uppercase;
+white-space: nowrap;
+}
+
+body.project-page .project-meta .project-tag {
+display: inline;
+max-width: none;
+margin: 0;
+padding: 0;
+color: var(--accent);
+background: none;
+font-size: 1em;
+font-weight: 600;
+line-height: 1;
+text-transform: uppercase;
+}
+
+/* Anno e Progetto: solo il valore; l'etichetta resta leggibile dai lettori di schermo */
+body.project-page .project-meta-item.is-value-only dt {
+position: absolute;
+width: 1px;
+height: 1px;
+overflow: hidden;
+clip-path: inset(50%);
+white-space: nowrap;
+}
+
+/* Più valori: riga intera, etichetta a sinistra e valori raccolti a destra */
+body.project-page .project-meta-item:has(dd + dd) {
+flex-basis: 100%;
+column-gap: 0.9em;
+}
+
+body.project-page .project-meta-item:has(dd + dd) dt {
+margin-right: auto;
+}
+
+@media (max-width: 620px) {
+body.project-page .project-meta {
+column-gap: 1.25rem;
+}
+
+body.project-page .project-meta-item:has(dd + dd) dt {
+flex-basis: 100%;
+}
+}
+
+/* =========================================
+PAGINE PROGETTO — BLOCCHI DI DATI TECNICI
+Blocco del CMS "dati tecnici" (al posto di un blocco di testo): titolo verde come gli altri blocchi e, sotto,
+le righe etichetta + valore con lo stesso aspetto della riga dei tag (stesse regole di .project-meta),
+a tutta larghezza.
+========================================= */
+body.project-page .project-details--specs {
+row-gap: clamp(1rem, 2vw, 2rem);
+}
+
+body.project-page .project-details--specs .project-specs {
+grid-column: 1 / -1;
+justify-self: stretch;
+margin: 0;
+}
