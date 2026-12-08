@@ -518,7 +518,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // stessa animazione di Chi sono, le parole salgono dal basso una dopo l'altra quando il blocco entra nello schermo.
       // Stile in style.css, sezione "TESTI CHE SALGONO".
       document
-        .querySelectorAll(".project-intro, .project-details h2, .project-details p")
+        .querySelectorAll(".project-intro, .project-details h2, .project-details p, .contact-page .project-specs .project-tag")
         .forEach((element) => {
           if (element.querySelector(".letter") || !element.textContent.trim()) return;
           splitRichText(element);

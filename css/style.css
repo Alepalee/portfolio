@@ -3746,6 +3746,65 @@ text-align: center;
 }
 
 /* etichette vuote: non occupano spazio */
+/* Comparsa: i filetti si disegnano da sinistra a destra uno dopo l'altro e, appena tracciato ciascuno,
+   la voce sotto di esso sale dal basso (TESTI CHE SALGONO, script.js).
+   --line-delay: partenza del filetto sopra la voce; --swipe-delay: partenza della voce (300ms dopo).
+   L'ultimo filetto (sotto la terza voce) prende il posto del bordo inferiore dell'elenco. */
+body.contact-page .project-specs {
+--line-time: 600ms;
+border-bottom: 0;
+}
+
+body.contact-page .project-specs .project-meta-item:nth-child(1) { --line-delay: 150ms; --swipe-delay: 450ms; }
+body.contact-page .project-specs .project-meta-item:nth-child(2) { --line-delay: 300ms; --swipe-delay: 600ms; }
+body.contact-page .project-specs .project-meta-item:nth-child(3) { --line-delay: 450ms; --swipe-delay: 750ms; }
+
+body.contact-page .project-specs .project-meta-item::before,
+body.contact-page .project-specs::after {
+left: 0;
+right: 0;
+transform-origin: left center;
+}
+
+body.contact-page .project-specs::after {
+content: "";
+position: absolute;
+bottom: 0;
+height: var(--meta-rule);
+background: var(--tertiary-color);
+--line-delay: 600ms;
+}
+
+/* prima che il blocco entri nello schermo i filetti non ci sono */
+body.contact-page .project-reveal .project-specs .project-meta-item::before,
+body.contact-page .project-reveal .project-specs::after {
+transform: scaleX(0);
+}
+
+body.contact-page .project-reveal.is-visible .project-specs .project-meta-item::before,
+body.contact-page .project-reveal.is-visible .project-specs::after {
+animation: contact-line-draw var(--line-time) cubic-bezier(0.65, 0, 0.35, 1) var(--line-delay, 0ms) forwards;
+}
+
+/* Maschere: titolo e voci salgono dal basso ma restano tagliati al bordo inferiore del proprio spazio,
+   così non attraversano i filetti né si sovrappongono tra loro (si taglia solo il lato inferiore) */
+body.contact-page .landing-content .works-title,
+body.contact-page .project-specs .project-meta-item {
+clip-path: inset(-100vh -100vw 0 -100vw);
+}
+
+@keyframes contact-line-draw {
+to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+body.contact-page .project-reveal .project-specs .project-meta-item::before,
+body.contact-page .project-reveal .project-specs::after {
+transform: none;
+animation: none;
+}
+}
+
 body.contact-page .project-specs dt:empty {
 display: none;
 }
