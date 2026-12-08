@@ -7,12 +7,36 @@
 
 // Sfondo animato a pixel verdi (tutte le pagine, home compresa): codice in js/background.js
 // INTERRUTTORE: true = sfondo animato attivo, false = disattivato (pagine con lo sfondo normale)
-const SFONDO_ANIMATO = true;
+const SFONDO_ANIMATO = false;
 (() => {
   if (!SFONDO_ANIMATO || !document.body) return;
   const script = document.createElement("script");
   script.src = "js/background.js";
   document.head.appendChild(script);
+})();
+
+// PULSANTE TEMA — interruttore verticale in alto a destra, sulla riga della navigazione;
+// a sinistra la scritta della modalità attiva su due righe ("Light" / "mode" oppure "Dark" / "mode").
+// Il tema si applica in js/theme.js; colori del tema scuro e stile dell'interruttore in style.css ("TEMA SCURO").
+(() => {
+  const nav = document.querySelector(".site-nav");
+  if (!nav || !window.siteTheme || nav.querySelector(".theme-toggle")) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "theme-toggle";
+  button.setAttribute("role", "switch");
+  button.setAttribute("aria-label", "Dark mode");
+  button.innerHTML =
+    '<span class="theme-toggle-text theme-toggle-light" aria-hidden="true"><span>Light</span><span>mode</span></span>' +
+    '<span class="theme-toggle-text theme-toggle-dark" aria-hidden="true"><span>Dark</span><span>mode</span></span>' +
+    '<span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-knob"></span></span>';
+  const sync = () => button.setAttribute("aria-checked", String(window.siteTheme.get() === "dark"));
+  button.addEventListener("click", () => {
+    window.siteTheme.set(window.siteTheme.get() === "dark" ? "light" : "dark");
+    sync();
+  });
+  sync();
+  nav.append(button);
 })();
 
 // Redirect per compatibilità con i vecchi link a index.html#lavori
@@ -687,9 +711,12 @@ const coverSwipe = (wipe, img, show = true, { delay = 0, half = COVER_SWIPE.half
      sempre all'immagine visibile.
    - L'inquadratura (zoom e posizione) scelta nel CMS arriva da data-home-style.
    ========================================================================== */
+// INTERRUTTORE: true = immagini dei progetti nella home attive, false = disattivate (lo spazio tra le parole resta vuoto)
+const IMMAGINI_HOME = false;
+
 document.addEventListener("DOMContentLoaded", () => {
   const cover = document.querySelector(".home-cover");
-  if (!cover) return;
+  if (!cover || !IMMAGINI_HOME) return;
   const img = cover.querySelector(".home-cover-img");
   const wipe = cover.querySelector(".home-cover-wipe");
 
@@ -1932,12 +1959,12 @@ document.addEventListener("DOMContentLoaded", () => {
 })();
 
 /* ==========================================================================
-   TITOLI A TUTTA LARGHEZZA E COPERTINA IN ALTO A DESTRA (pagine interne, non la home)
+   TITOLI A TUTTA LARGHEZZA E COPERTINA ACCANTO AL TITOLO (pagine interne, non la home)
    Progetti: tutti i titoli hanno la stessa dimensione (--title-fit in style.css), ridotta solo se una parola
    non starebbe nella riga; allineati a sinistra.
-   La copertina va in alto a destra nella pagina, allineata alla navigazione.
+   La larghezza del titolo è divisa in 4 colonne: il titolo nelle prime 3, la copertina nella quarta (alta quanto il titolo).
    Lavori, Contatti, Chi sono: dimensione --header-fit, blocco centrato, fascia color accent.
-   Stile in style.css, sezione "TITOLI GRANDI E COPERTINA IN ALTO A DESTRA".
+   Stile in style.css, sezione "TITOLI GRANDI E COPERTINA ACCANTO AL TITOLO".
    L'HTML non cambia (solo classi e stili aggiunti dallo script). Anche nel CMS il layout resta questo:
    quando il CMS riscrive il titolo, le misure si rifanno sul testo nuovo.
    ========================================================================== */
@@ -2019,12 +2046,8 @@ document.addEventListener("DOMContentLoaded", () => {
       keep.append(prev, gap, dash);
       space.remove();
     });
-    // Copertina in alto a destra, allineata alla navigazione
-    const cover = getCover();
-    if (cover) {
-      header.classList.add("has-corner-cover");
-      if (!cover.complete) cover.addEventListener("load", () => fit(), { once: true });
-    }
+    // Copertina nella 4ª colonna accanto al titolo (posizione e misure solo in style.css)
+    if (getCover()) header.classList.add("has-side-cover");
   };
 
   // Progetti: dimensione --title-fit (style.css) × larghezza della pagina, uguale per tutti i titoli;
@@ -2065,20 +2088,27 @@ document.addEventListener("DOMContentLoaded", () => {
     body.classList.add("has-accent-band");
   };
 
-  // Copertina in alto a destra: in alto allineata alla navigazione, a destra al bordo del contenuto
-  const updateCover = () => {
-    const cover = getCover();
-    if (!cover || !header.classList.contains("has-corner-cover")) return;
-    const nav = document.querySelector(".site-nav");
-    const parent = cover.offsetParent;
-    if (!nav || !parent) return;
-    const box = parent.getBoundingClientRect();
+  // Allineamento ottico: ogni lettera ha un piccolo margine vuoto prima del tratto (a 150px circa 10px per la "P"),
+  // quindi il titolo sembrava rientrato rispetto ai riquadri della navigazione e ai tag. La prima lettera di ogni riga
+  // si sposta a sinistra di quel margine, così il tratto parte esattamente dal bordo sinistro del contenuto.
+  const inkCanvas = document.createElement("canvas").getContext("2d");
+  const alignInk = () => {
+    const letters = [...title.querySelectorAll(".works-reveal-word")].map((word) => word.querySelector(".works-reveal-letter"));
+    letters.forEach((letter) => letter && letter.style.removeProperty("margin-left"));
+    const style = getComputedStyle(title);
+    const size = parseFloat(style.fontSize) || 0;
+    if (!size || !letters.length) return;
+    inkCanvas.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
+    const left = title.getBoundingClientRect().left;
     const scale = zoom();
-    body.style.setProperty("--cover-top", `${Math.round((nav.getBoundingClientRect().top - box.top) / scale)}px`);
-    body.style.setProperty("--cover-right", `${Math.round((box.right - page.getBoundingClientRect().right) / scale)}px`);
-    // Non scende sul titolo: al massimo fino a poco sopra la prima riga
-    const free = (title.getBoundingClientRect().top - nav.getBoundingClientRect().top) / scale - 16;
-    body.style.setProperty("--cover-max-height", `${Math.max(0, Math.round(free))}px`);
+    letters.forEach((letter) => {
+      if (!letter) return;
+      // solo le parole che iniziano una riga (attaccate al bordo sinistro del titolo)
+      if (Math.abs(letter.getBoundingClientRect().left - left) > 1 * scale) return;
+      const char = style.textTransform === "uppercase" ? letter.textContent.toUpperCase() : letter.textContent;
+      const bearing = -inkCanvas.measureText(char).actualBoundingBoxLeft; // margine vuoto prima del tratto (px)
+      if (bearing > 0) letter.style.marginLeft = `${(-bearing / size).toFixed(4)}em`;
+    });
   };
 
   const fit = () => {
@@ -2115,8 +2145,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     size = Math.floor(size * 0.995 * 100) / 100;
     title.style.fontSize = `${size}px`;
-
-    updateCover();
+    alignInk();
   };
 
   if (!isProject) title.classList.add("is-full-width");

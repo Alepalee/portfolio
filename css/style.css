@@ -3052,11 +3052,11 @@ margin-bottom: -0.18em;
 
 
 /* =========================================
-TITOLI GRANDI E COPERTINA IN ALTO A DESTRA (pagine interne, non la home)
+TITOLI GRANDI E COPERTINA ACCANTO AL TITOLO (pagine interne, non la home)
 script.js (sezione "TITOLI A TUTTA LARGHEZZA") aggiunge .is-fitted.
 Lavori, Contatti, Chi sono (.is-full-width): stessa dimensione per tutti (--header-fit).
 Progetti: tutti i titoli hanno la stessa dimensione (--title-fit), allineati a sinistra.
-Pagine progetto: la copertina va in alto a destra nella pagina, allineata alla navigazione.
+Pagine progetto: titolo nelle prime 3 colonne su 4, copertina nella quarta, alta quanto il titolo.
 Con il CMS in modifica (body.cms-active) tutto torna alla disposizione normale.
 ========================================= */
 /* --title-fit: dimensione dei titoli dei progetti in proporzione alla larghezza del contenuto (0.105 = 10,5%):
@@ -3135,20 +3135,33 @@ display: inline-block;
 width: 0.25em;
 }
 
-/* Copertina in alto a destra, allineata alla navigazione (in alto) e al bordo destro del contenuto.
-   Posizione calcolata da script.js (--cover-top, --cover-right); per la dimensione cambia width e height:
-   l'immagine si adatta per intero dentro il box, appoggiata in alto a destra. */
-body.project-page .project-header.has-corner-cover .project-cover {
+/* Pagine progetto: la larghezza del titolo è divisa in 4 colonne (separate da --cover-gap).
+   Il titolo occupa al massimo le prime 3; la copertina sta nella quarta: riquadro largo quanto la colonna
+   e alto quanto il titolo, immagine intera dentro il riquadro (o a riempimento, se scelto nel CMS).
+   Il titolo è l'unico elemento nel flusso: l'altezza del riquadro è quella del testo. */
+body.project-page .project-header.has-side-cover {
+--cover-gap: clamp(0.75rem, 1.5vw, 1.5rem);
+position: relative;
+}
+
+/* fine della 3ª colonna: 3 colonne + 2 spazi = 75% - 0,25 × spazio */
+body.project-page .landing-content .project-header.has-side-cover .works-title.is-fitted {
+flex: none;
+width: calc(75% - var(--cover-gap) * 0.25);
+}
+
+/* 4ª colonna: larga (100% - 3 spazi) / 4, alta quanto il titolo */
+body.project-page .project-header.has-side-cover .project-cover {
 position: absolute;
-top: var(--cover-top, 0px);
-right: var(--cover-right, 0px);
-width: clamp(8rem, 22vw, 22rem);
-height: clamp(5rem, 12vw, 12rem);
-max-height: var(--cover-max-height, none); /* mai sopra il titolo (script.js) */
+top: 0;
+right: 0;
+width: calc(25% - var(--cover-gap) * 0.75);
+height: 100%;
 max-width: none;
+max-height: none;
 margin: 0;
-object-fit: contain;
-object-position: right top;
+object-fit: contain; /* immagine intera (loghi compresi); "riempi" scelto nel CMS la ritaglia (stile sull'immagine) */
+object-position: center;
 }
 
 /* =========================================
@@ -3324,4 +3337,105 @@ aspect-ratio: var(--home-image-ratio);
 overflow: hidden;
 transform: translateY(-50%);
 pointer-events: none;
+}
+
+/* =========================================
+TEMA SCURO E PULSANTE DEL TEMA
+Il tema chiaro sono i colori di :root (inizio file). Il tema scuro scambia sfondo e testo;
+lo attiva js/theme.js (html[data-theme="dark"]), il pulsante lo crea script.js ("PULSANTE TEMA").
+Pulsante: in alto a destra sulla riga della navigazione, stesso aspetto dei riquadri della navigazione
+(stesso riempimento verde che sale all'hover).
+========================================= */
+html[data-theme="dark"] {
+--secondary-color: #000000;
+--tertiary-color: #f7f4da;
+color-scheme: dark;
+}
+
+.works-mode-header.site-nav {
+width: 100%;
+}
+
+/* Interruttore verticale, alto come i riquadri della navigazione (centrato su di loro).
+   Si vede solo la scritta della modalità attiva; il quadratino sta in alto (Light) o in basso (Dark). */
+.theme-toggle {
+position: absolute;
+top: 0;
+right: 0;
+display: flex;
+align-items: center;
+gap: 0.5rem;
+height: 1.34em; /* = altezza dei riquadri della navigazione (testo 1em + padding 0.17em sopra e sotto) */
+margin: 0;
+padding: 0;
+border: 0;
+color: var(--tertiary-color);
+background: none;
+font: inherit;
+cursor: pointer;
+animation: box-reveal 300ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+transform-origin: right center;
+}
+
+/* Scritta su due righe: "Light" / "Dark" sopra, "mode" sotto */
+.theme-toggle-text {
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+font-size: 0.68rem;
+font-weight: 600;
+line-height: 1.05;
+text-transform: uppercase;
+white-space: nowrap;
+}
+
+.theme-toggle[aria-checked="true"] .theme-toggle-light,
+.theme-toggle[aria-checked="false"] .theme-toggle-dark {
+display: none;
+}
+
+.theme-toggle-track {
+position: relative;
+display: block;
+width: max(0.6em, 0.85rem);
+height: 100%;
+border: 2px solid var(--tertiary-color);
+}
+
+/* Quadratino pieno del colore del testo (visibile anche sulla fascia verde): in alto = Light, in basso = Dark */
+.theme-toggle-knob {
+position: absolute;
+top: 2px;
+right: 2px;
+left: 2px;
+aspect-ratio: 1;
+background: currentColor;
+transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-toggle[aria-checked="true"] .theme-toggle-knob {
+/* altezza interna del binario (senza bordi) meno i margini del quadratino e il quadratino stesso */
+transform: translateY(calc(1.34em - 4px - 4px - 100%));
+}
+
+.theme-toggle:focus-visible {
+outline: 2px solid var(--accent);
+outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+.theme-toggle {
+animation: none;
+}
+.theme-toggle-knob {
+transition: none;
+}
+}
+
+/* =========================================
+HOME — FOTO NASCOSTA (per ora)
+La foto accanto a "Alessio Palermo" non si vede. Per rimetterla: togliere questa regola.
+========================================= */
+body.home-page .home-portrait {
+display: none;
 }

@@ -56,6 +56,7 @@
   let frameId = 0;
   let drawn = null; // zona del canvas disegnata nell'ultimo fotogramma
   let dirty = false;
+  let updateColor = () => {}; // impostato all'accensione
   let accent = "#6eff45"; // colore di quadrato e scia (--cursor-color), calcolato all'avvio da --accent e dallo sfondo
 
   /* --- Stato del quadrato --- */
@@ -361,17 +362,21 @@
       const hex = /^#([0-9a-f]{6})$/i.exec(ctx.fillStyle);
       return hex ? [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)) : null;
     };
-    const style = getComputedStyle(root);
-    const want = toRgb(style.getPropertyValue("--accent").trim() || "#6eff45") || [110, 255, 69];
-    const page = toRgb(style.getPropertyValue("--secondary-color").trim() || "#000") || [0, 0, 0];
-    const mix = want.map((a, i) => {
-      const b = page[i];
-      if (b + a <= 255) return b + a;
-      if (b - a >= 0) return b - a;
-      return Math.abs(b + a - 255) < Math.abs(b - a) ? 255 : 0; // nessuna soluzione esatta: la più vicina
-    });
-    accent = `rgb(${mix.join(", ")})`;
-    root.style.setProperty("--cursor-color", accent);
+    // ricalcolato anche quando si cambia tema (chiaro/scuro): lo sfondo della pagina cambia
+    updateColor = () => {
+      const style = getComputedStyle(root);
+      const want = toRgb(style.getPropertyValue("--accent").trim() || "#6eff45") || [110, 255, 69];
+      const page = toRgb(style.getPropertyValue("--secondary-color").trim() || "#000") || [0, 0, 0];
+      const mix = want.map((a, i) => {
+        const b = page[i];
+        if (b + a <= 255) return b + a;
+        if (b - a >= 0) return b - a;
+        return Math.abs(b + a - 255) < Math.abs(b - a) ? 255 : 0; // nessuna soluzione esatta: la più vicina
+      });
+      accent = `rgb(${mix.join(", ")})`;
+      root.style.setProperty("--cursor-color", accent);
+    };
+    updateColor();
 
     document.body.append(canvas, cursor);
     root.classList.add("has-site-cursor");
@@ -413,6 +418,8 @@
     points = [];
     if (ctx) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
   });
+
+  window.addEventListener("site-themechange", () => ctx && updateColor());
 
   if (document.body) sync();
   else document.addEventListener("DOMContentLoaded", sync);

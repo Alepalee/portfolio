@@ -77,16 +77,21 @@
     const hex = /^#([0-9a-f]{6})$/i.exec(probe.fillStyle);
     return hex ? [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)) : fallback;
   };
-  const style = getComputedStyle(root);
-  const accentRgb = toRgb(style.getPropertyValue("--accent").trim(), [0, 208, 108]);
-  const pageRgb = toRgb(style.getPropertyValue("--secondary-color").trim(), [0, 0, 0]);
-  // ImageData scrive i colori come RGBA; letti come Uint32 (little-endian) diventano 0xAABBGGRR
-  const palette = new Uint32Array(
-    SETTINGS.levels.map((k) => {
-      const [r, g, b] = pageRgb.map((p, i) => Math.round(p + (accentRgb[i] - p) * k));
-      return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
-    })
-  );
+  // ricalcolati anche quando si cambia tema (chiaro/scuro): lo sfondo della pagina cambia
+  let palette = null;
+  const buildPalette = () => {
+    const style = getComputedStyle(root);
+    const accentRgb = toRgb(style.getPropertyValue("--accent").trim(), [0, 208, 108]);
+    const pageRgb = toRgb(style.getPropertyValue("--secondary-color").trim(), [0, 0, 0]);
+    // ImageData scrive i colori come RGBA; letti come Uint32 (little-endian) diventano 0xAABBGGRR
+    palette = new Uint32Array(
+      SETTINGS.levels.map((k) => {
+        const [r, g, b] = pageRgb.map((p, i) => Math.round(p + (accentRgb[i] - p) * k));
+        return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+      })
+    );
+  };
+  buildPalette();
   const top = palette.length - 1;
 
   // Retinatura ordinata 4×4 (Bayer): i passaggi tra un verde e l'altro diventano trame di pixel
@@ -246,6 +251,10 @@
     { passive: true }
   );
 
+  window.addEventListener("site-themechange", () => {
+    buildPalette();
+    render(clock);
+  });
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
   const watch = (query, fn) => (query.addEventListener ? query.addEventListener("change", fn) : query.addListener(fn));
   watch(reducedMotion, refresh);
