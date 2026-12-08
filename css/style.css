@@ -3928,8 +3928,9 @@ text-decoration: none;
 
 .works-grid-frame {
 display: flex;
+flex: none;
 justify-content: center;
-width: 100%;
+width: calc(100% * var(--grid-scale, 1)); /* --grid-scale: dimensione scelta nel CMS (data-grid-scale); oltre il 100% esce dalla casella, centrata */
 }
 
 .works-grid-img {
@@ -3937,7 +3938,7 @@ display: block;
 width: auto;
 height: auto;
 max-width: 90%;
-max-height: var(--grid-img-h);
+max-height: calc(var(--grid-img-h) * var(--grid-scale, 1));
 transition: filter 300ms ease;
 }
 

@@ -365,6 +365,7 @@
         home: link?.getAttribute("data-home") || "", // immagine mostrata nella home (scelta dal CMS)
         homeStyle: link?.getAttribute("data-home-style") || "", // sua inquadratura (zoom e posizione)
         grid: link?.getAttribute("data-grid") || "", // immagine alternativa per la vista a griglia (facoltativa)
+        gridScale: link?.getAttribute("data-grid-scale") || "", // sua dimensione nella griglia, in % (vuoto = 100)
         name: pick(".unified-project-name"),
         year: pick(".unified-project-year"),
         category: pick(".unified-project-category"),
@@ -389,7 +390,8 @@
         const home =
           (item.home ? ` data-home="${escAttr(item.home)}"` : "") +
           (item.home && item.homeStyle ? ` data-home-style="${escAttr(item.homeStyle)}"` : "") +
-          (item.grid ? ` data-grid="${escAttr(item.grid)}"` : "");
+          (item.grid ? ` data-grid="${escAttr(item.grid)}"` : "") +
+          (item.gridScale ? ` data-grid-scale="${escAttr(item.gridScale)}"` : "");
         return [
           `${i1}<li class="unified-project-item">`,
           `${i2}<a class="unified-project-link" href="${escAttr(item.href)}"${preview}${home}>`,

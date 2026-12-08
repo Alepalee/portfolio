@@ -608,6 +608,48 @@ body.cms-split .cms-stage-inner > .landing-page {
   object-fit: contain;
 }
 
+/* Dimensione nella griglia: riquadro tratteggiato = casella della griglia (proporzioni come su desktop) */
+.cms-grid-scale {
+  margin-top: 14px;
+}
+
+.cms-grid-scale-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  margin: 8px 0;
+  overflow: hidden;
+  border: 1px solid #fff;
+  background: #000;
+}
+
+.cms-grid-scale-cell {
+  --grid-scale: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 100px;
+  height: 80px;
+  outline: 1px dashed rgba(255, 255, 255, 0.7);
+}
+
+.cms-grid-scale-frame {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: calc(100px * var(--grid-scale));
+}
+
+.cms-grid-scale-frame img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 90%;
+  max-height: calc(80px * var(--grid-scale));
+}
+
 .cms-home-thumbs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));

@@ -2260,6 +2260,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const src = link.getAttribute("data-grid") || link.getAttribute("data-home") || link.getAttribute("data-preview");
     const item = document.createElement("li");
     item.className = "works-grid-item";
+    // dimensione scelta nel CMS (data-grid-scale, in %): ingrandisce o rimpicciolisce l'immagine nella sua casella
+    const scale = parseFloat(link.getAttribute("data-grid-scale"));
+    if (scale > 0 && scale !== 100) item.style.setProperty("--grid-scale", String(scale / 100));
     const a = document.createElement("a");
     a.className = "works-grid-link";
     a.href = link.getAttribute("href");

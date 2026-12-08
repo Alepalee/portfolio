@@ -128,6 +128,7 @@
     // immagine alternativa per la vista a griglia di Lavori (data-grid in lavori.html): { src, file?, blobUrl? };
     // null = nella griglia si usa l'immagine della home
     grid: null,
+    gridScale: 100, // dimensione dell'immagine nella griglia, in % (data-grid-scale; 100 = normale)
     originalSrcs: new Set(),
     selected: null,
     // interfaccia
@@ -1067,6 +1068,7 @@
     const gridSection = isProject && state.listing
       ? section("Immagine alternativa per visualizzazione griglia", [
           ui.gridPicker,
+          gridScaleControl(),
           $("p", {
             class: "cms-hint",
             text: "Usata solo nella vista Griglia della pagina Lavori, con le sue proporzioni (orizzontale o verticale). Senza immagine alternativa la griglia usa l'immagine della home.",
@@ -1315,6 +1317,7 @@
     state.grid = image;
     markDirty();
     if (ui.gridPicker) fillGridPicker(ui.gridPicker);
+    if (ui.showGridScale) ui.showGridScale();
   };
 
   // Anteprima con le proporzioni dell'immagine (nessun ritaglio) + carica / sostituisci / elimina
@@ -1336,6 +1339,47 @@
         current ? button("Elimina", () => setGrid(null), { class: "cms-btn cms-btn--danger" }) : null,
       ]),
     );
+  };
+
+  // Dimensione nella griglia (50–200%): anteprima in un riquadro grande come una casella della griglia
+  // (tratteggiato); oltre il 100% l'immagine esce dalla casella, come succede nella pagina Lavori
+  const GRID_SCALE_MIN = 50;
+  const GRID_SCALE_MAX = 200;
+  const gridScaleControl = () => {
+    const value = $("span", { class: "cms-frame-value" });
+    const img = $("img", { alt: "" });
+    const cell = $("div", { class: "cms-grid-scale-cell" }, [$("div", { class: "cms-grid-scale-frame" }, [img])]);
+    const input = $("input", { type: "range", min: String(GRID_SCALE_MIN), max: String(GRID_SCALE_MAX), step: "5" });
+    const show = () => {
+      const scale = state.gridScale;
+      input.value = String(scale);
+      value.textContent = ` ${scale}%`;
+      cell.style.setProperty("--grid-scale", String(scale / 100));
+      const current = state.grid || state.home;
+      const url = current ? current.blobUrl || current.src : "";
+      img.hidden = !url;
+      if (url && img.getAttribute("src") !== url) img.src = url;
+    };
+    input.addEventListener("input", () => {
+      state.gridScale = Number(input.value);
+      markDirty();
+      show();
+    });
+    ui.showGridScale = show;
+    show();
+    return $("div", { class: "cms-grid-scale" }, [
+      $("label", { class: "cms-field" }, [$("span", { class: "cms-frame-label" }, [document.createTextNode("Dimensione nella griglia"), value]), input]),
+      $("div", { class: "cms-grid-scale-stage" }, [cell]),
+      $("div", { class: "cms-inline" }, [
+        button("Ripristina 100%", () => {
+          if (state.gridScale === 100) return;
+          state.gridScale = 100;
+          markDirty();
+          show();
+        }),
+      ]),
+      $("p", { class: "cms-hint", text: "Il riquadro tratteggiato è lo spazio di una copertina nella griglia: sotto il 100% l'immagine si rimpicciolisce, sopra il 100% si ingrandisce e può uscire dal riquadro." }),
+    ]);
   };
 
   const pickCover = () =>
@@ -1558,6 +1602,7 @@
           entry.home = state.home && state.home.src ? state.home.src : "";
           entry.homeStyle = entry.home ? framingStyle(state.homeFraming) : "";
           entry.grid = state.grid && state.grid.src ? state.grid.src : "";
+          entry.gridScale = state.gridScale !== 100 ? String(state.gridScale) : "";
           const updated = core.renderLavori(lavori, items);
           if (updated !== lavori) {
             changes.push({ path: "lavori.html", content: updated });
@@ -1677,6 +1722,8 @@
       state.home = entry && entry.home ? parsed.rows.flatMap((row) => row.images).find((image) => image.src === entry.home) || { src: entry.home } : null;
       state.homeFraming = parseFraming(entry ? entry.homeStyle : "");
       state.grid = entry && entry.grid ? { src: entry.grid } : null;
+      const gridScale = parseInt(entry && entry.gridScale, 10);
+      state.gridScale = gridScale >= GRID_SCALE_MIN && gridScale <= GRID_SCALE_MAX ? gridScale : 100;
       state.originalSrcs = collectSrcs();
       readCoverDefault();
       showCover();
