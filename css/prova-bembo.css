@@ -74,3 +74,9 @@ body.project-page .project-meta dt {
 footer > p {
   font-size: 1.15em;
 }
+
+/* Numero del caricamento (home) in Funnel Display, col peso della versione Funnel */
+.page-loader,
+.page-loader * {
+  font-family: "Funnel Display", sans-serif !important;
+}
