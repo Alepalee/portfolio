@@ -28,10 +28,10 @@
     cell: lowEnd ? 6 : 3, // lato di ogni pixel dello sfondo (px CSS)
     fps: lowEnd ? 12 : 20, // aggiornamenti al secondo: il movimento è lento, non serve di più
     scale: 800, // grandezza delle "nuvole" (px): più alto = forme più ampie
-    speed: 0.1, // velocità con cui la forma si trasforma
+    speed: 0.01, // velocità con cui la forma si trasforma
     drift: [0.018, -0.011], // lento scorrimento in diagonale
     warp: 10, // quanto le forme si deformano e si torcono
-    levels: [0, 0.07, 0.14, 0.21, 0.28], // intensità del verde per ogni livello (0 = nero della pagina)
+    levels: [0, 0.1, 0.2, 0.3, 0.5], // intensità del verde per ogni livello (0 = nero della pagina)
     coarse: 8, // il rumore si calcola ogni 8 pixel e si interpola: molti meno calcoli
   };
 

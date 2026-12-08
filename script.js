@@ -7,7 +7,7 @@
 
 // Sfondo animato a pixel verdi (tutte le pagine, home compresa): codice in js/background.js
 // INTERRUTTORE: true = sfondo animato attivo, false = disattivato (pagine con lo sfondo normale)
-const SFONDO_ANIMATO = false;
+const SFONDO_ANIMATO = true;
 (() => {
   if (!SFONDO_ANIMATO || !document.body) return;
   const script = document.createElement("script");
