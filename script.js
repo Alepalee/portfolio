@@ -2125,7 +2125,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!width) return;
     const ratio = parseFloat(getComputedStyle(title).getPropertyValue("--title-fit")) || 0.105;
     const target = page.clientWidth * ratio;
-    title.style.lineHeight = "0.88";
+    title.style.lineHeight = getComputedStyle(title).getPropertyValue("--title-leading").trim() || "0.78";
 
     const overflows = (size) => {
       title.style.fontSize = `${size}px`;

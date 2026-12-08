@@ -42,7 +42,7 @@ font-display: swap;
 1. Shared Global Styles & Reset
 ========================================================================== */
 :root {
---accent: #00d06c; /* verde acido: unico colore di accento del sito */
+--accent: #00d068; /* verde acido: unico colore di accento del sito */
 --primary-bg-color: var(--accent);
 --primary-solid: var(--accent);
 --secondary-color: #f7f4da;
@@ -3064,6 +3064,9 @@ Con il CMS in modifica (body.cms-active) tutto torna alla disposizione normale.
    Uguale per tutti; script.js la riduce solo se una parola non starebbe nella riga. */
 .works-title {
 --title-fit: 0.105;
+/* interlinea dei titoli dei progetti: le maiuscole sono alte 0.675 em (101px a 150px), quindi con 0.742
+   tra la base di una riga e la cima delle maiuscole della riga sotto restano 10px a 150px (in proporzione sugli altri schermi) */
+--title-leading: 0.742;
 }
 
 body .landing-content .works-title.is-fitted {
