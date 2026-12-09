@@ -3724,7 +3724,7 @@ body.contact-page .project-specs {
 
 body.contact-page .project-specs .project-tag,
 body.contact-page .project-specs .project-tag * {
-font-family: "Funnel Display", sans-serif !important; /* !important: vince su css/funnel-sans.css */
+font-family: "Funnel Sans", sans-serif !important; /* !important: vince su css/funnel-sans.css */
 font-weight: 700;
 }
 
@@ -3829,6 +3829,7 @@ min-height: calc(100dvh - 8dvh); /* finestra meno i margini sopra e sotto (4dvh 
 body.contact-page .project-specs .text-link {
 position: relative;
 border-bottom: 0;
+background: none;
 }
 
 /* fuori dal flusso (a sinistra della parola), così non sposta la parola dal centro */
@@ -4119,3 +4120,77 @@ opacity: 1;
 transition: none;
 }
 }
+
+/* =========================================
+GALLERIA — GRIGLIA PERSONALIZZATA (scelta nel CMS)
+Riga "Griglia" con numero di colonne scelto (grid-cols-2/3/4; senza classe = 2 colonne), spazi vuoti
+(.project-gallery-empty) e disposizione sfalsata (.is-staggered): le colonne pari scendono di
+--gallery-stagger (percentuale della larghezza di una casella: 50% = mezza casella quadrata).
+Senza larghezza scelta nel CMS, le griglie a 3 e 4 colonne sono più larghe di quella a 2 (56%).
+========================================= */
+.project-gallery-row--grid.grid-cols-3 {
+grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.project-gallery-row--grid.grid-cols-4 {
+grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (min-width: 901px) {
+.project-gallery-row--grid.grid-cols-3:not([style*="--row-width"]) {
+width: 78%;
+}
+
+.project-gallery-row--grid.grid-cols-4:not([style*="--row-width"]) {
+width: 100%;
+}
+}
+
+.project-gallery-empty {
+display: block;
+min-width: 0;
+}
+
+.project-gallery-row--grid.is-staggered {
+--gallery-stagger: 50%;
+align-items: start;
+}
+
+.project-gallery-row--grid.is-staggered:not(.grid-cols-3) > :nth-child(2n),
+.project-gallery-row--grid.grid-cols-3.is-staggered > :nth-child(3n + 2) {
+margin-top: var(--gallery-stagger);
+}
+
+/* =========================================
+PAGINE PROGETTO — TESTO PRINCIPALE PIÙ GRANDE
+Bandiera a sinistra, il 20% più grande di --size-intro (carattere: css/funnel-sans.css).
+Per cambiare la dimensione modifica solo il moltiplicatore.
+========================================= */
+body.project-page:not(.contact-page) .project-intro {
+font-size: calc(var(--size-intro) * 1.2);
+/* il riquadro del testo parte dall'altezza delle maiuscole e finisce sulla linea di base dell'ultima riga:
+   i margini uguali sopra e sotto diventano spazi visivamente uguali (browser senza supporto: come prima) */
+text-box: trim-both cap alphabetic;
+}
+
+/* =========================================
+LINK NEI TESTI — SOTTOLINEATURA PIÙ SPESSA E PIÙ VICINA
+La linea è uno sfondo (non un bordo): così si può avvicinare al testo e attraversa comunque le parole animate.
+--link-thickness: spessore (1px in più di prima); --link-lift: quanto la linea sale rispetto al fondo
+del riquadro del testo (0 = dove stava il bordo; più alto = più vicina alle lettere).
+========================================= */
+.text-link,
+.link-green {
+--link-thickness: calc(max(1px, 0.06em) + 1px);
+--link-lift: calc(0.12em - 2px);
+border-bottom: 0;
+background-image: linear-gradient(currentColor, currentColor);
+background-repeat: no-repeat;
+background-size: 100% var(--link-thickness);
+background-position: left 0 bottom var(--link-lift);
+}
+
+.link-green {
+--link-thickness: calc(max(1.5px, 0.06em) + 1px);
+}
+

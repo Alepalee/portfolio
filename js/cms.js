@@ -30,6 +30,10 @@
   const MAX_SIDE = 2400; // lato massimo delle immagini ottimizzate (px)
   const LAYOUTS = { full: "Intera", pair: "Coppia", center: "Centrata", grid: "Griglia" };
   const WIDTHS = ["", "100%", "90%", "80%", "70%", "60%", "56%", "50%", "40%"];
+  // Disposizione "Griglia": colonne × righe scelte nel CMS (fino a 4×4), spazi vuoti e disposizione sfalsata
+  const GRID_COLS = [2, 3, 4];
+  const GRID_ROWS = [1, 2, 3, 4];
+  const emptySlot = () => ({ empty: true, src: "", alt: "", ratio: "", fit: "", pos: "" });
   const RATIOS = ["", "1 / 1", "4 / 5", "3 / 4", "2 / 3", "4 / 3", "3 / 2", "16 / 9", "21 / 9"];
 
   /* ---------- Pagina corrente ---------- */
@@ -152,13 +156,20 @@
     const rows = [...doc.querySelectorAll(".project-gallery > .project-gallery-row")].map((row) => ({
       layout: (row.className.match(/project-gallery-row--([\w-]+)/) || [])[1] || "full",
       width: row.style.getPropertyValue("--row-width").trim(),
-      images: [...row.querySelectorAll("img")].map((img) => ({
-        src: img.getAttribute("src") || "",
-        alt: img.getAttribute("alt") || "",
-        ratio: img.style.aspectRatio || "",
-        fit: img.style.objectFit || "",
-        ...parseFraming(img.getAttribute("style")), // pos e zoom
-      })),
+      cols: parseInt((row.className.match(/\bgrid-cols-(\d)\b/) || [])[1], 10) || 0, // 0 = griglia standard (2 colonne)
+      stagger: row.classList.contains("is-staggered"),
+      // immagini e spazi vuoti della griglia, nell'ordine della pagina
+      images: [...row.querySelectorAll("img, .project-gallery-empty")].map((img) =>
+        img.classList.contains("project-gallery-empty")
+          ? emptySlot()
+          : {
+              src: img.getAttribute("src") || "",
+              alt: img.getAttribute("alt") || "",
+              ratio: img.style.aspectRatio || "",
+              fit: img.style.objectFit || "",
+              ...parseFraming(img.getAttribute("style")), // pos e zoom
+            },
+      ),
     }));
     const cover = doc.querySelector(".project-cover");
     const title = doc.querySelector(".works-title");
@@ -238,18 +249,30 @@
     return parts.join("; ");
   };
 
+  // Classi di una riga: disposizione + (solo griglia) numero di colonne e disposizione sfalsata
+  const rowClass = (row) => {
+    const grid = row.layout === "grid";
+    return (
+      `project-gallery-row project-gallery-row--${row.layout}` +
+      (grid && row.cols ? ` grid-cols-${row.cols}` : "") +
+      (grid && row.stagger ? " is-staggered" : "")
+    );
+  };
+
   const galleryMarkup = (indent) =>
     state.rows
-      .filter((row) => row.images.length > 0)
+      .filter((row) => row.images.some((img) => !img.empty))
       .map((row) => {
         const rowStyle = row.width ? ` style="--row-width: ${escAttr(row.width)}"` : "";
         const images = row.images
+          .filter((img) => !img.empty || row.layout === "grid")
           .map((img) => {
+            if (img.empty) return `${indent}  <span class="project-gallery-empty" aria-hidden="true"></span>`;
             const style = imageStyle(img);
             return `${indent}  <img src="${escAttr(img.src)}" alt="${escAttr(img.alt)}" loading="lazy"${style ? ` style="${escAttr(style)}"` : ""}>`;
           })
           .join("\n");
-        return `${indent}<div class="project-gallery-row project-gallery-row--${row.layout}"${rowStyle}>\n${images}\n${indent}</div>`;
+        return `${indent}<div class="${rowClass(row)}"${rowStyle}>\n${images}\n${indent}</div>`;
       })
       .join("\n");
 
@@ -700,10 +723,15 @@
     gallery.replaceChildren();
 
     state.rows.forEach((row, r) => {
-      const rowEl = $("div", { class: `project-gallery-row project-gallery-row--${row.layout}` });
+      const rowEl = $("div", { class: rowClass(row) });
+      const isGrid = row.layout === "grid";
       if (row.width) rowEl.style.setProperty("--row-width", row.width);
 
       row.images.forEach((img, i) => {
+        if (img.empty) {
+          rowEl.append(emptySlotItem(row, r, i));
+          return;
+        }
         const isSelected = state.view === "image" && state.selected && state.selected.row === r && state.selected.index === i;
         const imageEl = $("img", { src: img.blobUrl || img.src, alt: img.alt, draggable: "false" });
         const style = imageStyle(img);
@@ -752,6 +780,15 @@
               button("→", (e) => { e.stopPropagation(); if (i < row.images.length - 1) moveImage(r, i, r, i + 2); }, { title: "Sposta a destra", disabled: i === row.images.length - 1 ? "" : null }),
               button("↑", (e) => { e.stopPropagation(); if (r > 0) moveImage(r, i, r - 1, state.rows[r - 1].images.length); }, { title: "Sposta nella riga sopra", disabled: r === 0 ? "" : null }),
               button("↓", (e) => { e.stopPropagation(); if (r < state.rows.length - 1) moveImage(r, i, r + 1, state.rows[r + 1].images.length); }, { title: "Sposta nella riga sotto", disabled: r === state.rows.length - 1 ? "" : null }),
+              isGrid
+                ? button("▢", (e) => {
+                    e.stopPropagation();
+                    row.images[i] = emptySlot();
+                    state.selected = null;
+                    markDirty();
+                    renderGallery();
+                  }, { title: "Togli l'immagine e lascia vuoto questo spazio della griglia" })
+                : null,
               button("✕", (e) => {
                 e.stopPropagation();
                 row.images.splice(i, 1);
@@ -785,13 +822,15 @@
 
       const bar = $("div", { class: "cms-row-bar" }, [
         $("span", { class: "cms-row-label", text: `Riga ${r + 1}` }),
-        select(Object.entries(LAYOUTS), row.layout, (value) => { row.layout = value; markDirty(); renderGallery(); }, "Disposizione"),
+        select(Object.entries(LAYOUTS), row.layout, (value) => { setLayout(row, value); markDirty(); renderGallery(); }, "Disposizione"),
+        ...(isGrid ? gridControls(row) : []),
         select(WIDTHS.map((w) => [w, w ? `Larghezza ${w}` : "Larghezza standard"]), row.width, (value) => { row.width = value; markDirty(); renderGallery(); }, "Larghezza"),
         button("↑", () => { if (r > 0) { state.rows.splice(r - 1, 0, state.rows.splice(r, 1)[0]); state.selected = null; markDirty(); renderGallery(); } }, { title: "Sposta riga in alto", disabled: r === 0 ? "" : null }),
         button("↓", () => { if (r < state.rows.length - 1) { state.rows.splice(r + 1, 0, state.rows.splice(r, 1)[0]); state.selected = null; markDirty(); renderGallery(); } }, { title: "Sposta riga in basso", disabled: r === state.rows.length - 1 ? "" : null }),
         button("+ Immagini", () => filePicker(true, (files) => addFiles(r, files))),
         button("Elimina riga", () => {
-          if (row.images.length && !confirm(`Eliminare la riga ${r + 1} e le sue ${row.images.length} immagini?`)) return;
+          const count = row.images.filter((img) => !img.empty).length;
+          if (count && !confirm(`Eliminare la riga ${r + 1} e le sue ${count} immagini?`)) return;
           state.rows.splice(r, 1);
           state.selected = null;
           markDirty();
@@ -805,7 +844,7 @@
     gallery.append(
       $("div", { class: "cms-add-row" }, [
         button("+ Nuova riga di immagini", () => {
-          state.rows.push({ layout: "full", width: "", images: [] });
+          state.rows.push({ layout: "full", width: "", cols: 0, stagger: false, images: [] });
           markDirty();
           renderGallery();
         }),
@@ -818,10 +857,117 @@
     updateToolbar();
   };
 
+  /* ---------- Griglia: dimensione, spazi vuoti, disposizione sfalsata ---------- */
+  // Cambiando disposizione gli spazi vuoti restano solo nelle griglie
+  const setLayout = (row, value) => {
+    row.layout = value;
+    if (value !== "grid") row.images = row.images.filter((img) => !img.empty);
+  };
+
+  const gridSize = (row) => {
+    const cols = row.cols || 2;
+    return { cols, rows: Math.max(1, Math.ceil(row.images.length / cols)) };
+  };
+
+  // Nuova dimensione: gli spazi mancanti diventano vuoti, quelli vuoti in eccesso in fondo spariscono
+  // (le immagini non vengono mai tolte: se sono più degli spazi continuano nelle righe successive)
+  const setGridSize = (row, cols, rows) => {
+    row.cols = cols;
+    const total = cols * rows;
+    while (row.images.length < total) row.images.push(emptySlot());
+    while (row.images.length > total && row.images[row.images.length - 1].empty) row.images.pop();
+    state.selected = null;
+    markDirty();
+    renderGallery();
+  };
+
+  const gridControls = (row) => {
+    const size = gridSize(row);
+    const options = GRID_ROWS.flatMap((rows) => GRID_COLS.map((cols) => [`${cols}x${rows}`, `Griglia ${cols}×${rows}`]));
+    const value = `${size.cols}x${size.rows}`;
+    if (!options.some(([v]) => v === value)) options.push([value, `Griglia ${size.cols}×${size.rows}`]);
+    return [
+      select(options, value, (v) => {
+        const [cols, rows] = v.split("x").map(Number);
+        setGridSize(row, cols, rows);
+      }, "Dimensione della griglia (colonne × righe)"),
+      $("label", { class: "cms-check", title: "Le colonne pari scendono di mezza casella" }, [
+        $("input", {
+          type: "checkbox",
+          checked: row.stagger ? "" : null,
+          onchange: (event) => {
+            row.stagger = event.target.checked;
+            row.cols = row.cols || 2;
+            markDirty();
+            renderGallery();
+          },
+        }),
+        $("span", { text: "Sfalsata" }),
+      ]),
+    ];
+  };
+
+  // Spazio vuoto della griglia: ci si può trascinare un'immagine (anche dal computer) o caricarne una
+  const emptySlotItem = (row, r, i) => {
+    const fill = (img) => {
+      row.images[i] = img;
+      state.selected = { row: r, index: i };
+      markDirty();
+      renderGallery();
+    };
+    const slot = $(
+      "div",
+      {
+        class: "cms-item cms-slot-empty",
+        "aria-label": `Spazio vuoto ${i + 1} della riga ${r + 1}`,
+        ondragover: (event) => {
+          if (!drag && !event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          slot.classList.add("is-drop-target");
+        },
+        ondragleave: () => slot.classList.remove("is-drop-target"),
+        ondrop: (event) => {
+          slot.classList.remove("is-drop-target");
+          event.preventDefault();
+          if (drag) {
+            // l'immagine trascinata prende questo spazio; dove stava resta uno spazio vuoto (se era in una griglia)
+            const from = state.rows[drag.row];
+            const img = from.images[drag.index];
+            if (from.layout === "grid") from.images[drag.index] = emptySlot();
+            else from.images.splice(drag.index, 1);
+            drag = null;
+            fill(img);
+          } else {
+            const file = [...event.dataTransfer.files].find((f) => f.type.startsWith("image/"));
+            if (file) fill(newImage(file));
+          }
+        },
+      },
+      [
+        $("span", { class: "cms-slot-label", text: "Spazio vuoto" }),
+        $("div", { class: "cms-inline" }, [
+          button("+ Immagine", () => filePicker(false, ([file]) => fill(newImage(file)))),
+          button("✕", () => {
+            row.images.splice(i, 1);
+            markDirty();
+            renderGallery();
+          }, { title: "Elimina lo spazio (le caselle successive scorrono indietro)", class: "cms-btn cms-btn--danger" }),
+        ]),
+      ],
+    );
+    return slot;
+  };
+
   const addFiles = (rowIndex, files) => {
     const images = files.filter((file) => file.type.startsWith("image/"));
     if (!images.length) return;
-    state.rows[rowIndex].images.push(...images.map(newImage));
+    const row = state.rows[rowIndex];
+    // in una griglia le nuove immagini occupano prima gli spazi vuoti, poi si aggiungono in fondo
+    images.map(newImage).forEach((img) => {
+      const free = row.layout === "grid" ? row.images.findIndex((slot) => slot.empty) : -1;
+      if (free >= 0) row.images[free] = img;
+      else row.images.push(img);
+    });
     markDirty();
     renderGallery();
   };
@@ -835,7 +981,8 @@
 
   const selectedImage = () => {
     const sel = state.selected;
-    return sel && state.rows[sel.row] ? state.rows[sel.row].images[sel.index] || null : null;
+    const img = sel && state.rows[sel.row] ? state.rows[sel.row].images[sel.index] || null : null;
+    return img && !img.empty ? img : null;
   };
 
   const updatePanels = () => {
@@ -919,7 +1066,7 @@
       $("section", { class: "cms-section" }, [
         sectionTitle("Dimensioni e posizione"),
         $("div", { class: "cms-two" }, [
-          field("Disposizione riga", select(Object.entries(LAYOUTS), row.layout, (value) => { row.layout = value; refresh(); }, "Disposizione della riga")),
+          field("Disposizione riga", select(Object.entries(LAYOUTS), row.layout, (value) => { setLayout(row, value); refresh(); }, "Disposizione della riga")),
           field("Larghezza riga", select(WIDTHS.map((w) => [w, w || "Standard"]), row.width, (value) => { row.width = value; refresh(); }, "Larghezza della riga")),
         ]),
         $("div", { class: "cms-move" }, [
@@ -1259,7 +1406,7 @@
     renderGallery(); // aggiorna anche le miniature della scelta
   };
 
-  const galleryImages = () => state.rows.flatMap((row) => row.images);
+  const galleryImages = () => state.rows.flatMap((row) => row.images).filter((img) => !img.empty);
 
   // Anteprima della scelta attuale + miniature delle immagini della pagina tra cui scegliere
   const fillHomePicker = (box) => {

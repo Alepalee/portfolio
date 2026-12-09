@@ -58,6 +58,12 @@ body *::after {
   font-family: "Funnel Display", sans-serif !important;
 }
 
+/* Pagine progetto: il testo principale in Funnel Sans (vince sulla regola qui sopra) */
+body.project-page .project-intro,
+body.project-page .project-intro * {
+  font-family: "Funnel Sans", sans-serif !important;
+}
+
 /* Chi sono: "Formazione" e "Competenze" in maiuscolo */
 .bg-green {
   text-transform: uppercase;
