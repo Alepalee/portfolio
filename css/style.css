@@ -3465,7 +3465,7 @@ margin-top: auto;
 margin-bottom: auto;
 }
 
-body.project-page .project-meta {
+body:is(.project-page, .about-page) .project-meta {
 --meta-rule: 2px;
 --meta-size: clamp(0.95rem, 1.45vw, 1.6rem);
 position: relative;
@@ -3480,7 +3480,7 @@ border-bottom: var(--meta-rule) solid var(--tertiary-color);
 font-size: var(--meta-size);
 }
 
-body.project-page .project-meta-item {
+body:is(.project-page, .about-page) .project-meta-item {
 position: relative;
 display: flex;
 flex-direction: row;
@@ -3492,7 +3492,7 @@ padding: 0.6em 0;
 
 /* Filetto sopra ogni riga: ogni voce disegna una linea larghissima alla propria altezza,
    le voci della stessa riga si sovrappongono e formano un'unica linea continua */
-body.project-page .project-meta-item::before {
+body:is(.project-page, .about-page) .project-meta-item::before {
 content: "";
 position: absolute;
 top: 0;
@@ -3502,7 +3502,7 @@ height: var(--meta-rule);
 background: var(--tertiary-color);
 }
 
-body.project-page .project-meta dt {
+body:is(.project-page, .about-page) .project-meta dt {
 color: var(--tertiary-color);
 font-size: max(0.6rem, 0.56em);
 font-weight: 500;
@@ -3512,7 +3512,7 @@ text-transform: uppercase;
 white-space: nowrap;
 }
 
-body.project-page .project-meta .project-tag {
+body:is(.project-page, .about-page) .project-meta .project-tag {
 display: inline;
 max-width: none;
 margin: 0;
@@ -3526,7 +3526,7 @@ text-transform: uppercase;
 }
 
 /* Anno e Progetto: solo il valore; l'etichetta resta leggibile dai lettori di schermo */
-body.project-page .project-meta-item.is-value-only dt {
+body:is(.project-page, .about-page) .project-meta-item.is-value-only dt {
 position: absolute;
 width: 1px;
 height: 1px;
@@ -3536,21 +3536,21 @@ white-space: nowrap;
 }
 
 /* Più valori: riga intera, etichetta a sinistra e valori raccolti a destra */
-body.project-page .project-meta-item:has(dd + dd) {
+body:is(.project-page, .about-page) .project-meta-item:has(dd + dd) {
 flex-basis: 100%;
 column-gap: 0.9em;
 }
 
-body.project-page .project-meta-item:has(dd + dd) dt {
+body:is(.project-page, .about-page) .project-meta-item:has(dd + dd) dt {
 margin-right: auto;
 }
 
 @media (max-width: 620px) {
-body.project-page .project-meta {
+body:is(.project-page, .about-page) .project-meta {
 column-gap: 1.25rem;
 }
 
-body.project-page .project-meta-item:has(dd + dd) dt {
+body:is(.project-page, .about-page) .project-meta-item:has(dd + dd) dt {
 flex-basis: 100%;
 }
 }
@@ -4193,4 +4193,38 @@ background-position: left 0 bottom var(--link-lift);
 .link-green {
 --link-thickness: calc(max(1.5px, 0.06em) + 1px);
 }
+
+/* =========================================
+CHI SONO — SEZIONI DAL CMS
+Righe aggiunte o modificate dal CMS (stessi blocchi dei progetti): paragrafi separati,
+testo nella colonna di sinistra (about-row--left), righe di dati tecnici (about-row--specs,
+stesso aspetto della riga dei tag dei progetti) e comparsa delle righe dalla terza in poi.
+========================================= */
+.about-col-text p + p {
+margin-top: 1em;
+}
+
+@media (min-width: 769px) {
+.about-row--left > .about-col-title {
+grid-column: 2;
+grid-row: 1;
+}
+
+.about-row--left > .about-col-text {
+grid-column: 1;
+grid-row: 1;
+}
+}
+
+.about-row--specs {
+grid-template-columns: 1fr;
+row-gap: clamp(1rem, 2vw, 2rem);
+}
+
+body.about-page .about-row--specs .project-meta {
+margin: 0;
+}
+
+.about-row:nth-child(n + 3) .about-col-title .animated-copy { --sequence-delay: 1300ms; }
+.about-row:nth-child(n + 3) .about-col-text .animated-copy { --sequence-delay: 1400ms; }
 

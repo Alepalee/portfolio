@@ -44,6 +44,10 @@
   const noun = isProject ? "progetto" : "pagina";
   const gallery = document.querySelector(".project-gallery"); // assente in Home, Chi sono e Lavori
   const coverEl = document.querySelector(".project-cover");
+  // Chi sono: i blocchi (Formazione, Competenze…) sono righe .about-row dentro .about-grid,
+  // modificabili come i blocchi di testo e di dati tecnici dei progetti (stesso editor)
+  const isAbout = page.classList.contains("about-page") && Boolean(document.querySelector(".about-grid"));
+  const hasBlocks = Boolean(gallery) || isAbout;
   if (!page.classList.contains("project-page") && !page.dataset.cms) return;
 
   /* Testo principale: lo stesso componente già usato nel sito, nella posizione tipica di ogni pagina.
@@ -150,6 +154,96 @@
     updateToolbar();
   };
 
+  /* ---------- Chi sono: righe della griglia come blocchi ---------- */
+  const specItemsOf = (dl) =>
+    [...dl.querySelectorAll(".project-meta-item")].map((item) => ({
+      label: (item.querySelector("dt")?.textContent || "").trim(),
+      value: [...item.querySelectorAll("dd")].map(ddToValue).filter(Boolean).join(", "),
+    }));
+
+  const parseAboutRows = (doc) =>
+    [...doc.querySelectorAll(".about-grid > .about-row")].map((row) => {
+      const title = (row.querySelector(".about-col-title h2")?.textContent || "").trim();
+      const dl = row.querySelector("dl.project-specs");
+      if (dl) return { type: "specs", title, items: specItemsOf(dl) };
+      return {
+        type: "text",
+        title,
+        text: [...row.querySelectorAll(".about-col-text p")].map(htmlToRich).join("\n\n"),
+        align: row.classList.contains("about-row--left") ? "left" : "right",
+      };
+    });
+
+  // Stessa evidenziazione e stessi link verdi già usati in Chi sono (text-green, link-green)
+  const aboutRich = (text) =>
+    richToHtml(text).replace(/class="text-accent"/g, 'class="text-green"').replace(/class="text-link"/g, 'class="link-green"');
+
+  const aboutMarkup = (indent) =>
+    state.details
+      .filter(blockFilled)
+      .map((block) => {
+        const i = indent;
+        const title = block.title.trim()
+          ? [`${i}  <div class="about-col-title">`, `${i}    <h2 class="bg-green" data-animate-text>${escHtml(block.title.trim())}</h2>`, `${i}  </div>`]
+          : [`${i}  <div class="about-col-title"></div>`];
+        if (block.type === "specs") {
+          return [
+            `${i}<div class="about-row about-row--specs">`,
+            ...(block.title.trim() ? title : []),
+            `${i}  <dl class="project-meta project-specs">`,
+            ...specItems(block).map((item) =>
+              [
+                `${i}    <div class="project-meta-item">`,
+                `${i}      <dt>${escHtml(item.label.trim())}</dt>`,
+                ...metaValues(item.value).map((value) => `${i}      <dd class="project-tag">${tagHtml(value)}</dd>`),
+                `${i}    </div>`,
+              ].join("\n"),
+            ),
+            `${i}  </dl>`,
+            `${i}</div>`,
+          ].join("\n");
+        }
+        const paragraphs = block.text
+          .split(/\n\s*\n/)
+          .map((p) => p.trim())
+          .filter(Boolean)
+          // su una riga sola: l'animazione delle lettere di un testo senza link/evidenziature conserverebbe
+          // a capo e rientri del sorgente come spazi visibili
+          .map((p) => `${i}    <p data-animate-text>${aboutRich(p)}</p>`);
+        return [
+          `${i}<div class="about-row${block.align === "left" ? " about-row--left" : ""}">`,
+          ...title,
+          `${i}  <div class="about-col-text">`,
+          ...paragraphs,
+          `${i}  </div>`,
+          `${i}</div>`,
+        ].join("\n");
+      })
+      .join("\n\n");
+
+  // Fine del <div> che si apre in "start" (conta i <div> annidati)
+  const divEnd = (source, start) => {
+    const re = /<div\b|<\/div>/g;
+    re.lastIndex = start;
+    let depth = 0;
+    for (let m = re.exec(source); m; m = re.exec(source)) {
+      depth += m[0] === "</div>" ? -1 : 1;
+      if (depth === 0) return m.index;
+    }
+    throw new Error("Struttura della griglia di Chi sono non riconosciuta.");
+  };
+
+  const buildAbout = (source) => {
+    if (JSON.stringify(state.details) === state.originalDetails) return source; // invariati: nessuna riscrittura
+    const open = source.match(/\n([ \t]*)<div class="about-grid">/);
+    if (!open) throw new Error("Griglia di Chi sono non trovata nel file della pagina.");
+    const start = open.index + 1 + open[1].length;
+    const close = divEnd(source, start);
+    const markup = aboutMarkup(`${open[1]}  `);
+    const head = source.slice(0, start) + '<div class="about-grid">';
+    return `${head}\n${markup ? `${markup}\n` : ""}${open[1]}${source.slice(close)}`;
+  };
+
   /* ---------- Lettura del sorgente HTML ---------- */
   const parseSource = (html) => {
     const doc = new DOMParser().parseFromString(html, "text/html");
@@ -194,7 +288,7 @@
       hasIntro: Boolean(intro),
       intro: intro ? htmlToRich(intro) : "",
       homeLines,
-      details: [...doc.querySelectorAll(".project-details")].map((block) =>
+      details: isAbout ? parseAboutRows(doc) : [...doc.querySelectorAll(".project-details")].map((block) =>
         block.classList.contains("project-details--specs")
           ? {
               type: "specs",
@@ -397,7 +491,10 @@
       });
     }
 
-    // Senza galleria (Home, Chi sono, Lavori) non ci sono blocchi di testo né immagini da salvare
+    // Chi sono: righe della griglia (blocchi di testo e di dati tecnici)
+    if (isAbout) next = buildAbout(next);
+
+    // Senza galleria (Home, Chi sono, Lavori) non ci sono blocchi di progetto né immagini da salvare
     if (!gallery) return next;
 
     // Blocchi di testo: sostituiti tutti insieme nella posizione del primo
@@ -500,6 +597,12 @@
     } else if (intro) {
       intro.remove();
       intro = null;
+    }
+    if (isAbout) {
+      // anteprima senza animazione delle lettere (data-animate-text tolto: il testo si vede subito)
+      const grid = document.querySelector(".about-grid");
+      if (grid) grid.innerHTML = aboutMarkup("").replace(/ data-animate-text/g, "");
+      return;
     }
     if (!gallery) return;
 
@@ -1332,7 +1435,7 @@
           : [field("Testo", richTextarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde. Link: seleziona le parole e premi \"Aggiungi link alla selezione\" (nel testo diventano [parole](indirizzo)).")]),
       ]),
     );
-    const detailsSection = !gallery ? null : section("Blocchi di testo e dati tecnici", [
+    const detailsSection = !hasBlocks ? null : section(isAbout ? "Sezioni (Formazione, Competenze…) e dati tecnici" : "Blocchi di testo e dati tecnici", [
       ...blocks,
       button("+ Aggiungi blocco di testo", () => { state.details.push({ type: "text", title: "", text: "", align: "right" }); textChanged(); renderContent(); }),
       button("+ Aggiungi blocco di dati tecnici", () => { state.details.push({ type: "specs", title: "Info", items: [{ label: "", value: "" }] }); textChanged(); renderContent(); }),
@@ -1858,6 +1961,7 @@
         homeLines: parsed.homeLines,
         originalHomeLines: [...parsed.homeLines],
         details: parsed.details,
+        originalDetails: JSON.stringify(parsed.details),
         listing: entry ? { name: entry.name, year: entry.year, category: entry.category } : null,
         categories: [...new Set(items.map((item) => item.category).filter(Boolean))].sort(),
         selected: null,

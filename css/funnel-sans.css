@@ -71,7 +71,7 @@ body.project-page .project-intro * {
 
 /* Etichette dei tag ("Collaborazione", "Gruppo di lavoro"...), sotto il titolo e nei blocchi di dati tecnici:
    Bold (non corsivo), scritte come sono (maiuscola solo all'inizio), un po' più grandi di style.css (max(0.6rem, 0.56em)) */
-body.project-page .project-meta dt {
+body:is(.project-page, .about-page) .project-meta dt {
   font-size: max(0.7rem, 0.65em);
   font-weight: 700;
   font-style: normal;
