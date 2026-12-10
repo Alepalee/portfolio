@@ -165,7 +165,7 @@
     [...doc.querySelectorAll(".about-grid > .about-row")].map((row) => {
       const title = (row.querySelector(".about-col-title h2")?.textContent || "").trim();
       const dl = row.querySelector("dl.project-specs");
-      if (dl) return { type: "specs", title, items: specItemsOf(dl) };
+      if (dl) return { type: "specs", title, plain: row.classList.contains("about-row--plain"), items: specItemsOf(dl) };
       return {
         type: "text",
         title,
@@ -188,7 +188,7 @@
           : [`${i}  <div class="about-col-title"></div>`];
         if (block.type === "specs") {
           return [
-            `${i}<div class="about-row about-row--specs">`,
+            `${i}<div class="about-row about-row--specs${block.plain ? " about-row--plain" : ""}">`,
             ...(block.title.trim() ? title : []),
             `${i}  <dl class="project-meta project-specs">`,
             ...specItems(block).map((item) =>
@@ -293,6 +293,7 @@
           ? {
               type: "specs",
               title: (block.querySelector("h2")?.textContent || "").trim(),
+              plain: block.classList.contains("project-details--plain"), // valori nel colore del testo invece che colorati
               items: [...block.querySelectorAll(".project-meta-item")].map((item) => ({
                 label: (item.querySelector("dt")?.textContent || "").trim(),
                 value: [...item.querySelectorAll("dd")].map(ddToValue).filter(Boolean).join(", "),
@@ -406,7 +407,7 @@
         // Dati tecnici: stessa struttura (e stesso aspetto) della riga dei tag del progetto
         if (block.type === "specs") {
           return [
-            `${indent}<div class="project-details project-details--specs">`,
+            `${indent}<div class="project-details project-details--specs${block.plain ? " project-details--plain" : ""}">`,
             // senza titolo niente riquadro verde
             block.title.trim() ? `${indent}  <h2 class="project-tag">${escHtml(block.title.trim())}</h2>` : "",
             `${indent}  <dl class="project-meta project-specs">`,
@@ -499,7 +500,7 @@
 
     // Blocchi di testo: sostituiti tutti insieme nella posizione del primo
     // testo: <div class="project-details"> (o "project-details project-details--left")…</div></div>; dati tecnici: <div class="project-details project-details--specs">…</dl></div>
-    const blockRe = /([ \t]*)<div class="project-details(?: project-details--(?:specs|left))?">[\s\S]*?<\/(?:div|dl)>\s*<\/div>/g;
+    const blockRe = /([ \t]*)<div class="project-details(?: project-details--(?:specs|left|plain))*">[\s\S]*?<\/(?:div|dl)>\s*<\/div>/g;
     const blocks = [...next.matchAll(blockRe)];
     if (blocks.length) {
       const first = blocks[0];
@@ -613,7 +614,7 @@
       .filter(blockFilled)
       .forEach((block) => {
         const el = block.type === "specs"
-          ? $("div", { class: "project-details project-details--specs" }, [
+          ? $("div", { class: `project-details project-details--specs${block.plain ? " project-details--plain" : ""}` }, [
               block.title.trim() ? $("h2", { class: "project-tag", text: block.title }) : null,
               $("dl", { class: "project-meta project-specs" }, specItems(block).map((item) =>
                 $("div", { class: "project-meta-item" }, [
@@ -1422,7 +1423,13 @@
         ]),
         field("Titolo del blocco", input(block.title, (v) => { block.title = v; }), "Facoltativo: se lo lasci vuoto il blocco non ha il riquadro verde."),
         block.type === "specs"
-          ? null
+          ? field(
+              "Colore dei valori",
+              select([["", "Colorati (come i tag)"], ["plain", "Colore del testo (bianco / nero)"]], block.plain ? "plain" : "", (value) => {
+                block.plain = value === "plain";
+                textChanged();
+              }, "Colore dei valori"),
+            )
           : field(
               "Posizione del testo",
               select([["right", "Colonna di destra"], ["left", "Colonna di sinistra"]], block.align === "left" ? "left" : "right", (value) => {
@@ -1438,7 +1445,7 @@
     const detailsSection = !hasBlocks ? null : section(isAbout ? "Sezioni (Formazione, Competenze…) e dati tecnici" : "Blocchi di testo e dati tecnici", [
       ...blocks,
       button("+ Aggiungi blocco di testo", () => { state.details.push({ type: "text", title: "", text: "", align: "right" }); textChanged(); renderContent(); }),
-      button("+ Aggiungi blocco di dati tecnici", () => { state.details.push({ type: "specs", title: "Info", items: [{ label: "", value: "" }] }); textChanged(); renderContent(); }),
+      button("+ Aggiungi blocco di dati tecnici", () => { state.details.push({ type: "specs", title: "Info", plain: false, items: [{ label: "", value: "" }] }); textChanged(); renderContent(); }),
     ]);
 
     // Copertina

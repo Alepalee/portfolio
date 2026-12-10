@@ -4228,3 +4228,20 @@ margin: 0;
 .about-row:nth-child(n + 3) .about-col-title .animated-copy { --sequence-delay: 1300ms; }
 .about-row:nth-child(n + 3) .about-col-text .animated-copy { --sequence-delay: 1400ms; }
 
+/* =========================================
+DATI TECNICI — VALORI NEL COLORE DEL TESTO (scelta del CMS "Colore dei valori")
+Il blocco con --plain mostra i valori nel colore del testo (bianco in dark mode, nero in light mode)
+invece che colorati; i link diventano colorati al passaggio del mouse.
+========================================= */
+.project-details--plain .project-meta.project-specs .project-tag,
+.about-row--plain .project-meta.project-specs .project-tag {
+color: var(--tertiary-color);
+}
+
+.project-details--plain .project-specs .project-tag .text-link:hover,
+.project-details--plain .project-specs .project-tag .text-link:focus-visible,
+.about-row--plain .project-specs .project-tag .text-link:hover,
+.about-row--plain .project-specs .project-tag .text-link:focus-visible {
+color: var(--accent);
+}
+
