@@ -3314,35 +3314,6 @@ background: transparent;
 }
 
 /* =========================================
-LAVORI — COPERTINA ALL'HOVER (script.js, sezione "LAVORI — COPERTINA A SINISTRA DELL'ANNO")
-A sinistra dell'anno compare l'immagine scelta per la home, con le sue proporzioni (--home-image-ratio),
-alta il doppio del testo (--works-cover-h) e centrata sulla riga. È sovrapposta alla lista: non occupa spazio,
-non sposta nulla ed esce sopra e sotto la riga. La voce con la copertina passa in primo piano (.has-cover)
-così le righe vicine non la coprono.
---works-cover-right: distanza dal bordo destro della riga all'inizio dell'anno (calcolata da script.js).
-========================================= */
-.unified-project-link {
---works-cover-h: 2.5em; /* 2,5 volte l'altezza del testo */
---works-cover-gap: 0.5em;
-}
-
-.unified-project-link.has-cover {
-z-index: 2;
-}
-
-.works-row-cover {
-position: absolute;
-top: 50%;
-right: calc(var(--works-cover-right, 0px) + var(--works-cover-gap));
-z-index: 1;
-height: var(--works-cover-h);
-aspect-ratio: var(--home-image-ratio);
-overflow: hidden;
-transform: translateY(-50%);
-pointer-events: none;
-}
-
-/* =========================================
 TEMA SCURO E PULSANTE DEL TEMA
 Il tema chiaro sono i colori di :root (inizio file). Il tema scuro scambia sfondo e testo;
 lo attiva js/theme.js (html[data-theme="dark"]), il pulsante lo crea script.js ("PULSANTE TEMA").
@@ -3359,66 +3330,63 @@ color-scheme: dark;
 width: 100%;
 }
 
-/* Interruttore verticale, alto come i riquadri della navigazione (centrato su di loro).
-   Si vede solo la scritta della modalità attiva; il quadratino sta in alto (Light) o in basso (Dark). */
+/* Pulsante quadrato grande come i riquadri della navigazione (stesso colore e stesso riempimento verde
+   che sale all'hover). Dentro le due icone pixel una sopra l'altra: si vede il sole in modalità chiara,
+   la luna in modalità scura; al clic l'icona cambia subito, senza animazione. */
 .theme-toggle {
 position: absolute;
 top: 0;
 right: 0;
-display: flex;
-align-items: center;
-gap: 0.5rem;
-height: 1.34em; /* = altezza dei riquadri della navigazione (testo 1em + padding 0.17em sopra e sotto) */
+display: block;
+width: 1.34em; /* = altezza dei riquadri della navigazione (testo 1em + padding 0.17em sopra e sotto) */
+height: 1.34em;
 margin: 0;
 padding: 0;
+overflow: hidden;
 border: 0;
-color: var(--tertiary-color);
-background: none;
+color: var(--secondary-color);
+background: var(--tertiary-color);
 font: inherit;
 cursor: pointer;
 animation: box-reveal 300ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
 transform-origin: right center;
 }
 
-/* Scritta su due righe: "Light" / "Dark" sopra, "mode" sotto */
-.theme-toggle-text {
-display: flex;
-flex-direction: column;
-align-items: flex-start;
-font-size: 0.68rem;
-font-weight: 600;
-line-height: 1.05;
-text-transform: uppercase;
-white-space: nowrap;
-}
-
-.theme-toggle[aria-checked="true"] .theme-toggle-light,
-.theme-toggle[aria-checked="false"] .theme-toggle-dark {
-display: none;
-}
-
-.theme-toggle-track {
-position: relative;
-display: block;
-width: max(0.6em, 0.85rem);
-height: 100%;
-border: 2px solid var(--tertiary-color);
-}
-
-/* Quadratino pieno del colore del testo (visibile anche sulla fascia verde): in alto = Light, in basso = Dark */
-.theme-toggle-knob {
+.theme-toggle::before {
+content: "";
 position: absolute;
-top: 2px;
-right: 2px;
-left: 2px;
-aspect-ratio: 1;
-background: currentColor;
+inset: 0;
+background: var(--primary-bg-color);
+transform: scaleY(0);
+transform-origin: bottom center;
 transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.theme-toggle[aria-checked="true"] .theme-toggle-knob {
-/* altezza interna del binario (senza bordi) meno i margini del quadratino e il quadratino stesso */
-transform: translateY(calc(1.34em - 4px - 4px - 100%));
+.theme-toggle:hover::before,
+.theme-toggle:focus-visible::before {
+transform: scaleY(1);
+}
+
+.theme-toggle-icons {
+position: absolute;
+top: 0;
+left: 0;
+display: flex;
+flex-direction: column;
+width: 100%;
+}
+
+.theme-toggle[aria-checked="true"] .theme-toggle-icons {
+transform: translateY(-50%);
+}
+
+.theme-toggle-icon {
+display: block;
+flex: none;
+width: 100%;
+height: 1.34em;
+padding: 0.26em; /* icona di circa 0.8em al centro del quadrato */
+fill: currentColor;
 }
 
 .theme-toggle:focus-visible {
@@ -3426,10 +3394,26 @@ outline: 2px solid var(--accent);
 outline-offset: 4px;
 }
 
+/* Binario e quadratino dell'interruttore: ora usati solo dal selettore Lista / Griglia di Lavori
+   (dimensioni e direzione in "LAVORI — VISTA A GRIGLIA") */
+.theme-toggle-track {
+position: relative;
+display: block;
+border: 2px solid var(--tertiary-color);
+}
+
+.theme-toggle-knob {
+position: absolute;
+aspect-ratio: 1;
+background: currentColor;
+transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
 .theme-toggle {
 animation: none;
 }
+.theme-toggle::before,
 .theme-toggle-knob {
 transition: none;
 }
@@ -3953,160 +3937,156 @@ html[data-works-view="grid"] .works-content .unified-project-list {
 display: none;
 }
 
-/* Griglia sfalsata come nel riferimento, sempre bilanciata: script.js divide i progetti in righe con lo stesso
-   numero di copertine o al massimo una di differenza (desktop fino a 4 per riga, tablet 3, smartphone 2) e
-   centra ogni riga. Righe con una copertina in meno risultano spostate di mezza copertina; due righe vicine con
-   lo stesso numero sono spostate di un quarto, una a sinistra e una a destra. Nessuna riga resta zoppa.
-   Ogni copertina occupa 4 sottocolonne (--grid-col, --grid-row calcolate da script.js); --grid-slots = copertine
-   per riga (letta da script.js); una sottocolonna di margine per lato, tranne su smartphone. Le immagini mantengono le proporzioni originali: limitate in larghezza e in
-   altezza, centrate nel loro spazio, mai ritagliate. */
+/* Griglia a caselle come nel riferimento, nel linguaggio del sito: caselle quadrate separate da filetti
+   di 2px nel colore del testo (come le righe della lista), immagine al centro con le sue proporzioni,
+   informazioni centrate (a epigrafe) in fondo alla casella: numero, nome del progetto, anno e tipologia.
+   Hover: il riempimento verde sale dal basso e copre la casella (come nella lista e nei pulsanti).
+   Colonne: 4 su desktop, 3 su tablet, 2 su smartphone. --grid-scale: dimensione scelta nel CMS. */
 html[data-works-view="grid"] .works-grid {
---grid-slots: 4;
---grid-img-h: clamp(11rem, 17vw, 21rem);
+--grid-cols: 4;
+--grid-rule: 2px;
 display: grid;
-grid-template-columns: repeat(18, minmax(0, 1fr)); /* 4 sottocolonne per copertina + 1 di margine per lato */
-align-items: center;
-gap: clamp(2.5rem, 5vw, 5rem) 0;
-margin: clamp(2.5rem, 5vw, 4rem) 0 0;
+grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+margin: clamp(1.5rem, 3vw, 2.5rem) 0 0;
 padding: 0;
+border-top: var(--grid-rule) solid var(--tertiary-color);
+border-left: var(--grid-rule) solid var(--tertiary-color);
 list-style: none;
 }
 
 .works-grid-item {
-grid-row: var(--grid-row, auto);
-grid-column: var(--grid-col, auto) / span 4;
+min-width: 0;
+border-right: var(--grid-rule) solid var(--tertiary-color);
+border-bottom: var(--grid-rule) solid var(--tertiary-color);
 }
 
 .works-grid-link {
+position: relative;
+isolation: isolate;
 display: flex;
 flex-direction: column;
 align-items: center;
-gap: 0.6rem;
-color: inherit;
+aspect-ratio: 1;
+padding: clamp(0.75rem, 1.4vw, 1.25rem);
+overflow: hidden;
+color: var(--tertiary-color);
 text-decoration: none;
 }
 
-.works-grid-frame {
-display: flex;
-flex: none;
-justify-content: center;
-width: calc(100% * var(--grid-scale, 1)); /* --grid-scale: dimensione scelta nel CMS (data-grid-scale); oltre il 100% esce dalla casella, centrata */
+/* riempimento verde che sale dal basso */
+.works-grid-link::before {
+content: "";
+position: absolute;
+inset: 0;
+z-index: -1;
+background: var(--accent);
+transform: scaleY(0);
+transform-origin: bottom center;
+transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.works-grid-img {
-display: block;
-width: auto;
-height: auto;
-max-width: 90%;
-max-height: calc(var(--grid-img-h) * var(--grid-scale, 1));
-transition: filter 300ms ease;
-}
-
-/* progetto senza immagine: riquadro col nome */
-.works-grid-frame.is-empty {
-align-items: center;
-width: 90%;
-aspect-ratio: 4 / 3;
-padding: 1rem;
-border: 2px solid var(--tertiary-color);
-font-family: "Funnel Display", sans-serif;
-font-weight: 700;
-text-align: center;
-text-transform: uppercase;
-}
-
-/* Al passaggio del mouse l'immagine si scurisce appena (come nella home) */
-@media (hover: hover) {
-.works-grid-link:hover .works-grid-img {
-filter: brightness(0.62);
-}
+.works-grid-link:hover::before,
+.works-grid-link:focus-visible::before {
+transform: scaleY(1);
 }
 
 .works-grid-link:focus-visible {
 outline: none;
 }
 
-.works-grid-link:focus-visible .works-grid-img,
-.works-grid-link:focus-visible .works-grid-frame.is-empty {
-outline: 2px solid var(--accent);
-outline-offset: 3px;
-filter: brightness(0.62);
-}
-
-/* Riquadro accanto al puntatore: quello della home (.home-cover-label), nome un po' più grande */
-.works-grid-label .home-cover-label-name {
-font-size: 18px;
-}
-
-/* "Vai al progetto" con la freccia inclinata del sito (la stessa di Contatti) alla sua sinistra */
-.works-grid-action {
-display: inline-flex;
-align-items: center;
-gap: 0.35em;
-}
-
-.works-grid-action::before {
-content: "";
-flex: 0 0 auto;
-width: 1.1em;
-height: 1.1em;
-background: currentColor;
--webkit-mask: var(--arrow-mask) center / contain no-repeat;
-mask: var(--arrow-mask) center / contain no-repeat;
-transform: rotate(-45deg);
-}
-
-/* Touch (niente hover): nome e collegamento sempre visibili sotto l'immagine */
-.works-grid-caption {
-display: none;
-}
-
-@media (hover: none) {
-.works-grid-caption {
+/* spazio dell'immagine: tutto quello che resta sopra le informazioni */
+.works-grid-frame {
 display: flex;
-flex-direction: column;
+flex: 1 1 auto;
 align-items: center;
-gap: 0.25rem;
+justify-content: center;
+width: 100%;
+min-height: 0;
+}
+
+.works-grid-img {
+display: block;
+width: auto;
+height: auto;
+max-width: calc(62% * var(--grid-scale, 1));
+max-height: calc(78% * var(--grid-scale, 1));
+}
+
+/* progetto senza immagine: il nome grande al centro */
+.works-grid-frame.is-empty {
+font-family: "Funnel Display", sans-serif;
+font-size: clamp(1rem, 1.6vw, 1.6rem);
+font-weight: 700;
 text-align: center;
 text-transform: uppercase;
 }
 
-.works-grid-caption-name {
+/* informazioni a epigrafe (centrate) */
+.works-grid-info {
+display: flex;
+flex: none;
+flex-direction: column;
+align-items: center;
+gap: 0.2rem;
+width: 100%;
+padding-top: 0.6rem;
+text-align: center;
+}
+
+.works-grid-number,
+.works-grid-meta {
+font-size: clamp(0.68rem, 0.8vw, 0.85rem);
+font-weight: 700;
+line-height: 1.1;
+}
+
+.works-grid-name {
 font-family: "Funnel Display", sans-serif;
-font-size: 0.95rem;
+font-size: clamp(0.95rem, 1.2vw, 1.3rem);
 font-weight: 700;
 line-height: 1.05;
-}
-
-.works-grid-caption .works-grid-action {
+text-transform: uppercase;
 color: var(--accent);
-font-size: 0.7rem;
-font-weight: 600;
-}
+transition: color 180ms ease;
 }
 
-/* Tablet: fino a 3 copertine per riga */
+.works-grid-link:hover .works-grid-name,
+.works-grid-link:focus-visible .works-grid-name {
+color: var(--tertiary-color);
+}
+
+/* Tablet: 3 caselle per riga */
 @media (max-width: 1024px) {
 html[data-works-view="grid"] .works-grid {
---grid-slots: 3;
---grid-img-h: clamp(9rem, 24vw, 15rem);
-grid-template-columns: repeat(14, minmax(0, 1fr));
+--grid-cols: 3;
 }
 }
 
-/* Smartphone: 2 copertine per riga, immagini grandi quanto la loro colonna */
+/* Smartphone: 2 caselle per riga; caselle non più quadrate (i nomi vanno su più righe):
+   spazio dell'immagine ad altezza fissa, informazioni sotto */
 @media (max-width: 620px) {
 html[data-works-view="grid"] .works-grid {
---grid-slots: 2;
---grid-img-h: 15rem;
-grid-template-columns: repeat(8, minmax(0, 1fr)); /* senza la sottocolonna di margine: immagini più grandi */
-align-items: start;
-gap: 2rem 0;
-margin-top: 1.25rem;
+--grid-cols: 2;
+}
+
+.works-grid-link {
+height: 100%;
+aspect-ratio: auto;
+padding: 0.9rem 0.6rem 0.8rem;
+}
+
+.works-grid-frame {
+flex: none;
+height: clamp(8rem, 38vw, 11rem);
 }
 
 .works-grid-img {
-max-width: 92%;
+max-width: calc(88% * var(--grid-scale, 1));
+max-height: calc(100% * var(--grid-scale, 1));
+}
+
+.works-grid-name {
+font-size: 0.85rem;
 }
 }
 
@@ -4116,7 +4096,7 @@ animation: none;
 opacity: 1;
 }
 .works-view-text,
-.works-grid-img {
+.works-grid-link::before {
 transition: none;
 }
 }
@@ -4243,5 +4223,320 @@ color: var(--tertiary-color);
 .about-row--plain .project-specs .project-tag .text-link:hover,
 .about-row--plain .project-specs .project-tag .text-link:focus-visible {
 color: var(--accent);
+}
+
+/* =========================================
+SENZA FASCIA VERDE + LISTA DEI LAVORI COME CONTATTI
+Riferimento: la pagina Contatti.
+- Lavori e Chi sono: niente fascia verde dietro al titolo, titolo nel colore del testo.
+- Lavori: titolo centrato; selettore Lista / Griglia subito sotto il titolo, al centro.
+- Lista: righe separate da filetti come le righe di Contatti (si disegnano da sinistra a destra
+  mentre le lettere salgono), nome al centro in Funnel Display Bold colorato, anno a sinistra e
+  tipologia a destra piccoli come le etichette dei dati tecnici. All'hover il nome diventa del colore
+  del testo e a sinistra compare la freccia inclinata di Contatti.
+- Intestazioni di ordinamento sopra le stesse colonne (Anno / Nome / Tipologia).
+--works-row-size: dimensione dei nomi.
+========================================= */
+body.has-accent-band .landing-page::before {
+content: none;
+}
+
+body.has-accent-band .landing-content .works-title {
+color: var(--tertiary-color);
+}
+
+body.lavori-page:not(.project-page) .landing-content .works-title {
+--accent-band-gap: 0.04; /* script.js: il selettore sta subito sotto il titolo */
+}
+
+body.lavori-page:not(.project-page) .landing-content .works-title.is-full-width {
+margin-right: auto;
+margin-left: auto;
+align-self: center;
+text-align: center;
+}
+
+.works-view-toggle,
+body.has-accent-band .works-view-toggle {
+transform: translate(-50%, clamp(0.6rem, 1.4vw, 1.25rem));
+}
+
+body.lavori-page:not(.project-page) .works-content {
+margin-top: 0;
+padding-top: clamp(3.5rem, 6vw, 5.5rem);
+}
+
+/* --- righe --- */
+body.lavori-page:not(.project-page) .unified-project-list {
+--works-row-size: clamp(1.5rem, min(3vw, 5.5dvh), 3.4rem);
+/* colonne laterali strette (quanto basta per anno e tipologia), così il nome ha quasi tutta la riga */
+--works-side: clamp(6rem, 8vw, 8rem);
+--works-cols: var(--works-side) minmax(0, 1fr) var(--works-side);
+position: relative;
+}
+
+body.lavori-page:not(.project-page) .unified-project-link {
+grid-template-columns: var(--works-cols);
+grid-template-areas: "year name category";
+column-gap: 1.5rem;
+align-items: center;
+min-height: 0;
+padding: calc(0.26em + 1px) 0 calc(0.26em - 1px); /* uguale sopra e sotto, compensando il filetto superiore (2px) */
+color: var(--tertiary-color);
+font-size: var(--works-row-size);
+line-height: 1.02;
+}
+
+body.lavori-page:not(.project-page) .unified-project-name {
+position: relative;
+grid-area: name;
+justify-self: center;
+overflow: visible;
+color: var(--accent);
+font-weight: 700;
+text-align: center;
+white-space: normal;
+transition: color 180ms ease;
+}
+
+body.lavori-page:not(.project-page) .unified-project-meta {
+color: var(--tertiary-color);
+font-size: clamp(0.72rem, 0.9vw, 1rem);
+font-weight: 700;
+line-height: 1;
+text-transform: none;
+}
+
+body.lavori-page:not(.project-page) .unified-project-year {
+grid-area: year;
+justify-self: start;
+text-align: left;
+}
+
+body.lavori-page:not(.project-page) .unified-project-category {
+grid-area: category;
+justify-self: end;
+text-align: right;
+}
+
+/* filetto sopra ogni riga (era la base del riempimento verde) e filetto finale sotto la lista */
+body.lavori-page:not(.project-page) .unified-project-link::before,
+body.lavori-page:not(.project-page) .unified-project-link:hover::before,
+body.lavori-page:not(.project-page) .unified-project-link:focus-visible::before,
+body.lavori-page:not(.project-page) .unified-project-list::after {
+inset: 0 0 auto;
+height: 2px;
+background: var(--tertiary-color);
+transform-origin: left center;
+transition: none;
+}
+
+body.lavori-page:not(.project-page) .unified-project-list::after {
+content: "";
+position: absolute;
+top: auto;
+bottom: 0;
+}
+
+/* hover: niente riempimento; nome nel colore del testo, freccia inclinata a sinistra del nome */
+body.lavori-page:not(.project-page) .unified-project-link:hover,
+body.lavori-page:not(.project-page) .unified-project-link:focus-visible,
+body.lavori-page:not(.project-page) .unified-project-link:hover .unified-project-name,
+body.lavori-page:not(.project-page) .unified-project-link:focus-visible .unified-project-name,
+body.lavori-page:not(.project-page) .unified-project-link:hover .unified-project-meta,
+body.lavori-page:not(.project-page) .unified-project-link:focus-visible .unified-project-meta {
+color: var(--tertiary-color);
+}
+
+body.lavori-page:not(.project-page) .unified-project-link:focus-visible {
+outline: none;
+}
+
+body.lavori-page:not(.project-page) .unified-project-name::before {
+content: "";
+position: absolute;
+top: 50%;
+right: calc(100% + 0.2em);
+margin-top: -0.4em;
+width: 0.8em;
+height: 0.8em;
+background: currentColor;
+-webkit-mask: var(--arrow-mask) center / contain no-repeat;
+mask: var(--arrow-mask) center / contain no-repeat;
+opacity: 0;
+transform: rotate(-45deg) translateX(-0.3em);
+transition: opacity 180ms ease, transform 180ms ease;
+}
+
+body.lavori-page:not(.project-page) .unified-project-link:hover .unified-project-name::before,
+body.lavori-page:not(.project-page) .unified-project-link:focus-visible .unified-project-name::before {
+opacity: 1;
+transform: rotate(-45deg);
+}
+
+/* hover: il riempimento verde sale dal basso e copre tutta la riga (come prima del nuovo design);
+   le lettere restano ferme (niente ricomparsa dal basso), restano il cambio di colore e la freccia */
+body.lavori-page:not(.project-page) .unified-project-link::after {
+content: "";
+position: absolute;
+inset: 0;
+z-index: -1;
+background: var(--accent);
+transform: scaleY(0);
+transform-origin: bottom center;
+transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+pointer-events: none;
+}
+
+body.lavori-page:not(.project-page) .unified-project-link:hover::after,
+body.lavori-page:not(.project-page) .unified-project-link:focus-visible::after {
+transform: scaleY(1);
+}
+
+body.lavori-page:not(.project-page) .unified-project-link::before {
+z-index: 0; /* il filetto resta visibile sopra il riempimento */
+}
+
+body.works-animation-complete.lavori-page:not(.project-page) .unified-project-link:hover .works-reveal-letter,
+body.works-animation-complete.lavori-page:not(.project-page) .unified-project-link:focus-visible .works-reveal-letter {
+animation: none;
+}
+
+/* comparsa: i filetti si disegnano poco prima che salgano le lettere della loro riga */
+body.lavori-page:not(.project-page) .unified-project-link::before,
+body.lavori-page:not(.project-page) .unified-project-list::after {
+transform: scaleX(0);
+}
+
+body.works-content-ready.lavori-page:not(.project-page) .unified-project-link::before {
+animation: contact-line-draw 600ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--row-delay, 650ms) - 250ms) forwards;
+}
+
+body.works-content-ready.lavori-page:not(.project-page) .unified-project-list::after {
+animation: contact-line-draw 600ms cubic-bezier(0.65, 0, 0.35, 1) 1100ms forwards;
+}
+
+body.works-animation-complete.lavori-page:not(.project-page) .unified-project-link::before,
+body.works-animation-complete.lavori-page:not(.project-page) .unified-project-list::after {
+transform: none;
+animation: none;
+}
+
+/* --- intestazioni di ordinamento sopra le colonne (nascoste in vista Griglia) --- */
+html:not([data-works-view="grid"]) body.lavori-page:not(.project-page) .unified-sort {
+display: grid;
+grid-template-columns: clamp(6rem, 8vw, 8rem) minmax(0, 1fr) clamp(6rem, 8vw, 8rem); /* come le righe */
+grid-template-areas: "year name category";
+column-gap: 1.5rem;
+margin-bottom: 0.6rem;
+padding-right: 0;
+padding-left: 0; /* "Anno" e "Tipologia" allineati ai bordi della lista, come anno e tipologia delle righe */
+}
+
+body.lavori-page:not(.project-page) .unified-sort-button[data-sort="name"] {
+grid-area: name;
+justify-self: center;
+}
+
+body.lavori-page:not(.project-page) .unified-sort-year {
+grid-area: year;
+justify-self: start;
+}
+
+body.lavori-page:not(.project-page) .unified-sort-category {
+grid-area: category;
+justify-self: end;
+}
+
+/* smartphone: nome su tutta la riga, anno e tipologia sotto ai lati */
+@media (max-width: 620px) {
+body.lavori-page:not(.project-page) .unified-project-list {
+--works-row-size: clamp(1.35rem, 6.4vw, 1.9rem);
+}
+
+body.lavori-page:not(.project-page) .unified-project-link {
+grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+grid-template-areas:
+  "name name"
+  "year category";
+gap: 0.35rem 1rem;
+padding: 0.35em 0 0.45em;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+body.lavori-page:not(.project-page) .unified-project-link::before,
+body.lavori-page:not(.project-page) .unified-project-list::after {
+transform: none;
+animation: none;
+}
+}
+
+/* =========================================
+LAVORI — ANNO E TIPOLOGIA CENTRATI IN ALTEZZA
+Il riquadro del testo va dall'altezza delle maiuscole alla linea di base (text-box): centrato sulla riga
+risulta centrato a vista, senza lo spazio vuoto sopra le cifre dovuto al carattere.
+========================================= */
+body.lavori-page:not(.project-page) .unified-project-meta {
+align-self: center;
+text-box: trim-both cap alphabetic;
+}
+
+/* =========================================
+CONTATTI — STESSE INTERAZIONI DELLA LISTA DEI LAVORI
+Tutta la riga è cliccabile; all'hover il riempimento verde sale dal basso e copre la riga, la parola diventa
+del colore del testo e a sinistra compare la freccia inclinata (nessuna animazione delle lettere).
+Il link si estende a tutta la riga con un ::after; la freccia è nel flusso con margini che si compensano,
+così la parola resta al centro.
+========================================= */
+body.contact-page .project-specs .text-link {
+position: static;
+}
+
+body.contact-page .project-specs .text-link::after {
+content: "";
+position: absolute;
+inset: 0;
+z-index: 1;
+}
+
+body.contact-page .project-specs .text-link::before {
+position: static;
+display: inline-block;
+margin: 0 0.2em 0 -1em; /* larga 0.8em: -1em + 0.2em la compensa */
+vertical-align: -0.02em;
+}
+
+/* riempimento verde: dietro al testo, sotto il filetto */
+body.contact-page .project-specs .project-meta-item::after {
+content: "";
+position: absolute;
+inset: 0;
+z-index: -1;
+background: var(--accent);
+transform: scaleY(0);
+transform-origin: bottom center;
+transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+pointer-events: none;
+}
+
+body.contact-page .project-specs .project-meta-item:hover::after,
+body.contact-page .project-specs .project-meta-item:focus-within::after {
+transform: scaleY(1);
+}
+
+body.contact-page .project-specs .project-meta-item:hover .text-link,
+body.contact-page .project-specs .project-meta-item:focus-within .text-link {
+color: var(--tertiary-color);
+}
+
+body.contact-page .project-specs .project-meta-item:hover .text-link::before,
+body.contact-page .project-specs .project-meta-item:focus-within .text-link::before {
+opacity: 1;
+transform: rotate(-45deg);
+}
+
+body.contact-page .project-specs .text-link:focus-visible {
+outline: none;
 }
 

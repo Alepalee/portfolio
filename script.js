@@ -15,21 +15,25 @@ const SFONDO_ANIMATO = false;
   document.head.appendChild(script);
 })();
 
-// PULSANTE TEMA — interruttore verticale in alto a destra, sulla riga della navigazione;
-// a sinistra la scritta della modalità attiva su due righe ("Light" / "mode" oppure "Dark" / "mode").
-// Il tema si applica in js/theme.js; colori del tema scuro e stile dell'interruttore in style.css ("TEMA SCURO").
+// PULSANTE TEMA — pulsante quadrato in alto a destra, sulla riga della navigazione, grande come i suoi riquadri:
+// dentro un'icona pixel del sole (modalità chiara) o della luna (modalità scura); al clic il tema e l'icona cambiano.
+// Il tema si applica in js/theme.js; colori del tema scuro e stile del pulsante in style.css ("TEMA SCURO").
 (() => {
   const nav = document.querySelector(".site-nav");
   if (!nav || !window.siteTheme || nav.querySelector(".theme-toggle")) return;
+  // icone disegnate su una griglia di 12×12 pixel (un <rect> per ogni tratto orizzontale)
+  const icon = (name, rects) =>
+    `<svg class="theme-toggle-icon theme-toggle-${name}" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "theme-toggle";
   button.setAttribute("role", "switch");
   button.setAttribute("aria-label", "Dark mode");
   button.innerHTML =
-    '<span class="theme-toggle-text theme-toggle-light" aria-hidden="true"><span>Light</span><span>mode</span></span>' +
-    '<span class="theme-toggle-text theme-toggle-dark" aria-hidden="true"><span>Dark</span><span>mode</span></span>' +
-    '<span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-knob"></span></span>';
+    '<span class="theme-toggle-icons" aria-hidden="true">' +
+    icon("sun", '<rect x="5" y="0" width="2" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="5" y="1" width="2" height="1"/><rect x="10" y="1" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="4" y="3" width="4" height="1"/><rect x="3" y="4" width="6" height="1"/><rect x="0" y="5" width="2" height="1"/><rect x="3" y="5" width="6" height="1"/><rect x="10" y="5" width="2" height="1"/><rect x="0" y="6" width="2" height="1"/><rect x="3" y="6" width="6" height="1"/><rect x="10" y="6" width="2" height="1"/><rect x="3" y="7" width="6" height="1"/><rect x="4" y="8" width="4" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="1" y="10" width="1" height="1"/><rect x="5" y="10" width="2" height="1"/><rect x="10" y="10" width="1" height="1"/><rect x="5" y="11" width="2" height="1"/>') +
+    icon("moon", '<rect x="3" y="0" width="4" height="1"/><rect x="1" y="1" width="4" height="1"/><rect x="1" y="2" width="3" height="1"/><rect x="0" y="3" width="3" height="1"/><rect x="0" y="4" width="3" height="1"/><rect x="0" y="5" width="3" height="1"/><rect x="0" y="6" width="4" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="1" y="7" width="4" height="1"/><rect x="9" y="7" width="3" height="1"/><rect x="1" y="8" width="10" height="1"/><rect x="2" y="9" width="8" height="1"/><rect x="3" y="10" width="6" height="1"/><rect x="4" y="11" width="4" height="1"/>') +
+    "</span>";
   const sync = () => button.setAttribute("aria-checked", String(window.siteTheme.get() === "dark"));
   button.addEventListener("click", () => {
     window.siteTheme.set(window.siteTheme.get() === "dark" ? "light" : "dark");
@@ -586,112 +590,11 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   }
-  /* ==========================================================================
-     LAVORI — COPERTINA A SINISTRA DELL'ANNO AL PASSAGGIO DEL MOUSE (lavori.html)
-     - L'immagine è quella scelta nel CMS per la HOME (data-home), con la stessa inquadratura (data-home-style)
-       e le stesse proporzioni della finestra della home (--home-image-ratio).
-     - È sovrapposta alla lista (position: absolute): non sposta nulla e può uscire sopra e sotto la riga.
-       Dimensioni e livelli in style.css, sezione "LAVORI — COPERTINA ALL'HOVER".
-     - Compare con lo swipe verde della home (coverSwipe, verso l'alto) e sparisce con lo stesso swipe verso il basso, con tempi adattati:
-       entrando nella lista COVER_TIMES.enter, passando da una voce all'altra COVER_TIMES.switch (quasi immediato),
-       uscendo dalla lista COVER_TIMES.leave (più morbido). Mai due copertine visibili insieme.
-     - Le voci senza immagine per la home non mostrano nulla.
-     - Solo con mouse/trackpad (o tastiera): sui dispositivi touch niente copertine.
-     ========================================================================== */
-  const coverList = document.querySelector(".unified-project-list");
-  const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const COVER_TIMES = { enter: 240, switch: 110, leave: 300 }; // durata di ciascuna metà dello swipe (ms)
 
-  if (coverList && canHover) {
-    const covers = new Map(); // voce -> { holder, img, wipe, running }
-    let activeLink = null;
-
-    const build = (link) => {
-      const holder = document.createElement("span");
-      holder.className = "works-row-cover";
-      holder.setAttribute("aria-hidden", "true");
-      const img = document.createElement("img");
-      img.className = "home-cover-img";
-      img.alt = "";
-      img.decoding = "async";
-      const framing = link.getAttribute("data-home-style");
-      if (framing) img.setAttribute("style", framing);
-      img.style.opacity = "0"; // nascosta finché non arriva lo swipe
-      img.src = link.getAttribute("data-home");
-      const wipe = document.createElement("span");
-      wipe.className = "home-cover-wipe";
-      holder.append(img, wipe);
-      link.prepend(holder);
-      const cover = { holder, img, wipe, running: null };
-      covers.set(link, cover);
-      return cover;
-    };
-
-    // La copertina finisce subito a sinistra del testo dell'anno (allineato a destra nella sua colonna)
-    const place = (link) => {
-      const year = link.querySelector(".unified-project-year");
-      if (!year || !year.firstChild) return;
-      const range = document.createRange();
-      range.selectNodeContents(year);
-      const left = range.getBoundingClientRect().left - link.getBoundingClientRect().left;
-      link.style.setProperty("--works-cover-right", `${link.clientWidth - left}px`);
-    };
-
-    const swipe = (link, show, half) => {
-      const cover = covers.get(link);
-      if (!cover) return;
-      if (cover.running) cover.running.cancel();
-      link.classList.add("has-cover"); // in primo piano finché la copertina è visibile o in animazione
-      // entrata verso l'alto (come nella home), uscita verso il basso
-      const run = coverSwipe(cover.wipe, cover.img, show, { half, down: !show });
-      cover.running = run;
-      run.finished.then(() => {
-        if (cover.running !== run) return;
-        cover.running = null;
-        if (!show) link.classList.remove("has-cover");
-      });
-    };
-
-    const activate = (link) => {
-      if (link === activeLink) return;
-      const switching = Boolean(activeLink);
-      if (activeLink) swipe(activeLink, false, COVER_TIMES.switch);
-      activeLink = link;
-      if (!link.hasAttribute("data-home")) {
-        activeLink = null;
-        return;
-      }
-      if (!covers.has(link)) build(link);
-      place(link);
-      swipe(link, true, switching ? COVER_TIMES.switch : COVER_TIMES.enter);
-    };
-
-    const release = () => {
-      if (!activeLink) return;
-      swipe(activeLink, false, COVER_TIMES.leave);
-      activeLink = null;
-    };
-
-    // Le copertine si preparano subito (immagini già caricate al primo passaggio)
-    coverList.querySelectorAll(".unified-project-link[data-home]").forEach(build);
-
-    coverList.addEventListener("mouseover", (event) => {
-      const link = event.target instanceof Element && event.target.closest(".unified-project-link");
-      if (link) activate(link);
-    });
-    coverList.addEventListener("mouseleave", release);
-    coverList.addEventListener("focusin", (event) => {
-      const link = event.target.closest && event.target.closest(".unified-project-link");
-      if (link && link.matches(":focus-visible")) activate(link);
-    });
-    coverList.addEventListener("focusout", (event) => {
-      if (!coverList.contains(event.relatedTarget)) release();
-    });
-  }
 });
 
 /* ==========================================================================
-   SWIPE VERDE DELLE COPERTINE — condiviso da home e Lavori
+   SWIPE VERDE DELLE COPERTINE — usato dalla home
    Il pannello verde (.home-cover-wipe) entra dal basso e copre la finestra, poi esce verso l'alto:
    a metà, quando il verde copre tutto, l'immagine compare (show = true) o sparisce (show = false).
    Stessa curva e durata del riempimento dei pulsanti.
@@ -2236,8 +2139,8 @@ document.addEventListener("DOMContentLoaded", () => {
    - La griglia si costruisce dall'elenco esistente (nessun dato duplicato): stesso ordine della lista (anche
      dopo un riordino), stessi link. Immagine: data-grid (immagine alternativa scelta nel CMS) oppure, se manca,
      data-home (quella della home e dell'hover della lista), con le proporzioni originali.
-   - Mouse: l'immagine si scurisce e accanto al puntatore compare il riquadro della home (nome del progetto +
-     freccia + "Vai al progetto", classi .home-cover-label). Touch: nome e "Vai al progetto" sotto l'immagine.
+   - Caselle quadrate separate da filetti; in fondo a ogni casella numero, nome, anno e tipologia (centrati).
+     Hover: riempimento verde che sale dal basso (solo CSS).
    Stile in style.css, sezione "LAVORI — VISTA A GRIGLIA".
    ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
@@ -2255,8 +2158,9 @@ document.addEventListener("DOMContentLoaded", () => {
   grid.setAttribute("aria-label", "Lavori (griglia)");
   content.append(grid);
 
-  const tile = (link) => {
-    const name = link.querySelector(".unified-project-name").textContent.replace(/\s+/g, " ").trim();
+  const text = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+  const tile = (link, index) => {
+    const name = text(link.querySelector(".unified-project-name"));
     const src = link.getAttribute("data-grid") || link.getAttribute("data-home") || link.getAttribute("data-preview");
     const item = document.createElement("li");
     item.className = "works-grid-item";
@@ -2282,103 +2186,30 @@ document.addEventListener("DOMContentLoaded", () => {
       frame.classList.add("is-empty");
       frame.textContent = name;
     }
-    // sui dispositivi touch (niente hover) nome e collegamento restano visibili sotto l'immagine
-    const caption = document.createElement("span");
-    caption.className = "works-grid-caption";
-    caption.setAttribute("aria-hidden", "true");
-    caption.innerHTML = '<span class="works-grid-caption-name"></span><span class="works-grid-action">Vai al progetto</span>';
-    caption.firstChild.textContent = name;
-    a.append(frame, caption);
+    // informazioni centrate in fondo alla casella: numero d'ordine, nome, anno e tipologia
+    const info = document.createElement("span");
+    info.className = "works-grid-info";
+    info.setAttribute("aria-hidden", "true");
+    const part = (cls, value) => {
+      const span = document.createElement("span");
+      span.className = cls;
+      span.textContent = value;
+      info.append(span);
+    };
+    part("works-grid-number", `(${String(index + 1).padStart(2, "0")})`);
+    part("works-grid-name", name);
+    part("works-grid-meta", [text(link.querySelector(".unified-project-year")), text(link.querySelector(".unified-project-category"))].filter(Boolean).join(" — "));
+    a.append(frame, info);
     item.append(a);
     return item;
   };
 
-  // Righe bilanciate: stesso numero di copertine per riga (al massimo una di differenza), ogni riga centrata.
-  // Le righe con una copertina in meno risultano spostate di mezza copertina (sfalsamento del riferimento);
-  // righe vicine con lo stesso numero si spostano di un quarto, alternando sinistra e destra (non su smartphone).
-  // Ogni copertina occupa 4 sottocolonne; la griglia ha slots × 4 sottocolonne + 1 di margine per lato
-  // (tranne su smartphone): style.css, --grid-slots.
-  const layout = () => {
-    const items = [...grid.children];
-    const slots = parseInt(getComputedStyle(grid).getPropertyValue("--grid-slots"), 10) || 4;
-    const rows = Math.max(1, Math.ceil(items.length / slots));
-    const base = Math.floor(items.length / rows);
-    let extra = items.length % rows;
-    const counts = Array.from({ length: rows }, () => base);
-    // le copertine in più vanno alle righe alterne (1ª, 3ª, ...), poi alle altre: così le righe si alternano
-    for (let r = 0; r < rows && extra; r += 2, extra -= 1) counts[r] += 1;
-    for (let r = 1; r < rows && extra; r += 2, extra -= 1) counts[r] += 1;
-    // spostamento di un quarto per le righe vicine con lo stesso numero di copertine
-    const shifts = counts.map(() => 0);
-    if (slots > 2) {
-      let r = 0;
-      while (r < rows) {
-        let end = r;
-        while (end + 1 < rows && counts[end + 1] === counts[r]) end += 1;
-        if (end > r) for (let k = r; k <= end; k += 1) shifts[k] = (k - r) % 2 ? 1 : -1;
-        r = end + 1;
-      }
-    }
-    const margin = slots > 2 ? 1 : 0; // sottocolonna di margine per lato (non su smartphone)
-    let n = 0;
-    counts.forEach((count, r) => {
-      const start = 2 * (slots - count) + 1 + margin + shifts[r];
-      for (let i = 0; i < count; i += 1, n += 1) {
-        items[n].style.setProperty("--grid-row", String(r + 1));
-        items[n].style.setProperty("--grid-col", String(start + 4 * i));
-      }
-    });
-  };
-
   const build = () => {
     grid.replaceChildren(...[...list.querySelectorAll(".unified-project-link")].map(tile));
-    layout();
   };
   build();
-  // cambiando larghezza cambia il numero di copertine per riga
-  let lastSlots = null;
-  window.addEventListener("resize", () => {
-    const slots = getComputedStyle(grid).getPropertyValue("--grid-slots");
-    if (slots !== lastSlots) {
-      lastSlots = slots;
-      layout();
-    }
-  });
   // riordino della lista (Nome / Anno / Tipologia): la griglia segue lo stesso ordine
   new MutationObserver(build).observe(list, { childList: true });
-
-  /* --- Riquadro al passaggio del mouse (lo stesso della home) --- */
-  const label = document.createElement("span");
-  label.className = "home-cover-label works-grid-label";
-  label.setAttribute("aria-hidden", "true");
-  label.innerHTML = '<span class="home-cover-label-name"></span><span class="home-cover-label-action works-grid-action">Vai al progetto</span>';
-  const labelName = label.firstChild;
-  const OFFSET = 18;
-  const placeLabel = (event) => {
-    const width = label.offsetWidth;
-    const height = label.offsetHeight;
-    let x = event.clientX + OFFSET;
-    if (x + width > window.innerWidth - 8) x = event.clientX - OFFSET - width; // vicino al bordo passa a sinistra
-    const y = Math.min(event.clientY + OFFSET - height / 2, window.innerHeight - height - 8);
-    label.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
-  };
-  grid.addEventListener("pointerover", (event) => {
-    const link = event.target.closest && event.target.closest(".works-grid-link");
-    if (!link || event.pointerType === "touch") return;
-    if (!label.isConnected) document.body.append(label);
-    labelName.textContent = link.dataset.name;
-    placeLabel(event);
-    label.classList.add("is-visible");
-  });
-  grid.addEventListener("pointermove", (event) => {
-    if (label.classList.contains("is-visible")) placeLabel(event);
-  });
-  grid.addEventListener("pointerout", (event) => {
-    const from = event.target.closest && event.target.closest(".works-grid-link");
-    const to = event.relatedTarget && event.relatedTarget.closest && event.relatedTarget.closest(".works-grid-link");
-    if (from && from !== to) label.classList.remove("is-visible");
-  });
-  window.addEventListener("scroll", () => label.classList.remove("is-visible"), { passive: true });
 
   /* --- Selettore Lista / Griglia --- */
   const toggle = document.createElement("button");
@@ -2411,7 +2242,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (next === "grid") root.dataset.worksView = "grid";
       else delete root.dataset.worksView;
       sync();
-      layout(); // il numero di copertine per riga si legge solo con la griglia visibile
     };
     if (reduced) {
       apply();
