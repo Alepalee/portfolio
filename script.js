@@ -2139,7 +2139,7 @@ document.addEventListener("DOMContentLoaded", () => {
    - La griglia si costruisce dall'elenco esistente (nessun dato duplicato): stesso ordine della lista (anche
      dopo un riordino), stessi link. Immagine: data-grid (immagine alternativa scelta nel CMS) oppure, se manca,
      data-home (quella della home e dell'hover della lista), con le proporzioni originali.
-   - Caselle quadrate separate da filetti; in fondo a ogni casella numero, nome, anno e tipologia (centrati).
+   - Caselle quadrate separate da filetti; in fondo a ogni casella nome, anno e tipologia (centrati).
      Hover: riempimento verde che sale dal basso (solo CSS).
    Stile in style.css, sezione "LAVORI — VISTA A GRIGLIA".
    ========================================================================== */
@@ -2159,7 +2159,7 @@ document.addEventListener("DOMContentLoaded", () => {
   content.append(grid);
 
   const text = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
-  const tile = (link, index) => {
+  const tile = (link) => {
     const name = text(link.querySelector(".unified-project-name"));
     const src = link.getAttribute("data-grid") || link.getAttribute("data-home") || link.getAttribute("data-preview");
     const item = document.createElement("li");
@@ -2186,7 +2186,7 @@ document.addEventListener("DOMContentLoaded", () => {
       frame.classList.add("is-empty");
       frame.textContent = name;
     }
-    // informazioni centrate in fondo alla casella: numero d'ordine, nome, anno e tipologia
+    // informazioni centrate in fondo alla casella: nome, anno e tipologia
     const info = document.createElement("span");
     info.className = "works-grid-info";
     info.setAttribute("aria-hidden", "true");
@@ -2196,7 +2196,6 @@ document.addEventListener("DOMContentLoaded", () => {
       span.textContent = value;
       info.append(span);
     };
-    part("works-grid-number", `(${String(index + 1).padStart(2, "0")})`);
     part("works-grid-name", name);
     part("works-grid-meta", [text(link.querySelector(".unified-project-year")), text(link.querySelector(".unified-project-category"))].filter(Boolean).join(" — "));
     a.append(frame, info);

@@ -3939,7 +3939,7 @@ display: none;
 
 /* Griglia a caselle come nel riferimento, nel linguaggio del sito: caselle quadrate separate da filetti
    di 2px nel colore del testo (come le righe della lista), immagine al centro con le sue proporzioni,
-   informazioni centrate (a epigrafe) in fondo alla casella: numero, nome del progetto, anno e tipologia.
+   informazioni centrate (a epigrafe) in fondo alla casella: nome del progetto, anno e tipologia.
    Hover: il riempimento verde sale dal basso e copre la casella (come nella lista e nei pulsanti).
    Colonne: 4 su desktop, 3 su tablet, 2 su smartphone. --grid-scale: dimensione scelta nel CMS. */
 html[data-works-view="grid"] .works-grid {
@@ -4033,7 +4033,6 @@ padding-top: 0.6rem;
 text-align: center;
 }
 
-.works-grid-number,
 .works-grid-meta {
 font-size: clamp(0.68rem, 0.8vw, 0.85rem);
 font-weight: 700;
