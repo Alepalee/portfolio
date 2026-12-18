@@ -27,40 +27,27 @@
   <main class="landing-page">
     <div class="landing-canvas">
 
+      <!-- Layout come la pagina Contatti: nome grande al centro, navigazione in basso a righe centrate.
+           Stile in css/style.css, sezione "HOME — LAYOUT COME CONTATTI". -->
       <section class="landing-content">
-        <!-- Navigazione globale (uguale in tutte le pagine: stile in css/style.css, sezione NAVIGAZIONE GLOBALE).
-             Tre riquadri: le altre pagine principali, tranne quella in cui ci si trova. -->
-        <nav class="works-mode-header site-nav" aria-label="Navigazione principale">
-          <a href="chisono.html">Chi sono</a>
-          <a href="lavori.html">Lavori</a>
-          <a href="contatti.html">Contatti</a>
-        </nav>
+        <!-- Riga in alto: solo il pulsante del tema (lo aggiunge script.js) -->
+        <div class="works-mode-header site-nav home-topbar"></div>
 
-        <header class="introduction">
-          <h1>
-            <span class="intro-line intro-line--start">
-              <span data-animate-text>Benvenut*</span>
-              <span data-animate-text>nel mio</span>
-            </span>
-            <span class="intro-line intro-line--covers">
-              <span data-animate-text>portfolio,</span>
-              <!-- Copertine dei progetti: lette da lavori.html (aggiornate anche dal CMS), cambiate da script.js -->
-              <span class="home-covers">
-                <a class="home-cover" href="lavori.html" hidden>
-                  <img class="home-cover-img" alt="">
-                  <span class="home-cover-wipe" aria-hidden="true"></span>
-                </a>
-              </span>
-              <span data-animate-text>io sono</span>
-            </span>
-            <span class="name-line">
-              <span data-animate-text>Alessio</span>
-              <span data-animate-text>Palermo</span>
-              <!-- Stessa foto della pagina Chi sono -->
-              <span class="about-profile-pic home-portrait"><img src="images/foto.png" alt="" width="513" height="513"></span>
-            </span>
-          </h1>
-        </header>
+        <div class="home-hero">
+          <header class="introduction">
+            <h1 class="home-name">
+              <span class="home-name-line"><span data-animate-text>Alessio</span></span>
+              <span class="home-name-line"><span data-animate-text>Palermo</span></span>
+            </h1>
+          </header>
+        </div>
+
+        <!-- Navigazione globale: in basso, centrata, con l'aspetto delle righe della pagina Contatti -->
+        <nav class="home-nav" aria-label="Navigazione principale">
+          <a href="chisono.html"><span data-animate-text>Chi sono</span></a>
+          <a href="lavori.html"><span data-animate-text>Lavori</span></a>
+          <a href="contatti.html"><span data-animate-text>Contatti</span></a>
+        </nav>
       </section>
 
       <!-- Personaggio (da Icona.svg, ultima variante), animato da script.js: cammina nella home, indica "Chi sono" e "Lavori"

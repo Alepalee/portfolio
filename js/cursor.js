@@ -13,6 +13,7 @@
   window.__siteCursor = true;
 
   const SETTINGS = {
+    trail: false, // INTERRUTTORE della scia: false = disattivata (temporaneamente), true = attiva
     width: 14.4, // lato dei quadrati che formano il tratto (px): il quadrato del cursore è 17
     grid: 3, // griglia dei pixel: il tratto si allinea a questa griglia (più alto = più "pixellato")
     irregularity: 0.16, // variazione dello spessore lungo il tratto (0.16 = ±16%), per un segno organico
@@ -102,7 +103,7 @@
     drawn = null; // ridimensionare il canvas lo svuota già
   };
 
-  const trailOn = () => Boolean(ctx) && !reducedMotion.matches;
+  const trailOn = () => SETTINGS.trail && Boolean(ctx) && !reducedMotion.matches;
 
   // Passo casuale ma piccolo: durata e spessore cambiano gradualmente, senza strappi lungo il tratto
   const walk = (value, step, min, max) => Math.min(max, Math.max(min, value + random(-step, step)));

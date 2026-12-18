@@ -42,7 +42,7 @@ font-display: swap;
 1. Shared Global Styles & Reset
 ========================================================================== */
 :root {
---accent: #00d068; /* verde acido: unico colore di accento del sito */
+--accent: #00ea0c; /* verde acido: unico colore di accento del sito */
 --primary-bg-color: var(--accent);
 --primary-solid: var(--accent);
 --secondary-color: #f7f4da;
@@ -4539,3 +4539,290 @@ body.contact-page .project-specs .text-link:focus-visible {
 outline: none;
 }
 
+
+/* =========================================
+HOME — LAYOUT COME CONTATTI
+Riga in alto con il solo pulsante del tema; "Alessio Palermo" grande su due righe, centrato, nero come il titolo
+di Contatti, un po' sopra la metà dello spazio libero; in fondo la navigazione (Chi sono, Lavori, Contatti)
+con l'aspetto delle righe di Contatti: una per riga, centrate, verdi, separate da filetti.
+========================================= */
+/* Tutto nella prima schermata, senza scorrere: la pagina è alta esattamente quanto la finestra e il nome
+   (script.js) si riduce se in altezza non c'è posto per la larghezza piena */
+body.home-page .landing-canvas {
+display: flex;
+flex-direction: column;
+height: calc(100dvh - 8dvh); /* finestra meno i margini sopra e sotto (4dvh ciascuno) */
+min-height: 0;
+}
+
+body.home-page .landing-content {
+position: static; /* nelle altre pagine (non Lavori) è sovrapposto al footer */
+display: flex;
+flex: 1 1 auto;
+flex-direction: column;
+height: auto;
+padding-top: 0;
+}
+
+body.home-page footer {
+position: static;
+height: auto;
+margin-top: clamp(1.5rem, 5dvh, 5rem);
+}
+
+body.home-page .home-topbar {
+display: flex;
+min-height: 1.34em; /* alta come il pulsante del tema */
+}
+
+/* nome al centro dello spazio tra la riga in alto e la navigazione (spazio sotto doppio di quello sopra, come Contatti) */
+body.home-page .home-hero {
+display: flex;
+flex: 1 1 auto;
+flex-direction: column;
+min-height: 0;
+}
+
+body.home-page .home-hero::before,
+body.home-page .home-hero::after {
+content: "";
+flex: 1 1 0;
+}
+
+body.home-page .home-hero::after {
+flex-grow: 2;
+}
+
+body.home-page .introduction,
+body.home-page .introduction h1.home-name {
+align-self: stretch;
+width: 100%; /* largo quanto la pagina: script.js adatta le righe a questa larghezza */
+margin: 0;
+padding: 0;
+}
+
+/* dimensione di ogni riga calcolata da script.js (HOME — NOME A TUTTA LARGHEZZA): qui solo il valore di partenza */
+body.home-page .introduction h1.home-name {
+display: flex;
+flex-direction: column;
+align-items: center; /* righe centrate (come "Contatti"): la più larga occupa tutta la larghezza */
+gap: 0;
+margin: 0;
+color: var(--tertiary-color);
+font-size: 17vw;
+line-height: 0.8; /* solo maiuscole: righe vicine come in "Contatti" */
+}
+
+body.home-page .home-name-line {
+position: relative; /* script.js la sposta di poco (left) per la centratura ottica */
+display: block;
+width: max-content;
+white-space: nowrap;
+}
+
+/* la dimensione cambia all'istante: script.js misura le righe subito dopo averla impostata
+   (con "riduci movimento" il sito dà a tutto una transizione di 1ms, che falserebbe la misura) */
+body.home-page .home-name-line,
+body.home-page .home-name-line * {
+transition: none !important;
+}
+
+body.home-page .home-name-line:first-child .animated-copy {
+--sequence-delay: 300ms;
+}
+
+body.home-page .home-name-line + .home-name-line .animated-copy {
+--sequence-delay: 450ms;
+}
+
+/* Navigazione: stesse misure, filetti e caratteri delle righe di Contatti */
+body.home-page .home-nav {
+--meta-rule: 2px;
+--line-time: 600ms;
+position: relative;
+display: flex;
+flex-direction: column;
+margin-top: clamp(1.5rem, 4dvh, 3rem);
+font-size: clamp(2.2rem, min(4vw, 6.5dvh), 4.4rem);
+}
+
+body.home-page .home-nav a {
+position: relative;
+display: block;
+padding: 0.2em 0 0.28em;
+color: var(--accent);
+font-family: "Funnel Sans", sans-serif !important; /* !important: vince su css/funnel-sans.css */
+font-weight: 700;
+line-height: 1;
+text-align: center;
+text-decoration: none;
+text-transform: uppercase;
+transition: color 160ms ease;
+isolation: isolate; /* il riempimento (z-index: -1) resta dietro alla parola ma dentro la riga */
+}
+
+/* Hover come le righe di Contatti e della lista dei Lavori: il riempimento verde sale dal basso e copre la riga,
+   la parola diventa del colore del testo e a sinistra compare la freccia inclinata (nessuna animazione delle lettere) */
+body.home-page .home-nav a::after {
+content: "";
+position: absolute;
+inset: 0;
+z-index: -1;
+background: var(--accent);
+transform: scaleY(0);
+transform-origin: bottom center;
+transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+pointer-events: none;
+}
+
+body.home-page .home-nav a:hover::after,
+body.home-page .home-nav a:focus-visible::after {
+transform: scaleY(1);
+}
+
+body.home-page .home-nav a:hover,
+body.home-page .home-nav a:focus-visible {
+color: var(--tertiary-color);
+outline: none;
+}
+
+/* freccia: prima della parola, con margini che si compensano così la parola resta al centro */
+body.home-page .home-nav a > span::before {
+content: "";
+display: inline-block;
+width: 0.8em;
+height: 0.8em;
+margin: 0 0.2em 0 -1em;
+vertical-align: -0.02em;
+background: currentColor;
+-webkit-mask: var(--arrow-mask) center / contain no-repeat;
+mask: var(--arrow-mask) center / contain no-repeat;
+opacity: 0;
+transform: rotate(-45deg) translateX(-0.3em);
+transition: opacity 180ms ease, transform 180ms ease;
+}
+
+body.home-page .home-nav a:hover > span::before,
+body.home-page .home-nav a:focus-visible > span::before {
+opacity: 1;
+transform: rotate(-45deg);
+}
+
+body.home-page .home-nav a *,
+body.home-page .home-nav .letter {
+font-family: inherit !important;
+}
+
+/* filetti: uno sopra ogni voce e uno sotto l'ultima, tracciati da sinistra a destra quando la home compare */
+body.home-page .home-nav a::before,
+body.home-page .home-nav::after {
+content: "";
+position: absolute;
+left: 0;
+right: 0;
+top: 0;
+height: var(--meta-rule);
+background: var(--tertiary-color);
+transform: scaleX(0);
+transform-origin: left center;
+}
+
+body.home-page .home-nav::after {
+top: auto;
+bottom: 0;
+}
+
+body.home-page .home-nav a:nth-child(1) { --line-delay: 450ms; }
+body.home-page .home-nav a:nth-child(2) { --line-delay: 600ms; }
+body.home-page .home-nav a:nth-child(3) { --line-delay: 750ms; }
+body.home-page .home-nav::after { --line-delay: 900ms; }
+
+body.home-page .home-nav a:nth-child(1) .animated-copy { --sequence-delay: 750ms; }
+body.home-page .home-nav a:nth-child(2) .animated-copy { --sequence-delay: 900ms; }
+body.home-page .home-nav a:nth-child(3) .animated-copy { --sequence-delay: 1050ms; }
+
+body.home-ready.home-page .home-nav a::before,
+body.home-ready.home-page .home-nav::after {
+animation: contact-line-draw var(--line-time) cubic-bezier(0.65, 0, 0.35, 1) var(--line-delay, 0ms) forwards;
+}
+
+/* lettere che salgono: tagliate al bordo inferiore della propria riga, non attraversano i filetti */
+body.home-page .home-nav a,
+body.home-page .home-name-line {
+clip-path: inset(-100vh -100vw 0 -100vw);
+}
+
+@media (prefers-reduced-motion: reduce) {
+body.home-page .home-nav a::before,
+body.home-page .home-nav::after {
+transform: none;
+animation: none;
+}
+}
+
+@media (max-width: 900px) {
+body.home-page .landing-canvas {
+height: 100dvh; /* qui i margini sono nel padding */
+min-height: 0;
+}
+}
+
+/* =========================================
+RIGHE DI DATI — COMPARSA CON I FILETTI
+Riga dei tag sotto il titolo e blocchi di dati tecnici dei progetti, righe del curriculum in Chi sono:
+come le righe di Contatti e la navigazione della home. Quando l'elenco entra nello schermo i filetti si disegnano
+da sinistra a destra, una riga dopo l'altra (150ms tra una riga e la successiva); 300ms dopo il proprio filetto
+le parole della riga salgono dal basso. L'ultimo filetto (in fondo all'elenco) prende il posto del bordo inferiore.
+Righe e posizioni (--meta-row, --item-left, --meta-rows) le calcola script.js (sezione PAGINE PROGETTO).
+========================================= */
+body:is(.project-page, .about-page) .project-meta.meta-draw {
+--meta-delay: 0ms;
+--line-time: 600ms;
+border-bottom: 0;
+}
+
+/* riga dei tag nella prima schermata: aspetta il titolo */
+body:is(.project-page, .about-page) .project-meta.meta-draw--hero {
+--meta-delay: 300ms;
+}
+
+body:is(.project-page, .about-page) .meta-draw .project-meta-item {
+--line-delay: calc(var(--meta-delay) + var(--meta-row, 0) * 150ms);
+--swipe-delay: calc(var(--line-delay) + 300ms);
+/* le parole che salgono restano tagliate al bordo inferiore della propria riga: non attraversano i filetti */
+clip-path: inset(-100vh -100vw 0 -100vw);
+}
+
+/* ogni filetto cresce dal bordo sinistro dell'elenco (le voci della stessa riga formano un'unica linea) */
+body:is(.project-page, .about-page) .meta-draw .project-meta-item::before {
+transform: scaleX(0);
+transform-origin: calc(100vw - var(--item-left, 0px)) center;
+}
+
+body:is(.project-page, .about-page) .project-meta.meta-draw::after {
+content: "";
+position: absolute;
+left: 0;
+right: 0;
+bottom: 0;
+height: var(--meta-rule);
+background: var(--tertiary-color);
+transform: scaleX(0);
+transform-origin: left center;
+--line-delay: calc(var(--meta-delay) + var(--meta-rows, 1) * 150ms);
+}
+
+.is-visible.meta-draw .project-meta-item::before,
+.is-visible .meta-draw .project-meta-item::before,
+.is-visible.meta-draw::after,
+.is-visible .meta-draw::after {
+animation: contact-line-draw var(--line-time, 600ms) cubic-bezier(0.65, 0, 0.35, 1) var(--line-delay, 0ms) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+body:is(.project-page, .about-page) .meta-draw .project-meta-item::before,
+body:is(.project-page, .about-page) .project-meta.meta-draw::after {
+transform: none;
+animation: none;
+}
+}

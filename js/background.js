@@ -9,6 +9,11 @@
      per lo stesso aspetto pixellato della scia del cursore.
    - Sta dietro a tutto e non intercetta nulla (pointer-events: none): cursore, clic, hover e CMS restano invariati.
    - Si ferma quando la scheda non è visibile; con "riduci movimento" resta un'immagine ferma.
+   - INTERAZIONE COL CURSORE (vedi SETTINGS.interact): il cursore sposta i pixel che attraversa (come un dito
+     nell'acqua, poi tornano piano a posto), li allontana leggermente intorno a sé e li accende di verde al passaggio.
+   - FLUSSO MODIFICATO DAL CURSORE (stir, steer...): muovendolo si mescola la nebbia. Le forme restano deformate
+     (la deformazione si allarga e si ammorbidisce col tempo, ma non torna indietro), la nebbia continua a scorrere
+     per qualche secondo nella direzione data, e tutto il flusso piega a lungo verso la direzione dei movimenti.
    ========================================================================== */
 (() => {
   if (window.__siteBackground) return;
@@ -31,9 +36,30 @@
     speed: 0.01, // velocità con cui la forma si trasforma
     drift: [0.018, -0.011], // lento scorrimento in diagonale
     warp: 10, // quanto le forme si deformano e si torcono
-    levels: [0, 0.05, 0.1, 0.2, 0.3], // intensità del verde per ogni livello (0 = nero della pagina)
+    levels: [0, 0.05, 0.1, 0.2, 0.25], // intensità del verde per ogni livello (0 = nero della pagina)
     coarse: 8, // il rumore si calcola ogni 8 pixel e si interpola: molti meno calcoli
+    interact: {
+      on: true, // INTERRUTTORE: false = lo sfondo ignora il cursore
+      fps: lowEnd ? 30 : 50, // aggiornamenti al secondo mentre il cursore lo sta modificando
+      radius: 120, // raggio (px) della zona toccata dal cursore
+      push: 0.7, // quanto i pixel vengono trascinati nella direzione del movimento
+      maxShift: 70, // spostamento massimo dei pixel (px)
+      lens: 22, // quanto i pixel si allontanano dal cursore fermo (px, 0 = niente)
+      lensRadius: 90, // raggio (px) di questo allontanamento
+      heat: 0.55, // quanto si accende di verde la zona attraversata (0 = niente)
+      settle: 0.05, // quanto spostamento resta dopo 1 secondo (più basso = i pixel tornano a posto prima)
+      cool: 0.12, // quanto verde in più resta dopo 1 secondo
+      // flusso: effetti duraturi
+      stir: 0.8, // quanto il movimento del cursore mette in moto la nebbia (0 = niente)
+      flowKeep: 0.55, // quanta corrente resta dopo 1 secondo (più alto = la nebbia continua a scorrere più a lungo)
+      maxFlow: 500, // velocità massima della corrente (px/s)
+      spread: 1.2, // quanto in fretta la deformazione si allarga e si ammorbidisce (non sparisce mai)
+      steer: 0.03, // quanto i movimenti del cursore cambiano la direzione di tutto il flusso
+      steerKeep: 0.95, // quanta di questa spinta resta dopo 1 secondo (0.95 = dura circa 20 secondi)
+      maxSteer: 0.08, // spinta massima sul flusso generale
+    },
   };
+  const INTERACT = SETTINGS.interact;
 
   /* --- Rumore morbido (value noise) --- */
   const perm = new Uint8Array(512);
@@ -114,6 +140,24 @@
   let fieldRows = 0;
   let viewW = 0;
   let viewH = 0;
+  // Disturbo lasciato dal cursore, sulla stessa griglia rada del rumore: spostamento (px) e verde in più
+  let shiftX = null;
+  let shiftY = null;
+  let heat = null;
+  let energy = 0; // quanto disturbo c'è ancora: a 0 lo sfondo torna al ritmo lento
+  // Flusso modificato dal cursore (sempre sulla griglia rada): corrente (px/s) e deformazione permanente (px)
+  let flowVX = null;
+  let flowVY = null;
+  let flowOX = null;
+  let flowOY = null;
+  let flowTmp = null;
+  let flowCols = 0; // colonne della griglia su cui è salvata la deformazione
+  // Spinta sul flusso generale (unità del rumore/s) e scorrimento che ne risulta (unità del rumore)
+  let steerX = 0;
+  let steerY = 0;
+  let steerPosX = 0;
+  let steerPosY = 0;
+  const pointer = { x: -1e4, y: -1e4, px: 0, py: 0, inside: false, moved: false };
 
   const layout = () => {
     viewW = window.innerWidth;
@@ -130,6 +174,145 @@
     fieldCols = Math.ceil(cols / SETTINGS.coarse) + 2;
     fieldRows = Math.ceil(rows / SETTINGS.coarse) + 2;
     field = new Float32Array(fieldCols * fieldRows);
+    shiftX = new Float32Array(fieldCols * fieldRows);
+    shiftY = new Float32Array(fieldCols * fieldRows);
+    heat = new Float32Array(fieldCols * fieldRows);
+    energy = 0;
+    // la deformazione del flusso si conserva quando la finestra cambia misura (copiata sulla nuova griglia)
+    const size = fieldCols * fieldRows;
+    const keep = (old, oldCols) => {
+      const next = new Float32Array(size);
+      if (!old || !oldCols) return next;
+      const oldRows = old.length / oldCols;
+      for (let j = 0; j < fieldRows && j < oldRows; j += 1) {
+        for (let i = 0; i < fieldCols && i < oldCols; i += 1) next[j * fieldCols + i] = old[j * oldCols + i];
+      }
+      return next;
+    };
+    const oldCols = flowOX ? flowCols : 0;
+    flowOX = keep(flowOX, oldCols);
+    flowOY = keep(flowOY, oldCols);
+    flowVX = new Float32Array(size);
+    flowVY = new Float32Array(size);
+    flowTmp = new Float32Array(size);
+    flowCols = fieldCols;
+  };
+
+  // Ammorbidisce la deformazione: ogni punto si avvicina alla media dei vicini (si allarga, non sparisce)
+  const diffuse = (values, k) => {
+    const w = fieldCols;
+    const h = fieldRows;
+    for (let j = 0; j < h; j += 1) {
+      for (let i = 0; i < w; i += 1) {
+        const n = j * w + i;
+        const l = values[i > 0 ? n - 1 : n];
+        const r = values[i < w - 1 ? n + 1 : n];
+        const u = values[j > 0 ? n - w : n];
+        const d = values[j < h - 1 ? n + w : n];
+        flowTmp[n] = values[n] + ((l + r + u + d) * 0.25 - values[n]) * k;
+      }
+    }
+    values.set(flowTmp);
+  };
+
+  /* --- Interazione: il cursore trascina, allontana e accende i pixel --- */
+  const interactOn = () => INTERACT.on && !reducedMotion.matches;
+
+  // Ad ogni fotogramma: il disturbo si attenua, poi il movimento del cursore ne aggiunge di nuovo
+  const disturb = (dt) => {
+    const step = SETTINGS.coarse * cell;
+    const settle = Math.pow(INTERACT.settle, dt);
+    const cool = Math.pow(INTERACT.cool, dt);
+    const flowKeep = Math.pow(INTERACT.flowKeep, dt);
+    let max = 0;
+    let moving = false;
+    for (let n = 0; n < heat.length; n += 1) {
+      shiftX[n] *= settle;
+      shiftY[n] *= settle;
+      heat[n] *= cool;
+      // la corrente sposta in modo permanente la nebbia, poi rallenta
+      const vx = flowVX[n];
+      const vy = flowVY[n];
+      if (vx || vy) {
+        flowOX[n] += vx * dt;
+        flowOY[n] += vy * dt;
+        flowVX[n] = Math.abs(vx) < 0.5 ? 0 : vx * flowKeep;
+        flowVY[n] = Math.abs(vy) < 0.5 ? 0 : vy * flowKeep;
+        moving = true;
+      }
+      const m = Math.abs(shiftX[n]) + Math.abs(shiftY[n]) + heat[n] * 40 + (Math.abs(vx) + Math.abs(vy)) * 0.05;
+      if (m > max) max = m;
+    }
+    if (moving) diffuse(flowOX, Math.min(1, INTERACT.spread * dt));
+    if (moving) diffuse(flowOY, Math.min(1, INTERACT.spread * dt));
+    // spinta sul flusso generale: si attenua lentamente
+    const steerKeep = Math.pow(INTERACT.steerKeep, dt);
+    steerX *= steerKeep;
+    steerY *= steerKeep;
+    steerPosX += steerX * dt;
+    steerPosY += steerY * dt;
+    energy = max > 0.3 ? max : 0;
+    if (!pointer.moved) return;
+    pointer.moved = false;
+    const mx = pointer.x - pointer.px;
+    const my = pointer.y - pointer.py;
+    pointer.px = pointer.x;
+    pointer.py = pointer.y;
+    const dist = Math.hypot(mx, my);
+    if (!dist || dist > 300) return; // salto (es. rientro nella finestra): nessun disturbo
+    const r = INTERACT.radius;
+    const r2 = r * r;
+    const i0 = Math.max(0, Math.floor((pointer.x - r) / step));
+    const i1 = Math.min(fieldCols - 1, Math.ceil((pointer.x + r) / step));
+    const j0 = Math.max(0, Math.floor((pointer.y - r) / step));
+    const j1 = Math.min(fieldRows - 1, Math.ceil((pointer.y + r) / step));
+    const hot = Math.min(1, dist / 30) * INTERACT.heat;
+    const cap = INTERACT.maxShift;
+    // velocità del cursore (px/s) che passa alla corrente
+    const speed = Math.min(dist / Math.max(dt, 1 / 120), INTERACT.maxFlow * 3);
+    const kick = (speed / dist) * INTERACT.stir;
+    const maxFlow = INTERACT.maxFlow;
+    // il flusso generale piega verso la direzione del movimento
+    steerX += (mx / SETTINGS.scale) * INTERACT.steer;
+    steerY += (my / SETTINGS.scale) * INTERACT.steer;
+    const steerLen = Math.hypot(steerX, steerY);
+    if (steerLen > INTERACT.maxSteer) {
+      steerX *= INTERACT.maxSteer / steerLen;
+      steerY *= INTERACT.maxSteer / steerLen;
+    }
+    for (let j = j0; j <= j1; j += 1) {
+      for (let i = i0; i <= i1; i += 1) {
+        const ex = i * step - pointer.x;
+        const ey = j * step - pointer.y;
+        const d2 = ex * ex + ey * ey;
+        if (d2 >= r2) continue;
+        let w = 1 - d2 / r2;
+        w *= w; // più forte al centro, sfuma dolcemente verso il bordo
+        const n = j * fieldCols + i;
+        // i pixel vengono trascinati nella direzione del cursore
+        let sx = shiftX[n] + mx * w * INTERACT.push;
+        let sy = shiftY[n] + my * w * INTERACT.push;
+        const len = Math.hypot(sx, sy);
+        if (len > cap) {
+          sx *= cap / len;
+          sy *= cap / len;
+        }
+        shiftX[n] = sx;
+        shiftY[n] = sy;
+        heat[n] = Math.min(1, heat[n] + hot * w);
+        // corrente: la nebbia viene spinta e continua a muoversi
+        let fx = flowVX[n] + mx * kick * w;
+        let fy = flowVY[n] + my * kick * w;
+        const flen = Math.hypot(fx, fy);
+        if (flen > maxFlow) {
+          fx *= maxFlow / flen;
+          fy *= maxFlow / flen;
+        }
+        flowVX[n] = fx;
+        flowVY[n] = fy;
+      }
+    }
+    energy = Math.max(energy, 1);
   };
 
   /* --- Disegno di un fotogramma --- */
@@ -144,8 +327,10 @@
     // 1. rumore sulla griglia rada (pochi punti)
     for (let j = 0; j < fieldRows; j += 1) {
       for (let i = 0; i < fieldCols; i += 1) {
-        const px = i * step * inv;
-        const py = j * step * inv;
+        // la nebbia in questo punto arriva da dove la corrente del cursore l'ha spinta
+        const n0 = j * fieldCols + i;
+        const px = (i * step - flowOX[n0]) * inv - steerPosX;
+        const py = (j * step - flowOY[n0]) * inv - steerPosY;
         // forme allungate in diagonale, come banchi di nebbia
         const u = (px * 0.8 + py * 0.6) * 0.75;
         const v = -px * 0.6 + py * 0.8;
@@ -162,6 +347,11 @@
     // 2. ogni pixel interpola la griglia rada e sceglie il suo livello di verde con la retinatura
     const k = SETTINGS.coarse;
     const invK = 1 / k;
+    if (interactOn() && (energy || pointer.inside)) {
+      renderDisturbed(invK);
+      ctx.putImageData(image, 0, 0);
+      return;
+    }
     for (let y = 0; y < rows; y += 1) {
       const fy = y * invK;
       const j = fy | 0;
@@ -189,6 +379,79 @@
     ctx.putImageData(image, 0, 0);
   };
 
+  // Come il disegno normale, ma ogni pixel prende il colore da un punto spostato (trascinamento + lente)
+  // e si accende di verde dove il cursore è passato da poco
+  const renderDisturbed = (invK) => {
+    const invCell = 1 / cell;
+    const maxX = cols - 1.001;
+    const maxY = rows - 1.001;
+    const lensR = INTERACT.lensRadius;
+    const lensR2 = lensR * lensR;
+    const lensK = pointer.inside ? INTERACT.lens : 0;
+    for (let y = 0; y < rows; y += 1) {
+      const fy = y * invK;
+      const j = fy | 0;
+      const ty = fy - j;
+      const rowA = j * fieldCols;
+      const rowB = rowA + fieldCols;
+      const by = (y & 3) << 2;
+      const ly = y * cell - pointer.y;
+      let o = y * cols;
+      for (let x = 0; x < cols; x += 1) {
+        const fx = x * invK;
+        const i = fx | 0;
+        const tx = fx - i;
+        // disturbo in questo punto (interpolato come il rumore)
+        const nA = rowA + i;
+        const nB = rowB + i;
+        const s0 = shiftX[nA] + (shiftX[nA + 1] - shiftX[nA]) * tx;
+        const s1 = shiftX[nB] + (shiftX[nB + 1] - shiftX[nB]) * tx;
+        let sx = s0 + (s1 - s0) * ty;
+        const t0 = shiftY[nA] + (shiftY[nA + 1] - shiftY[nA]) * tx;
+        const t1 = shiftY[nB] + (shiftY[nB + 1] - shiftY[nB]) * tx;
+        let sy = t0 + (t1 - t0) * ty;
+        const h0 = heat[nA] + (heat[nA + 1] - heat[nA]) * tx;
+        const h1 = heat[nB] + (heat[nB + 1] - heat[nB]) * tx;
+        const warm = h0 + (h1 - h0) * ty;
+        // lente: intorno al cursore i pixel si allontanano dal centro
+        if (lensK) {
+          const lx = x * cell - pointer.x;
+          const d2 = lx * lx + ly * ly;
+          if (d2 < lensR2) {
+            const d = Math.sqrt(d2) || 1;
+            const f = 1 - d2 / lensR2;
+            const push = lensK * f * f;
+            sx += (lx / d) * push;
+            sy += (ly / d) * push;
+          }
+        }
+        // il colore arriva da dove il pixel è stato spinto via
+        let qx = x - sx * invCell;
+        let qy = y - sy * invCell;
+        qx = qx < 0 ? 0 : qx > maxX ? maxX : qx;
+        qy = qy < 0 ? 0 : qy > maxY ? maxY : qy;
+        const gx = qx * invK;
+        const gy = qy * invK;
+        const gi = gx | 0;
+        const gj = gy | 0;
+        const ux = gx - gi;
+        const uy = gy - gj;
+        const m = gj * fieldCols + gi;
+        const a = field[m];
+        const b = field[m + 1];
+        const c = field[m + fieldCols];
+        const d = field[m + fieldCols + 1];
+        const top1 = a + (b - a) * ux;
+        let value = top1 + (c + (d - c) * ux - top1) * uy + warm;
+        if (value > 1) value = 1;
+        let level = (value * top + bayer[by + (x & 3)]) | 0;
+        if (level > top) level = top;
+        pixels[o] = palette[level];
+        o += 1;
+      }
+    }
+  };
+
   /* --- Ciclo: pochi aggiornamenti al secondo, fermo quando la scheda è nascosta --- */
   let frameId = 0;
   let lastFrame = 0;
@@ -198,11 +461,16 @@
 
   const frame = (now) => {
     frameId = requestAnimationFrame(frame);
-    if (now - lastFrame < interval) return;
+    // mentre il cursore modifica lo sfondo gli aggiornamenti sono più frequenti, poi si torna al ritmo lento
+    const busy = interactOn() && (energy || pointer.moved);
+    const wait = busy ? Math.min(interval, 1000 / INTERACT.fps) : interval;
+    if (now - lastFrame < wait - 1) return;
+    const dt = Math.min(now - lastFrame, 200) / 1000;
     // tempo che avanza solo mentre l'animazione gira: al ritorno sulla scheda niente salti
-    clock += Math.min(now - lastFrame, 200) / 1000;
+    clock += dt;
     lastFrame = now;
     const start = performance.now();
+    if (interactOn()) disturb(dt);
     render(clock);
     cost = cost * 0.9 + (performance.now() - start) * 0.1;
     // dispositivo in difficoltà: pixel più grandi e meno aggiornamenti, una volta sola per volta
@@ -256,6 +524,29 @@
     render(clock);
   });
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+
+  // Posizione del cursore (solo mouse/trackpad: sui touch lo sfondo non reagisce)
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType === "touch" || !INTERACT.on) return;
+      if (!pointer.inside) {
+        pointer.px = event.clientX;
+        pointer.py = event.clientY;
+      }
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.inside = true;
+      pointer.moved = true;
+    },
+    { passive: true }
+  );
+  const leave = () => {
+    pointer.inside = false;
+    pointer.moved = false;
+  };
+  document.documentElement.addEventListener("mouseleave", leave);
+  window.addEventListener("blur", leave);
   const watch = (query, fn) => (query.addEventListener ? query.addEventListener("change", fn) : query.addListener(fn));
   watch(reducedMotion, refresh);
 

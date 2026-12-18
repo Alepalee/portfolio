@@ -7,7 +7,7 @@
 
 // Sfondo animato a pixel verdi (tutte le pagine, home compresa): codice in js/background.js
 // INTERRUTTORE: true = sfondo animato attivo, false = disattivato (pagine con lo sfondo normale)
-const SFONDO_ANIMATO = false;
+const SFONDO_ANIMATO = true;
 (() => {
   if (!SFONDO_ANIMATO || !document.body) return;
   const script = document.createElement("script");
@@ -529,6 +529,55 @@ document.addEventListener("DOMContentLoaded", () => {
           element.classList.add("text-swipe");
           element.closest(".project-intro, .project-details")?.classList.add("has-text-swipe");
         });
+
+      // Righe di dati (riga dei tag sotto il titolo, blocchi di dati tecnici dei progetti, curriculum di Chi sono):
+      // come le righe di Contatti, quando entrano nello schermo i filetti si disegnano da sinistra una riga dopo
+      // l'altra e, appena tracciato il filetto, le parole della riga salgono dal basso.
+      // Le righe si calcolano qui (più voci possono stare sulla stessa riga): --meta-row = riga della voce,
+      // --item-left = distanza della voce dal bordo sinistro dell'elenco (da lì parte il filetto).
+      // Stile in style.css, sezione "RIGHE DI DATI — COMPARSA CON I FILETTI".
+      if (!document.body.classList.contains("contact-page")) {
+        const layoutMeta = (list) => {
+          const items = [...list.querySelectorAll(":scope > .project-meta-item")];
+          const tops = [...new Set(items.map((item) => item.offsetTop))].sort((a, b) => a - b);
+          items.forEach((item) => {
+            item.style.setProperty("--meta-row", String(tops.indexOf(item.offsetTop)));
+            item.style.setProperty("--item-left", `${item.offsetLeft}px`);
+          });
+          list.style.setProperty("--meta-rows", String(Math.max(1, tops.length)));
+        };
+        const prepareMeta = (list) => {
+          list.querySelectorAll(":scope > .project-meta-item > dt, :scope > .project-meta-item > dd").forEach((el) => {
+            if (el.querySelector(".letter") || !el.textContent.trim()) return;
+            splitRichText(el);
+            el.classList.add("text-swipe");
+          });
+          layoutMeta(list);
+        };
+        const metaLists = [...document.querySelectorAll(".project-meta")];
+        metaLists.forEach((list) => {
+          list.classList.add("meta-draw");
+          prepareMeta(list);
+          const holder = list.closest(".project-details, .about-row");
+          if (holder) {
+            holder.classList.add("has-text-swipe"); // il blocco non sfuma: si muovono filetti e parole
+          } else {
+            // riga dei tag nella prima schermata: compare da sola, dopo il titolo
+            list.classList.add("meta-draw--hero", "project-reveal", "has-text-swipe");
+            revealObserver.observe(list);
+          }
+          // CMS: dati riscritti nell'anteprima
+          new MutationObserver(() => prepareMeta(list)).observe(list, { childList: true });
+        });
+        let metaFrame = 0;
+        const relayoutMeta = () => {
+          cancelAnimationFrame(metaFrame);
+          metaFrame = requestAnimationFrame(() => metaLists.forEach(layoutMeta));
+        };
+        window.addEventListener("resize", relayoutMeta);
+        window.addEventListener("load", relayoutMeta);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayoutMeta);
+      }
 
       revealTargets.forEach((target) => {
         target.classList.add("project-reveal");
@@ -2129,6 +2178,97 @@ document.addEventListener("DOMContentLoaded", () => {
   }).observe(title, { childList: true, characterData: true, subtree: true });
   const hero = title.closest(".project-hero, .about-hero, .landing-content");
   if (hero) new MutationObserver(scheduleFit).observe(hero, { childList: true });
+});
+
+/* ==========================================================================
+   HOME — NOME A TUTTA LARGHEZZA (index.html)
+   Ogni riga di "Alessio Palermo" (.home-name-line) è grande quanto basta perché il tratto delle lettere vada
+   esattamente da un bordo all'altro del contenuto, come "Contatti" nella sua pagina. Il vuoto prima della
+   prima lettera (margine del font) è compensato, così il tratto parte dal bordo sinistro.
+   Rifatto quando cambia la larghezza, quando il font è pronto e quando il CMS cambia le parole.
+   Stile in style.css, sezione "HOME — LAYOUT COME CONTATTI".
+   ========================================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  if (!document.body.classList.contains("home-page")) return;
+  const name = document.querySelector(".home-name");
+  const lines = name ? [...name.querySelectorAll(".home-name-line")] : [];
+  if (!lines.length) return;
+  const context = document.createElement("canvas").getContext("2d");
+  if ("fontKerning" in context) context.fontKerning = "normal";
+
+  // Vuoto (a 100px) prima del tratto del primo carattere e dopo il tratto dell'ultimo
+  const bearings = (font, first, last) => {
+    context.font = font;
+    const a = context.measureText(first);
+    const b = context.measureText(last);
+    return { left: -a.actualBoundingBoxLeft, right: b.width - b.actualBoundingBoxRight };
+  };
+
+  const hero = name.closest(".home-hero");
+
+  // Stessa dimensione per le due righe: la più larga riempie la larghezza del contenuto; se in altezza non c'è
+  // posto (la home non deve scorrere), il nome si riduce finché tutto sta nella finestra
+  const fit = (retried = false) => {
+    const width = name.clientWidth;
+    if (!width) return;
+    const style = getComputedStyle(lines[0]);
+    const font = `${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
+    if (document.fonts && !document.fonts.check(font)) {
+      if (retried !== true) document.fonts.load(font).then(() => fit(true), () => {});
+      return;
+    }
+    const setSize = (px) => lines.forEach((line) => (line.style.fontSize = `${px}px`));
+
+    // 1. larghezza: tratto di ogni riga a 100px (lettere separate e crenatura comprese), senza i vuoti ai due estremi
+    setSize(100);
+    const measures = lines.map((line) => {
+      line.style.left = "0px";
+      let text = line.textContent.replace(/\s+/g, " ").trim();
+      if (style.textTransform === "uppercase") text = text.toUpperCase();
+      if (!text) return null;
+      const side = bearings(font, text[0], text[text.length - 1]);
+      return { line, side, ink: line.offsetWidth - side.left - side.right };
+    });
+    const widest = Math.max(...measures.map((m) => (m ? m.ink : 0)));
+    if (widest <= 0) return;
+    const byWidth = ((100 * width) / widest) * 0.998;
+
+    // 2. altezza: con il nome piccolo lo spazio del blocco centrale è tutto quello libero nella finestra
+    let byHeight = Infinity;
+    if (hero) {
+      setSize(10);
+      const room = hero.clientHeight;
+      const tall = name.offsetHeight;
+      if (room > 0 && tall > 0) byHeight = ((10 * room) / tall) * 0.96;
+    }
+
+    const size = Math.floor(Math.min(byWidth, byHeight) * 100) / 100;
+    setSize(size);
+    // centratura ottica: si compensa la differenza tra il vuoto a sinistra e quello a destra del tratto
+    measures.forEach((m) => {
+      if (m) m.line.style.left = `${((m.side.right - m.side.left) / 2 / 100).toFixed(4)}em`;
+    });
+  };
+
+  let frame = 0;
+  const schedule = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => fit());
+  };
+  fit();
+  window.addEventListener("resize", schedule);
+  window.addEventListener("load", schedule);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  // anteprima del CMS: parole riscritte o larghezza del contenuto cambiata
+  new MutationObserver(schedule).observe(name, { childList: true, characterData: true, subtree: true });
+  if ("ResizeObserver" in window) {
+    let lastWidth = name.clientWidth;
+    new ResizeObserver(() => {
+      if (name.clientWidth === lastWidth) return;
+      lastWidth = name.clientWidth;
+      schedule();
+    }).observe(name);
+  }
 });
 
 /* ==========================================================================
