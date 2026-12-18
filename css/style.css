@@ -42,6 +42,10 @@ font-display: swap;
 1. Shared Global Styles & Reset
 ========================================================================== */
 :root {
+/* Velocità di comparsa dei testi in tutto il sito: --text-step è l'attesa tra una parola e la successiva,
+   --text-duration la durata della comparsa di ciascuna. Valori più bassi = più veloce (prima erano 24ms e 260ms). */
+--text-step: 10ms;
+--text-duration: 200ms;
 --accent: #00ea0c; /* verde acido: unico colore di accento del sito */
 --primary-bg-color: var(--accent);
 --primary-solid: var(--accent);
@@ -569,7 +573,7 @@ text-transform: uppercase;
 white-space: nowrap;
 user-select: none;
 --row-delay: 390ms;
---letter-step: 24ms;
+--letter-step: var(--text-step);
 }
 
 .works-content {
@@ -799,7 +803,7 @@ width: 0.28em;
 .works-mode-header,
 .works-title {
 --row-delay: 390ms;
---letter-step: 24ms;
+--letter-step: var(--text-step);
 }
 
 .unified-project-item:nth-child(1) { --row-delay: 650ms; }
@@ -923,13 +927,13 @@ to { opacity: 1; transform: translateY(0); }
 
 /* Animation trigger states */
 body.home-ready .letter {
-animation: letter-reveal 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-animation-delay: calc(var(--sequence-delay) + var(--letter-index) * 24ms);
+animation: letter-reveal var(--text-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+animation-delay: calc(var(--sequence-delay) + var(--letter-index) * var(--text-step));
 }
 
 body.works-content-ready .works-reveal-letter {
-animation: unified-letter-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-animation-delay: calc(var(--row-delay) + var(--works-letter-index) * var(--letter-step, 12ms));
+animation: unified-letter-in var(--text-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+animation-delay: calc(var(--row-delay) + var(--works-letter-index) * var(--letter-step, var(--text-step)));
 }
 
 body.works-content-exit .works-reveal-letter {
@@ -2883,7 +2887,7 @@ Testo principale e blocchi di testo delle pagine progetto, di Contatti e di Lavo
 aggiunti dal CMS: le parole salgono dal basso una dopo l'altra (come in Chi sono) quando il blocco
 entra nello schermo. Il blocco non sfuma: si muovono solo le parole.
 --swipe-delay: attesa prima della prima parola (il testo principale aspetta che sia comparso il titolo).
-Ogni parola parte 24ms dopo la precedente, con la stessa durata e curva di Chi sono.
+Ogni parola parte --text-step dopo la precedente, con la stessa durata e curva di Chi sono.
 ========================================= */
 .project-reveal.has-text-swipe {
 opacity: 1;
@@ -2896,8 +2900,8 @@ transform: none;
 
 .project-reveal.is-visible.text-swipe .letter,
 .project-reveal.is-visible .text-swipe .letter {
-animation: letter-reveal 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-animation-delay: calc(var(--swipe-delay, 0ms) + var(--letter-index) * 24ms);
+animation: letter-reveal var(--text-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+animation-delay: calc(var(--swipe-delay, 0ms) + var(--letter-index) * var(--text-step));
 }
 
 /* =========================================
@@ -2905,7 +2909,7 @@ GUARDA ALTRI LAVORI — pulsante in fondo a ogni pagina progetto (porta a lavori
 Come i pulsanti della navigazione, ma a tutta larghezza e con il testo al centro:
 - bianco con testo nero; all'hover un riempimento verde sale dal basso e le lettere risalgono;
 - quando entra nello schermo il riquadro si apre da sinistra e le lettere salgono una dopo l'altra
-  (stessi tempi della navigazione: riquadro 300ms, lettere da 390ms, 24ms l'una dall'altra).
+  (stessi tempi della navigazione: riquadro 300ms, lettere da 390ms, --text-step l'una dall'altra).
 Carattere, grassetto e dimensione dei riquadri verdi dei dati del progetto (--size-meta).
 Il testo si cambia nell'HTML di ogni progetto (e in projectTemplate di js/cms-core.js).
 script.js divide il testo in lettere e aggiunge is-visible / is-revealed.
@@ -2965,8 +2969,8 @@ animation: none;
 }
 
 body .more-works.project-reveal.is-visible .works-reveal-letter {
-animation: unified-letter-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-animation-delay: calc(390ms + var(--works-letter-index) * 24ms);
+animation: unified-letter-in var(--text-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+animation-delay: calc(390ms + var(--works-letter-index) * var(--text-step));
 }
 
 /* Finita la comparsa le lettere restano ferme (come la navigazione a fine animazione) */
@@ -4541,27 +4545,132 @@ outline: none;
 
 
 /* =========================================
-HOME — LAYOUT COME CONTATTI
-Riga in alto con il solo pulsante del tema; "Alessio Palermo" grande su due righe, centrato, nero come il titolo
-di Contatti, un po' sopra la metà dello spazio libero; in fondo la navigazione (Chi sono, Lavori, Contatti)
-con l'aspetto delle righe di Contatti: una per riga, centrate, verdi, separate da filetti.
+HOME — PRIMA SCHERMATA
+Riga in alto (vi andrebbe il pulsante del tema, per ora spento nella home); "Alessio Palermo" grande su due righe,
+centrato, nel colore del testo come il titolo di Contatti, un po' sopra la metà dello spazio libero; in fondo la
+navigazione (Curriculum Vitae, Lavori, Contatti) con l'aspetto delle righe di Contatti: una per riga, centrate,
+verdi, separate da filetti.
+La prima schermata (.home-first) è alta esattamente quanto la finestra: il nome (script.js) si riduce se in altezza
+non c'è posto per la larghezza piena. Scorrendo si arriva alla presentazione (HOME — PRESENTAZIONE).
 ========================================= */
-/* Tutto nella prima schermata, senza scorrere: la pagina è alta esattamente quanto la finestra e il nome
-   (script.js) si riduce se in altezza non c'è posto per la larghezza piena */
 body.home-page .landing-canvas {
 display: flex;
 flex-direction: column;
-height: calc(100dvh - 8dvh); /* finestra meno i margini sopra e sotto (4dvh ciascuno) */
+height: auto;
 min-height: 0;
 }
 
 body.home-page .landing-content {
 position: static; /* nelle altre pagine (non Lavori) è sovrapposto al footer */
 display: flex;
-flex: 1 1 auto;
 flex-direction: column;
 height: auto;
 padding-top: 0;
+}
+
+body.home-page .home-first {
+display: flex;
+flex-direction: column;
+box-sizing: border-box;
+height: calc(100dvh - 8dvh); /* finestra meno i margini sopra e sotto (4dvh ciascuno) */
+min-height: 0;
+/* in fondo lo spazio che in Contatti occupa il footer (margine sopra, altezza misurata da script.js e
+   margine sotto di 2rem, quello del footer di Contatti/Lavori):
+   la navigazione sta così nella stessa identica posizione delle righe di Contatti, e il nome resta alla
+   stessa distanza da essa (si riduce un po' se in altezza non c'è posto) */
+padding-bottom: calc(clamp(1.5rem, 5dvh, 5rem) + var(--home-footer, 1rem) + 2rem);
+position: relative; /* riferimento per "Altro su di me" */
+}
+
+/* "Altro su di me": piccolo link sotto la navigazione, in fondo allo spazio libero della prima schermata (quello che
+   in Contatti occupa il footer: la scritta sta sul margine inferiore della pagina), così la navigazione resta alla
+   stessa altezza delle righe di Contatti.
+   Nel colore del testo; al passaggio del mouse diventa verde, si sottolinea (la linea si disegna da sinistra) e a
+   sinistra compare una freccia rivolta verso il basso. Al clic la pagina scorre fino alla presentazione
+   (#su-di-me, vedi HOME — PRESENTAZIONE). */
+body.home-page .home-more {
+position: absolute;
+right: 0;
+bottom: 0;
+left: 0;
+display: flex;
+align-items: flex-end;
+justify-content: center;
+box-sizing: border-box;
+width: max-content;
+height: calc(clamp(1.5rem, 5dvh, 5rem) + var(--home-footer, 1rem) + 2rem);
+margin: 0 auto;
+padding-bottom: 0.15em; /* in fondo alla prima schermata: la sottolineatura tocca il margine inferiore della pagina */
+color: var(--tertiary-color);
+transition: color 180ms ease;
+font-family: "Funnel Sans", sans-serif !important; /* !important: vince su css/funnel-sans.css */
+font-size: var(--size-body);
+font-weight: 700;
+line-height: 1;
+text-decoration: none;
+text-transform: uppercase;
+}
+
+body.home-page .home-more *,
+body.home-page .home-more .letter {
+font-family: inherit !important;
+}
+
+body.home-page .home-more .animated-copy {
+--sequence-delay: 1050ms; /* dopo le voci della navigazione */
+}
+
+/* freccia verso il basso (la freccia delle righe ruotata di 90°): prima della scritta, con margini che si
+   compensano così la scritta resta al centro */
+body.home-page .home-more > span::before {
+content: "";
+display: inline-block;
+width: 0.8em;
+height: 0.8em;
+margin: 0 0.3em 0 -1.1em;
+vertical-align: -0.08em;
+background: currentColor;
+-webkit-mask: var(--arrow-mask) center / contain no-repeat;
+mask: var(--arrow-mask) center / contain no-repeat;
+opacity: 0;
+transform: translateY(-0.3em) rotate(90deg);
+transition: opacity 180ms ease, transform 180ms ease;
+}
+
+body.home-page .home-more:hover > span::before,
+body.home-page .home-more:focus-visible > span::before {
+opacity: 1;
+transform: translateY(0) rotate(90deg);
+}
+
+body.home-page .home-more:hover,
+body.home-page .home-more:focus-visible {
+color: var(--accent);
+outline: none;
+}
+
+/* sottolineatura: si disegna da sinistra all'hover, si ritira verso destra all'uscita */
+body.home-page .home-more > span {
+position: relative;
+}
+
+body.home-page .home-more > span::after {
+content: "";
+position: absolute;
+right: 0;
+bottom: -0.15em;
+left: 0;
+height: max(1.5px, 0.08em);
+background: currentColor;
+transform: scaleX(0);
+transform-origin: right center;
+transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.home-page .home-more:hover > span::after,
+body.home-page .home-more:focus-visible > span::after {
+transform: scaleX(1);
+transform-origin: left center;
 }
 
 body.home-page footer {
@@ -4575,12 +4684,21 @@ display: flex;
 min-height: 1.34em; /* alta come il pulsante del tema */
 }
 
-/* nome al centro dello spazio tra la riga in alto e la navigazione (spazio sotto doppio di quello sopra, come Contatti) */
+/* nome come i titoli delle altre pagine (Contatti): la riga in alto resta, vuota, alta quanto la navigazione delle
+   altre pagine; sotto di essa la stessa distanza di Lavori e Contatti; il nome sta un po' sopra il centro dello
+   spazio fino alla navigazione (spazio sotto doppio di quello sopra, come Contatti) */
 body.home-page .home-hero {
 display: flex;
 flex: 1 1 auto;
 flex-direction: column;
 min-height: 0;
+margin-top: clamp(2rem, 4.9vw, 4.5rem); /* come .landing-content di Lavori e Contatti */
+}
+
+@media (max-width: 900px) {
+body.home-page .home-hero {
+margin-top: 2rem;
+}
 }
 
 body.home-page .home-hero::before,
@@ -4609,8 +4727,9 @@ align-items: center; /* righe centrate (come "Contatti"): la più larga occupa t
 gap: 0;
 margin: 0;
 color: var(--tertiary-color);
+--header-fit: 0.1995; /* come i titoli di Lavori, Contatti e Curriculum: --header-fit × larghezza della pagina */
 font-size: 17vw;
-line-height: 0.8; /* solo maiuscole: righe vicine come in "Contatti" */
+line-height: 0.88; /* come i titoli delle altre pagine */
 }
 
 body.home-page .home-name-line {
@@ -4642,7 +4761,7 @@ body.home-page .home-nav {
 position: relative;
 display: flex;
 flex-direction: column;
-margin-top: clamp(1.5rem, 4dvh, 3rem);
+margin-top: 0; /* come le righe di Contatti: subito dopo lo spazio sotto il nome */
 font-size: clamp(2.2rem, min(4vw, 6.5dvh), 4.4rem);
 }
 
@@ -4762,8 +4881,12 @@ animation: none;
 
 @media (max-width: 900px) {
 body.home-page .landing-canvas {
-height: 100dvh; /* qui i margini sono nel padding */
+height: auto;
 min-height: 0;
+}
+
+body.home-page .home-first {
+height: calc(100dvh - 42px); /* qui i margini sono nel padding della pagina (24px sopra, 18px sotto) */
 }
 }
 
@@ -4825,4 +4948,150 @@ body:is(.project-page, .about-page) .project-meta.meta-draw::after {
 transform: none;
 animation: none;
 }
+}
+
+/* =========================================
+HOME — PRESENTAZIONE
+Sotto la prima schermata, scorrendo, con la stessa impaginazione delle altre pagine:
+- testo principale (.home-intro) come i testi principali di Lavori, Contatti e Curriculum
+  (--size-intro, peso 500, interlinea 1, prima riga rientrata del 20%, carattere: css/funnel-sans.css);
+- sotto, nella metà destra (la colonna dei testi dei progetti), il racconto che lo prosegue: i testi brevi del CMS
+  (.about-row, uno per paragrafo, senza titolo) uno dopo l'altro come paragrafi di un solo testo, con il corpo
+  dei testi dei progetti (--size-body). Un blocco con titolo mostra il titolo come etichetta verde sopra il paragrafo.
+Comparsa: le parole salgono quando il paragrafo entra nello schermo (script.js, sezione HOME — PRESENTAZIONE).
+========================================= */
+body.home-page .home-story {
+padding: clamp(7rem, 22dvh, 16rem) 0 clamp(6rem, 16vw, 14rem);
+/* voce "Altro su di me" (#su-di-me): la pagina scorre fino al testo principale, che si ferma a 4dvh dal bordo
+   in alto (il margine della pagina), saltando lo spazio vuoto sopra di esso */
+scroll-margin-top: calc(4dvh - clamp(7rem, 22dvh, 16rem));
+}
+
+/* scorrimento morbido verso la presentazione (istantaneo con "riduci movimento", vedi le regole di accessibilità) */
+html:has(body.home-page) {
+scroll-behavior: smooth;
+}
+
+body.home-page .home-intro {
+max-width: 100%;
+margin: 0;
+font-size: var(--size-intro);
+font-weight: 500;
+line-height: 1;
+text-indent: 20%;
+text-transform: none;
+overflow-wrap: break-word;
+}
+
+/* il racconto: metà destra, paragrafi vicini come in un unico testo */
+body.home-page .home-story .about-grid {
+display: flex;
+flex-direction: column;
+gap: 1em;
+width: 50%;
+margin: clamp(3.5rem, 9vw, 10rem) 0 0 auto;
+font-size: var(--size-body);
+}
+
+body.home-page .home-story .about-row,
+body.home-page .home-story .about-row--left {
+display: block;
+width: auto;
+margin: 0;
+}
+
+body.home-page .home-story .about-col-title:empty {
+display: none;
+}
+
+body.home-page .home-story .about-col-title {
+margin-bottom: 0.6em;
+}
+
+body.home-page .home-story .bg-green {
+font-size: 1em;
+}
+
+body.home-page .home-story .about-col-text {
+padding-right: 0;
+font-family: "Funnel Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 1em;
+font-weight: 400;
+line-height: 1.2;
+}
+
+body.home-page .home-story .about-col-text p + p {
+margin-top: 1em;
+}
+
+/* Comparsa: le lettere della presentazione non partono con il resto della home (body.home-ready),
+   ma quando il loro blocco entra nello schermo; il testo di un blocco con titolo segue il titolo */
+body.home-page .home-story .letter {
+animation: none;
+}
+
+body.home-page .home-story .about-col-title + .about-col-text {
+--swipe-delay: 200ms;
+}
+
+body.home-page .home-story .is-visible.text-swipe .letter,
+body.home-page .home-story .is-visible .text-swipe .letter {
+animation: letter-reveal var(--text-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+animation-delay: calc(var(--swipe-delay, 0ms) + var(--letter-index) * var(--text-step));
+}
+
+@media (max-width: 768px) {
+body.home-page .home-intro {
+text-indent: 0; /* come i testi principali delle altre pagine su schermi stretti */
+}
+
+body.home-page .home-story .about-grid {
+width: auto;
+margin-left: 0;
+}
+}
+
+/* =========================================
+CURRICULUM VITAE (curriculum.html, prima "Chi sono")
+Solo titolo e dati: niente prima schermata a tutta altezza, il CV comincia subito sotto il titolo.
+========================================= */
+body.about-page .about-hero {
+min-height: 0;
+padding-bottom: 0;
+}
+
+body.about-page .about-hero .about-header {
+margin-bottom: 0;
+}
+
+body.about-page .about-content {
+margin-top: clamp(3rem, 7vw, 7rem);
+}
+
+/* =========================================
+CURRICULUM VITAE — RIQUADRI VERDI DEI TITOLI (Formazione, Esperienze lavorative, Competenze...)
+Quando la riga entra nello schermo il riquadro verde si apre da sinistra come quelli della
+navigazione (300ms), poi le lettere del titolo salgono una dopo l'altra (da 90ms, --text-step l'una).
+Vale anche per i titoli aggiunti dal CMS.
+========================================= */
+body.about-page .about-row .bg-green {
+transform-origin: left center;
+}
+
+body.about-page .about-row.project-reveal .bg-green {
+opacity: 0;
+transform: scaleX(0);
+}
+
+body.about-page .about-row.project-reveal.is-visible .bg-green {
+animation: box-reveal 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.about-page .about-row.project-reveal .bg-green .letter {
+animation: none;
+}
+
+body.about-page .about-row.project-reveal.is-visible .bg-green .letter {
+animation: letter-reveal var(--text-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+animation-delay: calc(90ms + var(--letter-index) * var(--text-step));
 }

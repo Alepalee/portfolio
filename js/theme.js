@@ -3,11 +3,19 @@
    Caricato nell'<head> di ogni pagina, prima del CSS: applica subito il tema scelto, così la pagina
    non compare per un istante con l'altro tema.
    - Tema chiaro: i colori di :root in style.css. Tema scuro: html[data-theme="dark"] (style.css, sezione "TEMA SCURO").
+   - TEMA PREDEFINITO: scuro (DEFAULT). Chi non ha ancora scelto vede il tema scuro in tutte le pagine.
+     Per tornare al tema chiaro come predefinito: DEFAULT = "light".
    - La scelta resta salvata nel browser (localStorage) per tutte le pagine e le visite successive.
-   - Il pulsante nella navigazione lo crea script.js (sezione "PULSANTE TEMA").
+     KEY è cambiata ("site-theme-2") quando il predefinito è passato allo scuro: le scelte salvate prima
+     (spesso il chiaro, che era il predefinito) non valgono più, così il sito si apre scuro per tutti.
+   - Il pulsante nella navigazione lo crea script.js (sezione "PULSANTE TEMA", interruttore PULSANTE_TEMA).
+   - SCELTA_TEMA: false finché il pulsante è spento, così una scelta salvata prima (es. il chiaro) non resta
+     bloccata senza modo di cambiarla: tutti vedono DEFAULT. Riaccendendo il pulsante rimettila a true.
    ========================================================================== */
 (() => {
-  const KEY = "site-theme";
+  const KEY = "site-theme-2";
+  const DEFAULT = "dark";
+  const SCELTA_TEMA = false;
   const root = document.documentElement;
 
   const apply = (theme) => {
@@ -22,9 +30,9 @@
     // applicata qui per non mostrare la lista per un istante
     if (window.localStorage.getItem("works-view") === "grid") root.dataset.worksView = "grid";
   } catch (error) {
-    // senza localStorage resta il tema chiaro
+    // senza localStorage vale il tema predefinito
   }
-  apply(saved);
+  apply(SCELTA_TEMA && (saved === "light" || saved === "dark") ? saved : DEFAULT);
 
   window.siteTheme = {
     get: () => (root.dataset.theme === "dark" ? "dark" : "light"),

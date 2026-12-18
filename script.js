@@ -18,7 +18,11 @@ const SFONDO_ANIMATO = true;
 // PULSANTE TEMA — pulsante quadrato in alto a destra, sulla riga della navigazione, grande come i suoi riquadri:
 // dentro un'icona pixel del sole (modalità chiara) o della luna (modalità scura); al clic il tema e l'icona cambiano.
 // Il tema si applica in js/theme.js; colori del tema scuro e stile del pulsante in style.css ("TEMA SCURO").
+// INTERRUTTORE: true = pulsante del tema in tutte le pagine; false = per ora non c'è in nessuna pagina
+// (il sito resta nel tema predefinito, scuro: vedi js/theme.js, SCELTA_TEMA)
+const PULSANTE_TEMA = false;
 (() => {
+  if (!PULSANTE_TEMA) return;
   const nav = document.querySelector(".site-nav");
   if (!nav || !window.siteTheme || nav.querySelector(".theme-toggle")) return;
   // icone disegnate su una griglia di 12×12 pixel (un <rect> per ogni tratto orizzontale)
@@ -214,6 +218,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Suddivisione in lettere per elementi con data-animate-text (es. navigazione Home)
   document.querySelectorAll("[data-animate-text]").forEach((element) => {
+    // presentazione della home: le parole salgono quando il blocco entra nello schermo (HOME — PRESENTAZIONE, più sotto)
+    if (element.closest(".home-story")) return;
     if (element.children.length > 0) {
       splitRichText(element);
       return;
@@ -585,6 +591,42 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
   }
+  /* ==========================================================================
+     HOME — PRESENTAZIONE (index.html)
+     Testo principale (.home-intro) e testi brevi (.about-row nella .about-grid, modificabili dal CMS):
+     ogni blocco resta nascosto finché non entra nello schermo, poi le parole salgono dal basso una dopo
+     l'altra (stessa animazione dei testi delle pagine progetto: "TESTI CHE SALGONO" in style.css).
+     Nei testi brevi prima il titolo, poi il testo. Stile in style.css, sezione "HOME — PRESENTAZIONE".
+     ========================================================================== */
+  const story = document.querySelector(".home-story");
+  if (story) {
+    const storyBlocks = [story.querySelector(".home-intro"), ...story.querySelectorAll(".about-grid > .about-row")].filter(Boolean);
+    storyBlocks.forEach((block) => {
+      const texts = block.matches(".home-intro") ? [block] : [...block.querySelectorAll("h2, p, dt, dd")];
+      texts.forEach((element) => {
+        if (element.querySelector(".letter") || !element.textContent.trim()) return;
+        splitRichText(element);
+        element.classList.add("text-swipe");
+      });
+      block.classList.add("project-reveal", "has-text-swipe");
+    });
+    if ("IntersectionObserver" in window) {
+      const storyObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("is-visible");
+            storyObserver.unobserve(entry.target);
+          });
+        },
+        { threshold: 0.2, rootMargin: "0px 0px -10% 0px" },
+      );
+      storyBlocks.forEach((block) => storyObserver.observe(block));
+    } else {
+      storyBlocks.forEach((block) => block.classList.add("is-visible"));
+    }
+  }
+
   /* ==========================================================================
      ORDINAMENTO ELENCO LAVORI (lavori.html)
      ========================================================================== */
@@ -2181,10 +2223,10 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* ==========================================================================
-   HOME — NOME A TUTTA LARGHEZZA (index.html)
-   Ogni riga di "Alessio Palermo" (.home-name-line) è grande quanto basta perché il tratto delle lettere vada
-   esattamente da un bordo all'altro del contenuto, come "Contatti" nella sua pagina. Il vuoto prima della
-   prima lettera (margine del font) è compensato, così il tratto parte dal bordo sinistro.
+   HOME — NOME (index.html)
+   Il nome (.home-name-line, una riga per ogni <span>; ora una sola: "Alepa.le") è grande come i titoli delle altre
+   pagine (--header-fit × larghezza della pagina, come "Contatti"); si riduce solo se non sta in larghezza o in
+   altezza. Centrato otticamente (si compensano i vuoti del font ai due estremi).
    Rifatto quando cambia la larghezza, quando il font è pronto e quando il CMS cambia le parole.
    Stile in style.css, sezione "HOME — LAYOUT COME CONTATTI".
    ========================================================================== */
@@ -2205,12 +2247,19 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const hero = name.closest(".home-hero");
+  const first = name.closest(".home-first");
+  const footer = document.querySelector("footer");
+  const page = name.closest(".landing-content");
+  const NAME_ROOM = 1; // parte dell'altezza libera della prima schermata che il nome può occupare (0–1): 1 = tutta
 
   // Stessa dimensione per le due righe: la più larga riempie la larghezza del contenuto; se in altezza non c'è
-  // posto (la home non deve scorrere), il nome si riduce finché tutto sta nella finestra
+  // posto, il nome si riduce finché la prima schermata (nome e navigazione) sta nella finestra
   const fit = (retried = false) => {
     const width = name.clientWidth;
     if (!width) return;
+    // spazio del footer in fondo alla prima schermata (come in Contatti, dove il footer chiude la schermata):
+    // così la navigazione sta esattamente dove sono le righe di Contatti (style.css, --home-footer)
+    if (first && footer) first.style.setProperty("--home-footer", `${footer.offsetHeight}px`);
     const style = getComputedStyle(lines[0]);
     const font = `${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
     if (document.fonts && !document.fonts.check(font)) {
@@ -2239,10 +2288,15 @@ document.addEventListener("DOMContentLoaded", () => {
       setSize(10);
       const room = hero.clientHeight;
       const tall = name.offsetHeight;
-      if (room > 0 && tall > 0) byHeight = ((10 * room) / tall) * 0.96;
+      // il nome occupa al massimo NAME_ROOM dello spazio libero (1: grande quanto possibile)
+      if (room > 0 && tall > 0) byHeight = ((10 * room) / tall) * NAME_ROOM;
     }
 
-    const size = Math.floor(Math.min(byWidth, byHeight) * 100) / 100;
+    // 3. come i titoli delle altre pagine (Lavori, Contatti, Curriculum): al massimo --header-fit × larghezza della pagina
+    const ratio = parseFloat(getComputedStyle(name).getPropertyValue("--header-fit")) || 0;
+    const byHeader = ratio > 0 && page ? page.clientWidth * ratio : Infinity;
+
+    const size = Math.floor(Math.min(byWidth, byHeight, byHeader) * 100) / 100;
     setSize(size);
     // centratura ottica: si compensa la differenza tra il vuoto a sinistra e quello a destra del tratto
     measures.forEach((m) => {

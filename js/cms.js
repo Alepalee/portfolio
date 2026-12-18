@@ -9,7 +9,7 @@
    blocchi di testo con titolo, copertina e galleria di immagini.
    Ogni salvataggio è un unico commit nel repository (verificato lato server da GitHub).
 
-   Pagine del sito (<body data-cms="page">: Chi sono, Lavori, Contatti; data-cms="home": Home):
+   Pagine del sito (<body data-cms="page">: Curriculum Vitae, Lavori, Contatti; data-cms="home": Home):
    stesso editor e stesso salvataggio, ma senza le parti dei progetti (elenco lavori, immagine
    nella home, eliminazione). Ogni pagina ha il suo titolo e, dove la struttura lo permette,
    il testo principale (lo stesso componente di Chi sono e dei progetti), aggiungibile ed eliminabile.
@@ -44,18 +44,21 @@
   const noun = isProject ? "progetto" : "pagina";
   const gallery = document.querySelector(".project-gallery"); // assente in Home, Chi sono e Lavori
   const coverEl = document.querySelector(".project-cover");
-  // Chi sono: i blocchi (Formazione, Competenze…) sono righe .about-row dentro .about-grid,
-  // modificabili come i blocchi di testo e di dati tecnici dei progetti (stesso editor)
-  const isAbout = page.classList.contains("about-page") && Boolean(document.querySelector(".about-grid"));
+  // Curriculum Vitae e Home: i blocchi sono righe .about-row dentro .about-grid (nel Curriculum Formazione,
+  // Competenze…; nella Home i testi brevi della presentazione), modificabili come i blocchi di testo e di dati
+  // tecnici dei progetti (stesso editor)
+  const isAbout = (page.classList.contains("about-page") || isHome) && Boolean(document.querySelector(".about-grid"));
   const hasBlocks = Boolean(gallery) || isAbout;
   if (!page.classList.contains("project-page") && !page.dataset.cms) return;
 
   /* Testo principale: lo stesso componente già usato nel sito, nella posizione tipica di ogni pagina.
-     - Chi sono: <p class="about-intro"> sotto titolo e foto
+     - Curriculum Vitae: <p class="about-intro"> sotto il titolo
      - progetti e Contatti: <p class="project-intro"> dopo la prima schermata
      - Lavori: <p class="project-intro"> tra il titolo e l'elenco
-     La Home non lo prevede: è una composizione a schermata unica (si modificano le parole del titolo). */
-  const INTRO = page.classList.contains("about-page")
+     - Home: <p class="home-intro"> all'inizio della presentazione, prima dei testi brevi (.about-grid) */
+  const INTRO = isHome
+    ? { cls: "home-intro", attrs: "", before: /\n([ \t]*)<div class="about-grid">/, previewBefore: ".home-story .about-grid" }
+    : page.classList.contains("about-page")
     ? { cls: "about-intro", attrs: " data-animate-text", after: /\n([ \t]*)<header class="about-header">[\s\S]*?<\/header>/, previewAfter: ".about-header" }
     : page.classList.contains("project-page")
     ? { cls: "project-intro", attrs: "", before: /\n([ \t]*)(<!-- Approfondimento|<div class="project-details">|<!-- Galleria|<section\b[^>]*class="project-gallery")/, previewAfter: ".project-hero" }
@@ -590,8 +593,10 @@
     if (INTRO && state.hasIntro) {
       if (!intro) {
         intro = $("p", { class: INTRO.cls });
-        const after = document.querySelector(INTRO.previewAfter);
-        if (after) after.after(intro);
+        const before = INTRO.previewBefore ? document.querySelector(INTRO.previewBefore) : null;
+        const after = INTRO.previewAfter ? document.querySelector(INTRO.previewAfter) : null;
+        if (before) before.before(intro);
+        else if (after) after.after(intro);
       }
       intro.innerHTML = richToHtml(state.intro);
       intro.classList.remove("project-reveal");
@@ -1381,7 +1386,7 @@
           }, { class: "cms-btn cms-btn--danger" }),
         ])
       : section("Testo principale", [
-          $("p", { class: "cms-hint", text: "Il testo grande sotto il titolo, con lo stesso stile delle altre pagine." }),
+          $("p", { class: "cms-hint", text: isHome ? "Il testo grande con cui inizia la presentazione, sotto la prima schermata." : "Il testo grande sotto il titolo, con lo stesso stile delle altre pagine." }),
           button("+ Aggiungi testo principale", () => {
             state.hasIntro = true;
             textChanged();
@@ -1442,7 +1447,7 @@
           : [field("Testo", richTextarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde. Link: seleziona le parole e premi \"Aggiungi link alla selezione\" (nel testo diventano [parole](indirizzo)).")]),
       ]),
     );
-    const detailsSection = !hasBlocks ? null : section(isAbout ? "Sezioni (Formazione, Competenze…) e dati tecnici" : "Blocchi di testo e dati tecnici", [
+    const detailsSection = !hasBlocks ? null : section(isHome ? "Testi brevi della presentazione" : isAbout ? "Sezioni (Formazione, Competenze…) e dati tecnici" : "Blocchi di testo e dati tecnici", [
       ...blocks,
       button("+ Aggiungi blocco di testo", () => { state.details.push({ type: "text", title: "", text: "", align: "right" }); textChanged(); renderContent(); }),
       button("+ Aggiungi blocco di dati tecnici", () => { state.details.push({ type: "specs", title: "Info", plain: false, items: [{ label: "", value: "" }] }); textChanged(); renderContent(); }),
@@ -1492,14 +1497,7 @@
   };
 
   // Home: nomi dei campi per le parole del titolo, nell'ordine in cui compaiono
-  const HOME_LABELS = [
-    "Riga 1 — prima parte",
-    "Riga 1 — seconda parte",
-    "Riga 2 — prima della finestra immagini",
-    "Riga 2 — dopo la finestra immagini",
-    "Riga 3 — nome",
-    "Riga 3 — cognome",
-  ];
+  const HOME_LABELS = ["Nome"];
 
   /* ---------- Immagine nella home ---------- */
   // Proporzioni della finestra della home: un solo valore, --home-image-ratio in style.css

@@ -27,30 +27,67 @@
   <main class="landing-page">
     <div class="landing-canvas">
 
-      <!-- Layout come la pagina Contatti: nome grande al centro, navigazione in basso a righe centrate.
-           Stile in css/style.css, sezione "HOME — LAYOUT COME CONTATTI". -->
+      <!-- HOME: prima schermata (nome in alto, navigazione in basso) e, scorrendo, la presentazione.
+           Stile in css/style.css, sezioni "HOME — PRIMA SCHERMATA" e "HOME — PRESENTAZIONE". -->
       <section class="landing-content">
-        <!-- Riga in alto: solo il pulsante del tema (lo aggiunge script.js) -->
-        <div class="works-mode-header site-nav home-topbar"></div>
+        <div class="home-first">
+          <!-- Riga in alto: vi andrebbe il pulsante del tema, per ora spento nella home (script.js, PULSANTE TEMA) -->
+          <div class="works-mode-header site-nav home-topbar"></div>
 
-        <div class="home-hero">
-          <header class="introduction">
-            <h1 class="home-name">
-              <span class="home-name-line"><span data-animate-text>Alessio</span></span>
-              <span class="home-name-line"><span data-animate-text>Palermo</span></span>
-            </h1>
-          </header>
+          <div class="home-hero">
+            <header class="introduction">
+              <h1 class="home-name">
+                <span class="home-name-line"><span data-animate-text>Alepa.le</span></span>
+              </h1>
+            </header>
+          </div>
+
+          <!-- Navigazione globale: in basso, con l'aspetto delle righe della pagina Contatti -->
+          <nav class="home-nav" aria-label="Navigazione principale">
+            <a href="curriculum.html"><span data-animate-text>Curriculum Vitae</span></a>
+            <a href="lavori.html"><span data-animate-text>Lavori</span></a>
+            <a href="contatti.html"><span data-animate-text>Contatti</span></a>
+          </nav>
+
+          <!-- piccolo link sotto la navigazione (non ne fa parte): porta più in basso, alla presentazione (#su-di-me) -->
+          <a class="home-more" href="#su-di-me"><span data-animate-text>Altro su di me</span></a>
         </div>
 
-        <!-- Navigazione globale: in basso, centrata, con l'aspetto delle righe della pagina Contatti -->
-        <nav class="home-nav" aria-label="Navigazione principale">
-          <a href="chisono.html"><span data-animate-text>Chi sono</span></a>
-          <a href="lavori.html"><span data-animate-text>Lavori</span></a>
-          <a href="contatti.html"><span data-animate-text>Contatti</span></a>
-        </nav>
+        <!-- Presentazione: compare scorrendo (script.js, sezione "HOME — PRESENTAZIONE").
+             Testo principale (CMS: "Testo principale", stesso stile dei testi principali delle altre pagine) e,
+             nella metà destra, il racconto che lo prosegue (CMS: "Testi brevi della presentazione": un blocco per
+             paragrafo, senza titolo; si aggiungono, si eliminano e si riordinano). -->
+        <section class="home-story" id="su-di-me" aria-label="Presentazione">
+          <p class="home-intro">
+            Sono un <span class="text-accent">graphic ed editorial designer</span> di base a Catania e mi occupo di comunicazione visiva in tutte le sue forme. Unisco cura estetica e <span class="text-accent">metodo progettuale</span> in lavori che vanno dall’editoria all’identità visiva, dai manifesti alle interfacce digitali, cercando ogni volta il linguaggio più adatto a ciò che va raccontato.
+          </p>
+
+          <div class="about-grid">
+            <div class="about-row">
+              <div class="about-col-title"></div>
+              <div class="about-col-text">
+                <p data-animate-text>Ogni progetto nasce da una domanda: cosa deve comunicare, e a chi. Prima di disegnare provo a capire il contenuto, il pubblico e il contesto in cui il lavoro vivrà. La forma viene dopo, come risposta: chiara, essenziale, sostenuta da una <span class="text-green">struttura solida</span> che dia ordine alle informazioni e lasci spazio a chi guarda.</p>
+              </div>
+            </div>
+
+            <div class="about-row">
+              <div class="about-col-title"></div>
+              <div class="about-col-text">
+                <p data-animate-text>Parto dalla ricerca su contesto, materiali e riferimenti, poi passo a schizzi, griglie e prove, confrontando più soluzioni prima di scegliere quella giusta. Da lì seguo il progetto fino alla realizzazione, curato <span class="text-green">nei dettagli</span> dalla carta allo schermo: impaginazione, colori, formati, stampa. Lavoro ogni giorno con InDesign, Illustrator e Photoshop, e con Figma per il digitale; nel frattempo approfondisco After Effects, HTML e CSS, per portare il progetto anche nel movimento e sul web.</p>
+              </div>
+            </div>
+
+            <div class="about-row">
+              <div class="about-col-title"></div>
+              <div class="about-col-text">
+                <p data-animate-text>Quando posso, <span class="text-green">sperimento</span>: con immagini, forme e progetti personali che mi portano su strade nuove, senza sapere in anticipo dove arriveranno. È lo spazio in cui mi concedo di sbagliare, di cambiare idea e di scoprire soluzioni che poi tornano utili anche nel lavoro di ogni giorno.</p>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
 
-      <!-- Personaggio (da Icona.svg, ultima variante), animato da script.js: cammina nella home, indica "Chi sono" e "Lavori"
+      <!-- Personaggio (da Icona.svg, ultima variante), animato da script.js: cammina nella home, indica i pulsanti della navigazione
            e si può trascinare. Parti separate: corpo, braccia con le loro strisce (.guide-arm-l / .guide-arm-r),
            sopracciglia (.guide-brow-l / .guide-brow-r), occhi, naso e bocca. Colori e spessori in css/style.css. -->
       <div class="home-guide" aria-hidden="true">
