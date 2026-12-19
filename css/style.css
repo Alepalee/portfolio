@@ -5317,6 +5317,25 @@ html.is-sheet body.project-page:not(.contact-page) .project-header > .project-in
 font-weight: inherit;
 }
 
+/* Telefono: titolo sotto la riga della X (project-sheet.js), quindi a tutta larghezza senza margini per la X;
+   stessa dimensione per tutti i titoli: --title-fill × la larghezza del titolo (script.js), tarata perché la parola
+   più larga dei titoli attuali ("Monogramma") riempia la riga; script.js la riduce solo se una parola nuova non ci sta.
+   Testo principale a tutta larghezza e il 15% più grande */
+@media (max-width: 768px) {
+html.is-sheet body.project-page .works-title {
+--title-fill: 0.1261;
+}
+
+html.is-sheet body.project-page .landing-content .project-header .works-title.is-fitted {
+padding: 0 !important; /* la regola generale con i margini per la X viene più sotto nel file */
+}
+
+html.is-sheet body.project-page:not(.contact-page) .project-header > .project-intro {
+width: 100%;
+font-size: calc(var(--size-intro) * 1.2 * 0.65 * 1.15);
+}
+}
+
 html.is-sheet body.project-page .landing-content .project-header .works-title.is-fitted {
 width: 100%;
 /* margine uguale ai due lati, largo quanto la X più un po' di spazio: il titolo resta centrato e non la tocca */
@@ -5337,4 +5356,82 @@ html.is-sheet:not(.sheet-revealed) *,
 html.is-sheet:not(.sheet-revealed) *::before,
 html.is-sheet:not(.sheet-revealed) *::after {
 animation-play-state: paused !important;
+}
+
+/* =========================================
+CURRICULUM — TITOLI DEI RIQUADRI VERDI SU PIÙ RIGHE
+script.js raggruppa le lettere per parola (.letter-word) e toglie gli spazi: la distanza tra le parole è il
+column-gap. Se il titolo non sta nella colonna (su telefono "Esperienze lavorative") va a capo tra le parole
+invece di rimpicciolirsi.
+========================================= */
+body.about-page .about-row .bg-green .animated-copy.has-words {
+flex-wrap: wrap;
+column-gap: 0.28em;
+}
+
+body.about-page .about-row .bg-green .letter-word {
+display: inline-flex;
+}
+
+/* =========================================
+VERSIONE MOBILE (fino a 768px)
+- Animazioni più semplici: i testi compaiono con una dissolvenza, tutti insieme (niente lettere che salgono
+  una dopo l'altra). Restano le comparse dei riquadri e dei filetti.
+- Lavori: anno e tipologia uno accanto all'altro sotto il nome, separati da un trattino lungo.
+- Footer centrato (allineamento a epigrafe).
+========================================= */
+@media (max-width: 768px) {
+:root {
+--text-step: 0ms; /* nessuno scaglionamento tra lettere e parole */
+}
+
+@keyframes letter-reveal {
+from { opacity: 0; transform: none; }
+to { opacity: 1; transform: none; }
+}
+
+@keyframes unified-letter-in {
+from { opacity: 0; transform: none; }
+to { opacity: 1; transform: none; }
+}
+
+@keyframes interactive-letter-reveal {
+from { opacity: 0; transform: none; }
+to { opacity: 1; transform: none; }
+}
+
+@keyframes unified-letter-out {
+from { opacity: 1; transform: none; }
+to { opacity: 0; transform: none; }
+}
+}
+
+@media (max-width: 620px) {
+body.lavori-page:not(.project-page) .unified-project-link {
+grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+grid-template-areas:
+  "name name name name"
+  ". year category .";
+column-gap: 0;
+}
+
+body.lavori-page:not(.project-page) .unified-project-year,
+body.lavori-page:not(.project-page) .unified-project-category {
+justify-self: center;
+text-align: center;
+}
+
+body.lavori-page:not(.project-page) .unified-project-category::before {
+content: "\2014"; /* — */
+margin: 0 0.4em;
+}
+
+body footer,
+body.lavori-page footer,
+body.about-page footer,
+body.home-page footer {
+flex-direction: column;
+align-items: center;
+text-align: center;
+}
 }

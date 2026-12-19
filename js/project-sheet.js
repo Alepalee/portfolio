@@ -94,19 +94,30 @@
       else header.prepend(intro);
     };
 
-    // Titolo allineato alla X: la cima delle maiuscole della prima riga sta all'altezza del bordo alto della X.
+    // Titolo allineato alla X: la cima delle maiuscole della prima riga sta all'altezza del bordo alto della X
+    // (su telefono subito sotto la X).
     // Si misura con le metriche del font (lo spazio tra il bordo del riquadro del titolo e la cima delle lettere)
     // e si sposta l'intestazione con un margine negativo, senza cambiare il resto della prima schermata.
     const ink = document.createElement("canvas").getContext("2d");
+    // Telefono: il titolo sta sotto la riga della X (non ci passa sopra né accanto); sopra i 768px è alla sua altezza
+    const mobile = window.matchMedia("(max-width: 768px)");
+    const MOBILE_TITLE_GAP = 16; // px tra il fondo della X e la cima delle maiuscole
+
     const alignTitle = () => {
       const header = document.querySelector(".project-hero > .project-header");
       const title = header && header.querySelector(".works-title");
       if (!title) return;
       header.style.transition = "none"; // il margine cambia subito, senza transizioni ereditate
-        header.style.marginTop = "0px";
+      header.style.marginTop = "0px";
       const panel = window.frameElement && window.frameElement.closest(".project-sheet-panel");
       const close = panel && panel.querySelector(".project-sheet-close");
-      const target = close ? close.getBoundingClientRect().top - panel.getBoundingClientRect().top : 24;
+      const closeBox = close ? close.getBoundingClientRect() : null;
+      const panelTop = panel ? panel.getBoundingClientRect().top : 0;
+      const target = !closeBox
+        ? 24
+        : mobile.matches
+          ? closeBox.bottom - panelTop + MOBILE_TITLE_GAP
+          : closeBox.top - panelTop;
       const style = getComputedStyle(title);
       const size = parseFloat(style.fontSize) || 0;
       const lineHeight = parseFloat(style.lineHeight) || size;

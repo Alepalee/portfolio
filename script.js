@@ -2191,8 +2191,12 @@ document.addEventListener("DOMContentLoaded", () => {
     title.style.removeProperty("font-size");
     const width = title.clientWidth;
     if (!width) return;
-    const ratio = parseFloat(getComputedStyle(title).getPropertyValue("--title-fit")) || 0.105;
-    const target = page.clientWidth * ratio;
+    const titleStyle = getComputedStyle(title);
+    const ratio = parseFloat(titleStyle.getPropertyValue("--title-fit")) || 0.105;
+    // --title-fill (schede su telefono): dimensione in proporzione alla larghezza del titolo stesso,
+    // tarata sulla parola più larga di tutti i titoli, così sono tutti uguali e il più lungo riempie la riga
+    const fill = parseFloat(titleStyle.getPropertyValue("--title-fill")) || 0;
+    const target = fill > 0 ? width * fill : page.clientWidth * ratio;
     title.style.lineHeight = getComputedStyle(title).getPropertyValue("--title-leading").trim() || "0.78";
 
     const overflows = (size) => {
@@ -2490,20 +2494,45 @@ document.addEventListener("DOMContentLoaded", () => {
 document.addEventListener("DOMContentLoaded", () => {
   /* ==========================================================================
      CURRICULUM — RIQUADRI VERDI DEI TITOLI SUGLI SCHERMI STRETTI
-     Le scritte animate non vanno a capo: se un titolo ("Esperienze lavorative") è più largo della colonna, su
-     telefono il riquadro si rimpicciolisce quanto basta per starci (altrimenti resta alla dimensione di style.css)
+     Le lettere animate sono in una riga sola che non va a capo: qui vengono raggruppate per parola (gli spazi
+     diventano la distanza tra le parole, style.css), così un titolo più largo della colonna ("Esperienze
+     lavorative" su telefono) va a capo tra le parole e resta grande come gli altri. Il riquadro verde si
+     stringe sulla riga più lunga.
      ========================================================================== */
   const greenBoxes = [...document.querySelectorAll("body.about-page .about-row .bg-green")];
   if (greenBoxes.length) {
+    greenBoxes.forEach((box) => {
+      const copy = box.querySelector(".animated-copy");
+      if (!copy || copy.classList.contains("has-words")) return;
+      let word = null;
+      [...copy.children].forEach((letter) => {
+        if (letter.classList.contains("letter-space")) {
+          letter.remove();
+          word = null;
+          return;
+        }
+        if (!word) {
+          word = document.createElement("span");
+          word.className = "letter-word";
+          copy.append(word);
+        }
+        word.append(letter);
+      });
+      copy.classList.add("has-words");
+    });
     const fitBoxes = () =>
       greenBoxes.forEach((box) => {
-        box.style.removeProperty("font-size");
-        const room = box.parentElement.clientWidth;
-        const width = box.scrollWidth;
-        if (room > 0 && width > room) {
-          const size = parseFloat(getComputedStyle(box).fontSize) || 0;
-          box.style.fontSize = `${Math.floor(((size * room) / width) * 100) / 100}px`;
-        }
+        const copy = box.querySelector(".animated-copy.has-words");
+        if (!copy) return;
+        copy.style.removeProperty("width");
+        const words = [...copy.querySelectorAll(".letter-word")];
+        const tops = new Set(words.map((word) => Math.round(word.offsetTop)));
+        if (tops.size < 2) return; // una riga sola: niente da sistemare
+        // misure di layout (offset), non getBoundingClientRect: prima della comparsa il riquadro è schiacciato
+        // dall'animazione (scaleX 0) e le misure a schermo sarebbero zero
+        const left = Math.min(...words.map((word) => word.offsetLeft));
+        const right = Math.max(...words.map((word) => word.offsetLeft + word.offsetWidth));
+        copy.style.width = `${Math.ceil(right - left)}px`;
       });
     fitBoxes();
     window.addEventListener("resize", fitBoxes);
