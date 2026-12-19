@@ -322,13 +322,25 @@
     return srcs;
   };
 
-  // Cartella proposta per le nuove immagini: quella più usata dalla pagina (copertina inclusa)
+  // Le immagini di ogni progetto sono divise in due sottocartelle della sua cartella: Copertina (l'immagine che compare
+  // sotto il titolo nella scheda, cioè l'"Immagine nella home") e Galleria (le immagini della pagina, logo accanto al
+  // titolo compreso). Le immagini della vista a griglia di Lavori stanno tutte in images/griglia.
+  // Le nuove immagini vanno da sole al posto giusto.
+  const ROLE_FOLDERS = { home: "Copertina", gallery: "Galleria", cover: "Galleria" };
+  const GRID_FOLDER = "images/griglia";
+  const ROLE_NAMES = new Set(["Copertina", "Galleria"]);
+  const uploadFolder = (base, role) => (role === "grid" ? GRID_FOLDER : `${base}/${ROLE_FOLDERS[role] || ROLE_FOLDERS.gallery}`);
+
+  // Cartella del progetto proposta per le nuove immagini: quella più usata dalla pagina (copertina inclusa),
+  // senza la sottocartella di utilizzo (es. images/tesi1/Galleria → images/tesi1)
   const guessFolder = () => {
     const counts = new Map();
     const add = (src, weight = 1) => {
       const path = repoPath(src);
-      if (!path || !path.startsWith("images/")) return;
-      const folder = path.split("/").slice(0, -1).join("/");
+      if (!path || !path.startsWith("images/") || path.startsWith(`${GRID_FOLDER}/`)) return;
+      const parts = path.split("/").slice(0, -1);
+      if (parts.length > 2 && ROLE_NAMES.has(parts[parts.length - 1])) parts.pop();
+      const folder = parts.join("/");
       counts.set(folder, (counts.get(folder) || 0) + weight);
     };
     if (state.cover) add(state.cover.src, 2);
@@ -1662,7 +1674,7 @@
   };
 
   const buildToolbar = () => {
-    ui.folder = $("input", { type: "text", class: "cms-input", value: guessFolder(), "aria-label": "Cartella per le nuove immagini", spellcheck: "false" });
+    ui.folder = $("input", { type: "text", class: "cms-input", value: guessFolder(), "aria-label": "Cartella del progetto per le nuove immagini (divise da sole in Copertina e Galleria; quelle della griglia in images/griglia)", spellcheck: "false" });
     ui.optimize = $("input", { type: "checkbox", checked: "" });
     ui.status = $("span", { class: "cms-status", role: "status", "aria-live": "polite" });
     ui.save = button("Salva", save, { class: "cms-btn cms-btn--primary" });
@@ -1680,7 +1692,7 @@
         state.selected = null;
         renderGallery();
       }, { class: "cms-btn cms-btn--accent cms-only-narrow" }),
-      gallery ? $("label", { class: "cms-inline" }, [$("span", { text: "Cartella immagini" }), ui.folder]) : null,
+      gallery ? $("label", { class: "cms-inline", title: "Le nuove immagini vanno da sole nelle sottocartelle Copertina (immagine della scheda) e Galleria; quelle della griglia in images/griglia" }, [$("span", { text: "Cartella progetto" }), ui.folder]) : null,
       gallery ? $("label", { class: "cms-inline", title: "Converte JPG/PNG in WebP con lato massimo 2400px" }, [ui.optimize, $("span", { text: "Ottimizza (WebP)" })]) : null,
       ui.status,
       ui.discard,
@@ -1803,21 +1815,34 @@
         throw new Error("La pagina è stata modificata altrove nel frattempo. Ricarica la pagina e ripeti le modifiche.");
       }
 
-      // 1. Nuove immagini (senza duplicati e senza sovrascrivere file diversi)
-      state.rows.forEach((row) => row.images.forEach((img) => img.file && pending.push(img)));
-      if (state.cover && state.cover.file) pending.push(state.cover);
-      if (state.home && state.home.file && !pending.includes(state.home)) pending.push(state.home);
-      if (state.grid && state.grid.file) pending.push(state.grid);
+      // 1. Nuove immagini (senza duplicati e senza sovrascrivere file diversi), ognuna nella cartella del suo
+      //    utilizzo (uploadFolder); un'immagine della galleria scelta anche per la home resta nella galleria
+      const roles = new Map();
+      state.rows.forEach((row) => row.images.forEach((img) => img.file && roles.set(img, "gallery")));
+      if (state.cover && state.cover.file) roles.set(state.cover, "cover");
+      if (state.home && state.home.file && !roles.has(state.home)) roles.set(state.home, "home");
+      if (state.grid && state.grid.file && !roles.has(state.grid)) roles.set(state.grid, "grid");
+      pending.push(...roles.keys());
 
       const changes = [];
       if (pending.length) {
-        const existing = await core.listFolder(folder);
-        const shaToPath = new Map(existing.map((f) => [f.sha, f.path]));
-        const usedNames = new Set(existing.map((f) => f.name));
+        const folders = new Map(); // cartella → { shaToPath, usedNames }
+        const folderInfo = async (target) => {
+          if (!folders.has(target)) {
+            const existing = await core.listFolder(target);
+            folders.set(target, {
+              shaToPath: new Map(existing.map((f) => [f.sha, f.path])),
+              usedNames: new Set(existing.map((f) => f.name)),
+            });
+          }
+          return folders.get(target);
+        };
 
         for (let n = 0; n < pending.length; n += 1) {
           const item = pending[n];
           setStatus(`Caricamento immagine ${n + 1} di ${pending.length}…`);
+          const target = uploadFolder(folder, roles.get(item));
+          const { shaToPath, usedNames } = await folderInfo(target);
           const prepared = await prepareFile(item.file);
           const sha = await core.gitBlobSha(prepared.bytes);
 
@@ -1826,7 +1851,7 @@
             let name = `${prepared.baseName}.${prepared.ext}`;
             for (let k = 2; usedNames.has(name); k += 1) name = `${prepared.baseName}-${k}.${prepared.ext}`;
             usedNames.add(name);
-            path = `${folder}/${name}`;
+            path = `${target}/${name}`;
             changes.push({ path, sha: await core.uploadBlob(prepared.bytes) });
             shaToPath.set(sha, path);
           }

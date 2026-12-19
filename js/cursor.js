@@ -384,7 +384,8 @@
 
     // Navigando tra le pagine il quadrato ricompare subito dove si trovava il puntatore
     try {
-      const saved = JSON.parse(sessionStorage.getItem("site-cursor") || "null");
+      // (non nelle schede dei progetti: la posizione salvata è quella della pagina Lavori sotto)
+      const saved = root.classList.contains("is-sheet") ? null : JSON.parse(sessionStorage.getItem("site-cursor") || "null");
       if (saved && saved.x >= 0 && saved.y >= 0 && saved.x <= window.innerWidth && saved.y <= window.innerHeight) {
         visible = true;
         moveTo(saved.x, saved.y, false);

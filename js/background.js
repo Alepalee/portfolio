@@ -9,6 +9,10 @@
      per lo stesso aspetto pixellato della scia del cursore.
    - Sta dietro a tutto e non intercetta nulla (pointer-events: none): cursore, clic, hover e CMS restano invariati.
    - Si ferma quando la scheda non è visibile; con "riduci movimento" resta un'immagine ferma.
+   - SEGUE LO SCORRIMENTO: la nebbia è attaccata alla pagina e sale/scende con essa. Il canvas resta fisso (uno alto
+     quanto tutta la pagina costerebbe troppo) ma è un po' più alto della finestra (pad sopra e sotto): mentre si
+     scorre si sposta subito con un transform e, a ogni passo della griglia rada, il disegno si rifà più in là nella
+     pagina (renderScroll). Anche la deformazione lasciata dal cursore resta attaccata alla pagina.
    - INTERAZIONE COL CURSORE (vedi SETTINGS.interact): il cursore sposta i pixel che attraversa (come un dito
      nell'acqua, poi tornano piano a posto), li allontana leggermente intorno a sé e li accende di verde al passaggio.
    - FLUSSO MODIFICATO DAL CURSORE (stir, steer...): muovendolo si mescola la nebbia. Le forme restano deformate
@@ -36,7 +40,7 @@
     speed: 0.01, // velocità con cui la forma si trasforma
     drift: [0.018, -0.011], // lento scorrimento in diagonale
     warp: 10, // quanto le forme si deformano e si torcono
-    levels: [0, 0.05, 0.1, 0.2, 0.25], // intensità del verde per ogni livello (0 = nero della pagina)
+    levels: [0, 0.1, 0.2, 0.3, 0.4], // intensità del verde per ogni livello (0 = nero della pagina)
     coarse: 8, // il rumore si calcola ogni 8 pixel e si interpola: molti meno calcoli
     interact: {
       on: true, // INTERRUTTORE: false = lo sfondo ignora il cursore
@@ -158,13 +162,28 @@
   let steerPosX = 0;
   let steerPosY = 0;
   const pointer = { x: -1e4, y: -1e4, px: 0, py: 0, inside: false, moved: false };
+  // Scorrimento: margine (px) del canvas sopra e sotto la finestra e posizione della pagina a cui si riferisce il
+  // disegno (multiplo del passo della griglia rada, così forme e retinatura restano ferme sulla pagina)
+  let pad = 0;
+  let renderScroll = 0;
+  const scrollTop = () => window.scrollY || root.scrollTop || 0;
+  const stepPx = () => SETTINGS.coarse * cell;
+  // cursore in coordinate del canvas (verticale): il canvas parte pad px sopra la finestra ed è spostato dal transform
+  const pointerY = () => pointer.y + pad + (scrollTop() - renderScroll);
+  const placeCanvas = () => {
+    canvas.style.transform = `translate3d(0, ${renderScroll - scrollTop()}px, 0)`;
+  };
 
   const layout = () => {
     viewW = window.innerWidth;
     // un po' di margine sotto: su mobile la barra del browser che si nasconde non scopre zone vuote
     viewH = Math.max(viewH, window.innerHeight + (coarsePointer ? 120 : 0));
+    pad = stepPx() * 4;
+    renderScroll = Math.round(scrollTop() / stepPx()) * stepPx();
     cols = Math.ceil(viewW / cell);
-    rows = Math.ceil(viewH / cell);
+    rows = Math.ceil((viewH + 2 * pad) / cell);
+    canvas.style.top = `${-pad}px`;
+    placeCanvas();
     canvas.width = cols;
     canvas.height = rows;
     canvas.style.width = `${cols * cell}px`;
@@ -264,8 +283,9 @@
     const r2 = r * r;
     const i0 = Math.max(0, Math.floor((pointer.x - r) / step));
     const i1 = Math.min(fieldCols - 1, Math.ceil((pointer.x + r) / step));
-    const j0 = Math.max(0, Math.floor((pointer.y - r) / step));
-    const j1 = Math.min(fieldRows - 1, Math.ceil((pointer.y + r) / step));
+    const pyc = pointerY();
+    const j0 = Math.max(0, Math.floor((pyc - r) / step));
+    const j1 = Math.min(fieldRows - 1, Math.ceil((pyc + r) / step));
     const hot = Math.min(1, dist / 30) * INTERACT.heat;
     const cap = INTERACT.maxShift;
     // velocità del cursore (px/s) che passa alla corrente
@@ -283,7 +303,7 @@
     for (let j = j0; j <= j1; j += 1) {
       for (let i = i0; i <= i1; i += 1) {
         const ex = i * step - pointer.x;
-        const ey = j * step - pointer.y;
+        const ey = j * step - pyc;
         const d2 = ex * ex + ey * ey;
         if (d2 >= r2) continue;
         let w = 1 - d2 / r2;
@@ -330,7 +350,7 @@
         // la nebbia in questo punto arriva da dove la corrente del cursore l'ha spinta
         const n0 = j * fieldCols + i;
         const px = (i * step - flowOX[n0]) * inv - steerPosX;
-        const py = (j * step - flowOY[n0]) * inv - steerPosY;
+        const py = (j * step - pad + renderScroll - flowOY[n0]) * inv - steerPosY;
         // forme allungate in diagonale, come banchi di nebbia
         const u = (px * 0.8 + py * 0.6) * 0.75;
         const v = -px * 0.6 + py * 0.8;
@@ -388,6 +408,7 @@
     const lensR = INTERACT.lensRadius;
     const lensR2 = lensR * lensR;
     const lensK = pointer.inside ? INTERACT.lens : 0;
+    const pyc = pointerY();
     for (let y = 0; y < rows; y += 1) {
       const fy = y * invK;
       const j = fy | 0;
@@ -395,7 +416,7 @@
       const rowA = j * fieldCols;
       const rowB = rowA + fieldCols;
       const by = (y & 3) << 2;
-      const ly = y * cell - pointer.y;
+      const ly = y * cell - pyc;
       let o = y * cols;
       for (let x = 0; x < cols; x += 1) {
         const fx = x * invK;
@@ -502,6 +523,42 @@
       start();
     }
   };
+
+  // Scorrimento: il canvas si sposta subito con la pagina; quando lo spostamento arriva a un passo della griglia
+  // rada il disegno si rifà più avanti nella pagina e il disturbo del cursore scorre con esso
+  const shiftRows = (arr, k) => {
+    if (!arr) return;
+    const w = fieldCols;
+    const total = arr.length;
+    if (k > 0) {
+      arr.copyWithin(0, Math.min(total, k * w));
+      arr.fill(0, Math.max(0, total - k * w));
+    } else {
+      arr.copyWithin(Math.min(total, -k * w), 0);
+      arr.fill(0, 0, Math.min(total, -k * w));
+    }
+  };
+  let scrollFrame = 0;
+  const syncScroll = () => {
+    scrollFrame = 0;
+    const step = stepPx();
+    const target = Math.round(scrollTop() / step) * step;
+    if (target !== renderScroll) {
+      const k = Math.round((target - renderScroll) / step);
+      [shiftX, shiftY, heat, flowVX, flowVY, flowOX, flowOY].forEach((arr) => shiftRows(arr, k));
+      renderScroll = target;
+      render(clock);
+    }
+    placeCanvas();
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      placeCanvas(); // subito, nello stesso fotogramma dello scorrimento
+      if (!scrollFrame) scrollFrame = requestAnimationFrame(syncScroll);
+    },
+    { passive: true }
+  );
 
   let resizeTimer = 0;
   window.addEventListener(

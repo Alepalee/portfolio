@@ -7,11 +7,24 @@
 
 // Sfondo animato a pixel verdi (tutte le pagine, home compresa): codice in js/background.js
 // INTERRUTTORE: true = sfondo animato attivo, false = disattivato (pagine con lo sfondo normale)
+// (non nelle schede dei progetti aperte sopra Lavori: lì lo sfondo è la superficie nera della scheda)
 const SFONDO_ANIMATO = true;
 (() => {
-  if (!SFONDO_ANIMATO || !document.body) return;
+  if (!SFONDO_ANIMATO || !document.body || document.documentElement.classList.contains("is-sheet")) return;
   const script = document.createElement("script");
   script.src = "js/background.js";
+  document.head.appendChild(script);
+})();
+
+// Schede dei progetti: in Lavori i progetti si aprono sopra la pagina; dentro la scheda la pagina del progetto
+// si adatta (codice in js/project-sheet.js, stile in style.css sezione "SCHEDE DEI PROGETTI")
+(() => {
+  const body = document.body;
+  if (!body) return;
+  const lavori = body.classList.contains("lavori-page") && !body.classList.contains("project-page");
+  if (!lavori && !document.documentElement.classList.contains("is-sheet")) return;
+  const script = document.createElement("script");
+  script.src = "js/project-sheet.js";
   document.head.appendChild(script);
 })();
 
@@ -392,9 +405,15 @@ document.addEventListener("DOMContentLoaded", () => {
       }, 2000);
     };
 
-    // Nelle pagine con il loader (Home e Chi sono) navigazione e titolo partono insieme al resto, dopo il loader
+    // Nelle pagine con il loader (Home e Chi sono) navigazione e titolo partono insieme al resto, dopo il loader;
+    // nelle schede dei progetti (js/project-sheet.js) quando la scheda rivela la pagina
     const waitsForLoader = body.classList.contains("is-loading");
+    const sheetRoot = document.documentElement;
     const whenHomeReady = (callback) => {
+      if (sheetRoot.classList.contains("is-sheet") && !sheetRoot.classList.contains("sheet-revealed")) {
+        window.addEventListener("project-sheet-revealed", () => callback(), { once: true });
+        return;
+      }
       if (!waitsForLoader || body.classList.contains("home-ready")) {
         callback();
         return;
@@ -1974,6 +1993,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const load = () => {
     // pagine progetto e pagine del sito modificabili (<body data-cms>: Home, Chi sono, Lavori, Contatti)
     if (!document.body.classList.contains("project-page") && !document.body.dataset.cms) return;
+    // non nelle schede dei progetti aperte sopra Lavori: si modifica dalla pagina del progetto
+    if (document.documentElement.classList.contains("is-sheet")) return;
     const style = document.createElement("link");
     style.rel = "stylesheet";
     style.href = "css/cms.css";
@@ -2096,8 +2117,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // da sola non starebbe nella riga
   const fitFullWidth = () => {
     title.style.removeProperty("width");
-    const width = title.clientWidth;
-    if (!width) return;
+    // Spazio disponibile misurato col titolo piccolissimo: a dimensione piena una parola più larga dello schermo
+    // (es. "Curriculum" su telefono) allargherebbe il contenitore e la misura, e il titolo uscirebbe dallo schermo
+    title.style.fontSize = "1px";
+    const host = title.parentElement;
+    const hostStyle = getComputedStyle(host);
+    const width = host.clientWidth - (parseFloat(hostStyle.paddingLeft) || 0) - (parseFloat(hostStyle.paddingRight) || 0);
+    if (width <= 0) return;
     const ratio = parseFloat(getComputedStyle(title).getPropertyValue("--header-fit")) || 0.1995;
     title.style.fontSize = "100px";
     const scale = zoom();
@@ -2458,4 +2484,29 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     }).catch(() => {});
   });
+
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  /* ==========================================================================
+     CURRICULUM — RIQUADRI VERDI DEI TITOLI SUGLI SCHERMI STRETTI
+     Le scritte animate non vanno a capo: se un titolo ("Esperienze lavorative") è più largo della colonna, su
+     telefono il riquadro si rimpicciolisce quanto basta per starci (altrimenti resta alla dimensione di style.css)
+     ========================================================================== */
+  const greenBoxes = [...document.querySelectorAll("body.about-page .about-row .bg-green")];
+  if (greenBoxes.length) {
+    const fitBoxes = () =>
+      greenBoxes.forEach((box) => {
+        box.style.removeProperty("font-size");
+        const room = box.parentElement.clientWidth;
+        const width = box.scrollWidth;
+        if (room > 0 && width > room) {
+          const size = parseFloat(getComputedStyle(box).fontSize) || 0;
+          box.style.fontSize = `${Math.floor(((size * room) / width) * 100) / 100}px`;
+        }
+      });
+    fitBoxes();
+    window.addEventListener("resize", fitBoxes);
+    if (document.fonts) document.fonts.ready.then(fitBoxes);
+  }
 });

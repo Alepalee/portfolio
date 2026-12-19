@@ -3,8 +3,8 @@
    Caricato nell'<head> di ogni pagina, prima del CSS: applica subito il tema scelto, così la pagina
    non compare per un istante con l'altro tema.
    - Tema chiaro: i colori di :root in style.css. Tema scuro: html[data-theme="dark"] (style.css, sezione "TEMA SCURO").
-   - TEMA PREDEFINITO: scuro (DEFAULT). Chi non ha ancora scelto vede il tema scuro in tutte le pagine.
-     Per tornare al tema chiaro come predefinito: DEFAULT = "light".
+   - TEMA PREDEFINITO: chiaro (DEFAULT). Chi non ha ancora scelto vede il tema chiaro in tutte le pagine.
+     Per tornare al tema scuro come predefinito: DEFAULT = "dark".
    - La scelta resta salvata nel browser (localStorage) per tutte le pagine e le visite successive.
      KEY è cambiata ("site-theme-2") quando il predefinito è passato allo scuro: le scelte salvate prima
      (spesso il chiaro, che era il predefinito) non valgono più, così il sito si apre scuro per tutti.
@@ -14,9 +14,17 @@
    ========================================================================== */
 (() => {
   const KEY = "site-theme-2";
-  const DEFAULT = "dark";
+  const DEFAULT = "light";
   const SCELTA_TEMA = false;
   const root = document.documentElement;
+
+  // Pagina progetto aperta come scheda sopra la pagina Lavori (iframe con ?scheda=1, vedi js/project-sheet.js):
+  // la classe serve subito, prima del CSS, perché la pagina non compaia per un istante col suo aspetto normale
+  try {
+    if (window.parent !== window && new URLSearchParams(window.location.search).has("scheda")) root.classList.add("is-sheet");
+  } catch (error) {
+    // nessuna modalità scheda
+  }
 
   const apply = (theme) => {
     if (theme === "dark") root.dataset.theme = "dark";

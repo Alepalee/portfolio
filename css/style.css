@@ -46,7 +46,7 @@ font-display: swap;
    --text-duration la durata della comparsa di ciascuna. Valori più bassi = più veloce (prima erano 24ms e 260ms). */
 --text-step: 10ms;
 --text-duration: 200ms;
---accent: #00ea0c; /* verde acido: unico colore di accento del sito */
+--accent: #00e068; /* verde acido: unico colore di accento del sito */
 --primary-bg-color: var(--accent);
 --primary-solid: var(--accent);
 --secondary-color: #f7f4da;
@@ -1615,7 +1615,7 @@ min-height: calc(95.8dvh - 15rem);
 }
 
 .about-row {
-grid-template-columns: 1fr;
+grid-template-columns: minmax(0, 1fr); /* la colonna resta larga quanto lo schermo anche con parole lunghe */
 gap: 1.5rem;
 }
 
@@ -2361,7 +2361,9 @@ button {
 *::after {
 animation-duration: 1ms !important;
 animation-delay: 0ms !important;
-transition-duration: 1ms !important;
+/* 0s e non 1ms: con una durata anche minima ogni proprietà di ogni elemento diventava una transizione, e gli script
+   che cambiano una dimensione e la rileggono subito (titoli adattati allo schermo) leggevano il valore vecchio */
+transition-duration: 0s !important;
 transition-delay: 0ms !important;
 scroll-behavior: auto !important;
 }
@@ -4200,7 +4202,7 @@ grid-row: 1;
 }
 
 .about-row--specs {
-grid-template-columns: 1fr;
+grid-template-columns: minmax(0, 1fr); /* mai più larga della pagina, anche con titoli o parole lunghe */
 row-gap: clamp(1rem, 2vw, 2rem);
 }
 
@@ -5094,4 +5096,245 @@ animation: none;
 body.about-page .about-row.project-reveal.is-visible .bg-green .letter {
 animation: letter-reveal var(--text-duration) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 animation-delay: calc(90ms + var(--letter-index) * var(--text-step));
+}
+
+/* =========================================
+SCHEDE DEI PROGETTI (js/project-sheet.js)
+In Lavori i progetti si aprono in una scheda sopra la pagina: un pannello poco più piccolo della finestra
+(margini --sheet-gap-x / --sheet-gap-y), con dentro la vera pagina del progetto (iframe).
+Strati del pannello, dal basso: riquadro verde acido (fase 1 dell'apertura), superficie nera con il progetto
+(fase 2: scende dall'alto e lo rivela), pulsante X. Le animazioni (clip-path) le fa project-sheet.js.
+La pagina Lavori resta visibile ai bordi, scurita dal velo (.project-sheet-scrim), e non scorre.
+========================================= */
+.project-sheet {
+--sheet-gap-x: clamp(0.75rem, 3.5vw, 4rem);
+--sheet-gap-y: clamp(0.75rem, 4.5dvh, 3.25rem);
+position: fixed;
+inset: 0;
+z-index: 2000; /* sopra tutta la pagina; sotto il cursore */
+}
+
+.project-sheet[hidden] {
+display: none;
+}
+
+/* velo sulla pagina Lavori: resta riconoscibile ma non disturba; cliccandolo la scheda si chiude */
+.project-sheet-scrim {
+position: absolute;
+inset: 0;
+background: rgba(0, 0, 0, 0.3); /* quanto si scurisce la pagina Lavori sotto la scheda (0 = per niente, 1 = nera) */
+}
+
+.project-sheet-panel {
+position: absolute;
+inset: var(--sheet-gap-y) var(--sheet-gap-x);
+}
+
+.project-sheet-green,
+.project-sheet-surface {
+position: absolute;
+inset: 0;
+}
+
+.project-sheet-green {
+background: var(--accent);
+}
+
+.project-sheet-surface {
+overflow: hidden;
+background: var(--secondary-color);
+}
+
+.project-sheet-frame {
+display: block;
+width: 100%;
+height: 100%;
+border: 0;
+background: var(--secondary-color);
+}
+
+/* X: piccolo riquadro come quelli della navigazione (chiaro con il segno scuro; all'hover il verde sale dal basso),
+   nell'angolo in alto a destra, all'altezza della navigazione della pagina del progetto */
+.project-sheet-close {
+position: absolute;
+top: clamp(0.75rem, 2.4vw, 2.2rem);
+right: clamp(0.75rem, 2.4vw, 2.2rem);
+z-index: 2;
+display: grid;
+place-items: center;
+width: clamp(2.25rem, 3vw, 3rem);
+height: clamp(2.25rem, 3vw, 3rem);
+padding: 0;
+overflow: hidden;
+color: var(--secondary-color);
+background: var(--tertiary-color);
+border: 0;
+border-radius: 0;
+isolation: isolate;
+}
+
+.project-sheet-close::before {
+content: "";
+position: absolute;
+inset: 0;
+z-index: -1;
+background: var(--accent);
+transform: scaleY(0);
+transform-origin: bottom center;
+transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.project-sheet-close:hover::before,
+.project-sheet-close:focus-visible::before {
+transform: scaleY(1);
+}
+
+.project-sheet-close:focus-visible {
+outline: none;
+}
+
+/* la X: due tratti incrociati */
+.project-sheet-close span,
+.project-sheet-close span::before {
+position: absolute;
+top: 50%;
+left: 50%;
+width: 52%;
+height: max(2px, 9%);
+background: currentColor;
+}
+
+.project-sheet-close span {
+transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.project-sheet-close span::before {
+content: "";
+transform: translate(-50%, -50%) rotate(90deg);
+width: 100%;
+height: 100%;
+}
+
+/* pagina Lavori sotto la scheda: non scorre (lo spazio della barra di scorrimento resta, niente salti) */
+html.sheet-open {
+overflow: hidden;
+}
+
+html.sheet-open body {
+padding-right: var(--sheet-scrollbar, 0px);
+}
+
+/* il quadrato del cursore di Lavori sparisce sopra la scheda: lì si vede quello della pagina del progetto */
+html.sheet-pointer-in .site-cursor,
+html.sheet-pointer-in .site-cursor-trail {
+opacity: 0 !important;
+}
+
+@media (max-width: 600px) {
+.project-sheet {
+--sheet-gap-x: 0.5rem;
+--sheet-gap-y: 0.75rem;
+}
+}
+
+/* --- Dentro la scheda: la pagina del progetto (html.is-sheet, impostata da js/theme.js) --- */
+/* fondo nero pieno (lo sfondo animato non c'è) e scorrimento che non passa alla pagina Lavori */
+html.is-sheet,
+html.is-sheet body {
+background: var(--secondary-color);
+overscroll-behavior: contain;
+}
+
+/* prima schermata della scheda: la riga dei dati la chiude in fondo alla scheda (come nelle pagine progetto), così
+   il testo principale comincia sotto e non compare tagliato; il titolo sta in alto, subito sotto la riga della X
+   (centrato in orizzontale, vedi sotto). Se lo spazio non basta la prima schermata si allunga (min-height). */
+html.is-sheet body.project-page .landing-content {
+margin-top: clamp(0.75rem, 1.5vw, 1.5rem);
+}
+
+html.is-sheet body.project-page:not(.contact-page) .project-hero > .project-header {
+margin-top: 0;
+}
+
+/* sotto la riga dei dati resta lo stesso spazio che la separa dal fondo della scheda (--hero-bottom, script.js):
+   la prima schermata finisce esattamente col fondo della scheda e il testo principale comincia più giù */
+html.is-sheet body.project-page:not(.contact-page) .project-hero {
+box-sizing: border-box;
+min-height: calc(100vh - var(--hero-top, 14vw));
+min-height: calc(100svh - var(--hero-top, 14vw));
+padding-bottom: var(--hero-bottom, 2.5vw);
+}
+
+/* titolo al centro, a tutta larghezza (--title-fit: 0.0864 della larghezza; script.js lo riduce solo se una parola
+   non sta nella riga), allineato in alto alla X da project-sheet.js (margine negativo dell'intestazione) */
+html.is-sheet body.project-page .works-title {
+--title-fit: 0.0864; /* 20% più piccolo di 0.108 */
+}
+
+/* navigazione tolta del tutto: il titolo sale all'altezza della X. Le misure della prima schermata che script.js
+   ricava dalla navigazione qui sono fisse: spazio sotto la riga dei dati come quello sopra la X (--hero-bottom) */
+html.is-sheet .site-nav {
+display: none;
+}
+
+html.is-sheet body.project-page .landing-content {
+margin-top: clamp(0.75rem, 2.4vw, 2.2rem) !important;
+}
+
+html.is-sheet body.project-page:not(.contact-page) .project-hero {
+--hero-bottom: clamp(0.75rem, 2.4vw, 2.2rem) !important;
+--hero-lead: clamp(1rem, 2.5vw, 2.5rem) !important;
+}
+
+/* intestazione: titolo in alto e sotto il testo principale; lo spazio libero resta fino alla riga dei dati */
+html.is-sheet body.project-page:not(.contact-page) .project-hero > .project-header {
+display: flex;
+flex: 1 1 auto;
+flex-direction: column;
+align-items: stretch;
+gap: 0;
+margin-bottom: 0;
+}
+
+/* Nella scheda niente immagine di copertina: tra il titolo e la riga dei dati c'è il testo principale (lo sposta
+   project-sheet.js). Rispetto alla pagina: il 35% più piccolo, semibold, largo 2/3 della scheda, a sinistra. */
+html.is-sheet body.project-page .project-header .project-cover {
+display: none;
+}
+
+html.is-sheet body.project-page:not(.contact-page) .project-header > .project-intro {
+width: calc(100% * 2 / 3);
+/* attaccato al margine sinistro della scheda (allineato alla riga dei dati), centrato in verticale nello spazio
+   libero tra il titolo e la riga dei dati, con almeno questa distanza dal titolo e dalla riga */
+margin: auto auto auto 0;
+padding-block: clamp(1.5rem, 3vw, 3rem);
+box-sizing: content-box;
+font-size: calc(var(--size-intro) * 1.2 * 0.65);
+font-weight: 600;
+}
+
+html.is-sheet body.project-page:not(.contact-page) .project-header > .project-intro * {
+font-weight: inherit;
+}
+
+html.is-sheet body.project-page .landing-content .project-header .works-title.is-fitted {
+width: 100%;
+/* margine uguale ai due lati, largo quanto la X più un po' di spazio: il titolo resta centrato e non la tocca */
+padding: 0 clamp(2.75rem, 4.5vw, 4.5rem);
+box-sizing: border-box;
+text-align: center;
+text-align-last: center;
+}
+
+/* "Guarda altri lavori" non serve: la scheda si chiude con la X, sempre visibile
+   (nella pagina del progetto aperta direttamente il pulsante resta) */
+html.is-sheet .more-works {
+display: none;
+}
+
+/* finché la scheda non rivela la pagina le animazioni di comparsa restano ferme all'inizio */
+html.is-sheet:not(.sheet-revealed) *,
+html.is-sheet:not(.sheet-revealed) *::before,
+html.is-sheet:not(.sheet-revealed) *::after {
+animation-play-state: paused !important;
 }
