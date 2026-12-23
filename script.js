@@ -8,6 +8,22 @@ if (document.fonts) {
   });
 }
 
+// TELEFONI: scorrendo, la barra del browser compare e scompare e la finestra cambia altezza ("resize"). Le misure di questo
+// file dipendono solo dalla larghezza: senza questo filtro titoli e spazi si ricalcolerebbero a ogni scorrimento, a scatti.
+// Deve restare prima di ogni altro ascoltatore di "resize".
+(() => {
+  let width = window.innerWidth;
+  window.addEventListener(
+    "resize",
+    (event) => {
+      const same = window.innerWidth === width;
+      width = window.innerWidth;
+      if (same && window.matchMedia("(pointer: coarse)").matches) event.stopImmediatePropagation();
+    },
+    true,
+  );
+})();
+
 // Cursore personalizzato (quadrato verde + scia di pixel): codice condiviso in js/cursor.js
 (() => {
   const script = document.createElement("script");
@@ -442,11 +458,12 @@ document.addEventListener("DOMContentLoaded", () => {
       observer.observe(body, { attributes: true, attributeFilter: ["class"] });
     };
 
-    // L'animazione parte appena il font è pronto (con un limite massimo di 600ms)
+    // L'animazione parte appena il font è pronto, al massimo dopo 2 secondi: con una connessione lenta, partendo prima,
+    // i testi si animerebbero ancora invisibili e comparirebbero di colpo all'arrivo del font
     const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
     Promise.race([
       fontsReady,
-      new Promise((resolve) => window.setTimeout(resolve, 600)),
+      new Promise((resolve) => window.setTimeout(resolve, 2000)),
     ]).then(() => whenHomeReady(() => window.requestAnimationFrame(startWorksAnimation)));
 
     // Transizione in uscita verso la Home
@@ -716,6 +733,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let sortState = { key: null, direction: 1 };
 
+    // Smartphone e vista Griglia: il pulsante "Ordina per" apre e chiude le tre voci (style.css, "LAVORI — LISTA") e mostra quella scelta
+    const sortBox = document.querySelector(".unified-sort");
+    const sortToggle = document.querySelector(".unified-sort-toggle");
+    const openSort = (open) => {
+      if (!sortToggle) return;
+      sortBox.classList.toggle("is-open", open);
+      sortToggle.setAttribute("aria-expanded", String(open));
+    };
+    if (sortToggle) {
+      sortToggle.addEventListener("click", () => openSort(!sortBox.classList.contains("is-open")));
+      document.addEventListener("click", (event) => {
+        if (!sortBox.contains(event.target)) openSort(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !sortBox.classList.contains("is-open")) return;
+        openSort(false);
+        sortToggle.focus();
+      });
+    }
+
     sortButtons.forEach((button) => {
       button.addEventListener("click", () => {
         const key = button.dataset.sort;
@@ -735,6 +772,17 @@ document.addEventListener("DOMContentLoaded", () => {
             other.removeAttribute("aria-sort");
           }
         });
+
+        // anche quando il pulsante non è in vista: cambiando vista mostra già l'ordine attivo
+        if (sortToggle) sortToggle.textContent = `Ordina per: ${button.textContent.trim()}`;
+        if (sortToggle && sortToggle.offsetParent) {
+          openSort(false);
+          sortToggle.focus({ preventScroll: true });
+          const view = sortList.offsetParent ? sortList : document.querySelector(".works-grid");
+          if (view && view.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+          }
+        }
       });
     });
   }
@@ -2013,8 +2061,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ==========================================================================
    LAVORI — VISTA A GRIGLIA (lavori.html)
-   - Selettore Lista / Griglia (stesso linguaggio dell'interruttore del tema, ma orizzontale) in alto a destra,
-     sulla riga della navigazione. La scelta resta salvata nel browser (localStorage "works-view"); js/theme.js la applica
+   - Selettore Lista / Griglia (stesso linguaggio dell'interruttore del tema, ma orizzontale) al centro della
+     fascia tra titolo ed elenco; su smartphone in alto a destra, sulla riga della navigazione. La scelta resta salvata nel browser (localStorage "works-view"); js/theme.js la applica
      subito all'apertura (html[data-works-view="grid"]), così la pagina non mostra prima la lista.
    - La griglia si costruisce dall'elenco esistente (nessun dato duplicato): stesso ordine della lista (anche
      dopo un riordino), stessi link. Immagine: data-grid (immagine alternativa scelta nel CMS) oppure, se manca,
@@ -2100,7 +2148,11 @@ document.addEventListener("DOMContentLoaded", () => {
     '<span class="works-view-text works-view-list" aria-hidden="true">Lista</span>' +
     '<span class="theme-toggle-track works-view-track" aria-hidden="true"><span class="theme-toggle-knob works-view-knob"></span></span>' +
     '<span class="works-view-text works-view-grid" aria-hidden="true">Griglia</span>';
-  page.append(toggle);
+  // Sopra i 620px sta nella fascia tra titolo ed elenco (o griglia), al centro; su smartphone in alto a destra
+  const wide = window.matchMedia("(min-width: 621px)");
+  const place = () => (wide.matches ? content.prepend(toggle) : page.append(toggle));
+  place();
+  wide.addEventListener("change", place);
 
   const isGrid = () => root.dataset.worksView === "grid";
   const sync = () => toggle.setAttribute("aria-checked", String(isGrid()));
@@ -2140,7 +2192,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (mine !== turn) return;
     apply();
     views().forEach((el) => animate(el, { opacity: 1 }, { duration: 0 }));
-    const incoming = target === "grid" ? [...grid.children] : shown();
+    const incoming = target === "grid" ? [...shown().filter((el) => el !== grid), ...grid.children] : shown();
     if (!incoming.length) return;
     animate(
       incoming,
@@ -2204,11 +2256,11 @@ document.addEventListener("DOMContentLoaded", () => {
    PRIMA COMPARSA
    Il contenuto resta nascosto (html.is-preparing, messa da js/theme.js) finché tutte le sezioni qui sopra non hanno
    diviso i testi in lettere e misurato i titoli con il font giusto: così si vede solo l'animazione di comparsa.
-   Deve restare l'ultimo blocco del file. Al massimo 600ms, come l'attesa dei font delle animazioni.
+   Deve restare l'ultimo blocco del file. Al massimo 2 secondi, come l'attesa dei font delle animazioni.
    ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
   const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
-  Promise.race([fontsReady, new Promise((resolve) => window.setTimeout(resolve, 600))]).then(() =>
+  Promise.race([fontsReady, new Promise((resolve) => window.setTimeout(resolve, 2000))]).then(() =>
     window.requestAnimationFrame(() => document.documentElement.classList.remove("is-preparing")),
   );
 });

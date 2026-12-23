@@ -36,9 +36,15 @@
 
         <section class="works-content" aria-label="Elenco lavori">
           <div class="unified-sort" role="group" aria-label="Ordina i lavori">
-            <button type="button" class="unified-sort-button unified-sort-year" data-sort="year">Anno</button>
-            <button type="button" class="unified-sort-button unified-sort-category" data-sort="category">Tipologia</button>
-            <button type="button" class="unified-sort-button" data-sort="name">Progetto</button>
+            <!-- Smartphone: pulsante che apre le tre voci; su schermi più larghi non si vede e le voci sono intestazioni -->
+            <button type="button" class="unified-sort-toggle" aria-expanded="false" aria-controls="ordina-per">Ordina per</button>
+            <div class="unified-sort-options" id="ordina-per">
+              <div class="unified-sort-menu">
+                <button type="button" class="unified-sort-button unified-sort-year" data-sort="year">Anno</button>
+                <button type="button" class="unified-sort-button unified-sort-category" data-sort="category">Tipologia</button>
+                <button type="button" class="unified-sort-button" data-sort="name">Progetto</button>
+              </div>
+            </div>
           </div>
           <ol class="unified-project-list">
             <li class="unified-project-item">

@@ -3107,7 +3107,8 @@ in vista Griglia (html[data-works-view="grid"]) intestazioni e lista sono nascos
 ========================================= */
 
 /* --- Selettore Lista / Griglia: come l'interruttore del tema, ma orizzontale ---
-   In alto a destra, sulla riga della navigazione, allineato al margine dei contenuti */
+   Smartphone: in alto a destra, sulla riga della navigazione. Schermi più larghi: al centro della fascia tra titolo ed
+   elenco o griglia, la stessa delle intestazioni (più sotto, "Fascia tra titolo ed elenco") */
 .works-view-toggle {
 position: absolute;
 top: calc(var(--page-top) + var(--nav-size) * 0.67); /* centro dei riquadri della navigazione */
@@ -3651,13 +3652,16 @@ transform: none;
 animation: none;
 }
 
-/* --- intestazioni di ordinamento, sulle stesse colonne (nascoste in vista Griglia) --- */
-html:not([data-works-view="grid"]) body.lavori-page:not(.project-page) .unified-sort {
-display: grid;
+/* --- intestazioni di ordinamento, sulle stesse colonne --- */
+html body.lavori-page:not(.project-page) .unified-sort {
 grid-template-columns: var(--works-cols);
 column-gap: 1.587vw;
 margin: 0;
 padding: calc(var(--data-size) * 0.653) 0 calc(var(--data-size) * 0.653);
+}
+
+html:not([data-works-view="grid"]) body.lavori-page:not(.project-page) .unified-sort {
+display: grid;
 }
 
 body.lavori-page:not(.project-page) .unified-sort-button {
@@ -3675,19 +3679,166 @@ body.lavori-page:not(.project-page) .unified-sort-button[data-sort="name"] {
 justify-self: end;
 }
 
-/* smartphone: nome su tutta la riga, a destra; sotto, a sinistra, anno e tipologia separati da un trattino lungo */
+/* Pulsante "Ordina per" (script.js, ORDINAMENTO ELENCO LAVORI): su smartphone e nella vista Griglia degli schermi più
+   larghi; nella vista Lista, sopra i 620px, le tre intestazioni sono sempre in vista sopra le loro colonne */
+.unified-sort-options {
+display: contents;
+}
+
+.unified-sort-toggle {
+display: none;
+}
+
+/* --- Fascia tra titolo ed elenco: intestazioni ai lati e selettore Lista / Griglia al centro. In vista Griglia,
+   al posto delle intestazioni, "Ordina per" a sinistra: stessa altezza, così il selettore non si sposta --- */
+@media (min-width: 621px) {
+body.lavori-page:not(.project-page) .works-content {
+display: grid;
+grid-template-columns: minmax(0, 1fr);
+}
+
+.works-content > .works-view-toggle,
+body.lavori-page:not(.project-page) .works-content > .unified-sort {
+grid-area: 1 / 1;
+}
+
+.works-content > .works-view-toggle {
+position: relative;
+z-index: 5; /* sopra la fascia di "Ordina per" */
+inset: auto;
+place-self: center;
+transform: none;
+}
+
+/* area da cliccare più grande del disegno */
+.works-content > .works-view-toggle::before {
+content: "";
+position: absolute;
+inset: -0.6rem -0.75rem;
+}
+
+html[data-works-view="grid"] body.lavori-page:not(.project-page) .works-content > .unified-sort {
+position: relative;
+z-index: 4; /* il menu si apre sopra la griglia */
+display: flex;
+}
+
+/* come le intestazioni della lista */
+html[data-works-view="grid"] .unified-sort-toggle {
+position: relative;
+display: inline-flex;
+align-items: center;
+gap: 0.4em;
+padding: 0;
+border: 0;
+color: var(--accent);
+background: none;
+font: inherit;
+font-size: max(0.8125rem, var(--data-size) * 0.65);
+font-weight: 500;
+line-height: 1;
+white-space: nowrap;
+cursor: pointer;
+}
+
+html[data-works-view="grid"] .unified-sort-toggle::before {
+content: "";
+position: absolute;
+inset: -0.75rem -0.75rem -0.75rem 0;
+}
+
+html[data-works-view="grid"] .unified-sort-toggle::after {
+content: "";
+width: 0.75em;
+height: 0.75em;
+background: currentColor;
+-webkit-mask: var(--arrow-mask) center / contain no-repeat;
+mask: var(--arrow-mask) center / contain no-repeat;
+transform: rotate(90deg);
+transition: transform 200ms ease;
+}
+
+html[data-works-view="grid"] .unified-sort-toggle[aria-expanded="true"]::after {
+transform: rotate(-90deg);
+}
+
+html[data-works-view="grid"] .unified-sort-toggle:focus-visible {
+outline: 2px solid var(--accent);
+outline-offset: 4px;
+}
+
+/* menu: riquadro sull'angolo della griglia, con gli stessi filetti */
+html[data-works-view="grid"] .unified-sort-options {
+position: absolute;
+top: 100%;
+left: 0;
+display: block;
+border: var(--line) solid var(--tertiary-color);
+background: var(--secondary-color);
+visibility: hidden;
+opacity: 0;
+transform: translateY(-6px);
+transition: opacity 180ms ease, transform 180ms ease, visibility 0s 180ms;
+}
+
+html[data-works-view="grid"] .unified-sort.is-open .unified-sort-options {
+visibility: visible;
+opacity: 1;
+transform: none;
+transition-delay: 0s;
+}
+
+html[data-works-view="grid"] .unified-sort .unified-sort-menu {
+display: flex;
+flex-direction: column;
+padding: 0.4rem 0;
+}
+
+html[data-works-view="grid"] body.lavori-page:not(.project-page) .unified-sort-menu .unified-sort-button {
+justify-self: auto;
+padding: 0.65rem 2.75rem 0.65rem 0.9rem;
+text-align: left;
+}
+
+/* ordine delle voci: Progetto, Anno, Tipologia */
+html[data-works-view="grid"] .unified-sort-button[data-sort="name"] {
+order: -1;
+}
+
+html[data-works-view="grid"] body .unified-sort-menu .unified-sort-button:hover {
+color: var(--tertiary-color);
+}
+
+/* freccia dell'ordine sempre a destra della parola */
+html[data-works-view="grid"] .unified-sort-menu .unified-sort-button::before,
+html[data-works-view="grid"] .unified-sort-menu .unified-sort-button::after {
+right: 0.9rem;
+left: auto;
+margin: 0;
+}
+
+html[data-works-view="grid"] body.lavori-page:not(.project-page) .works-grid {
+margin-top: 0;
+}
+}
+
+/* smartphone: nome al centro; sotto, anno e tipologia separati da un trattino lungo */
 @media (max-width: 620px) {
 body.lavori-page:not(.project-page) .unified-project-list {
 --works-row-size: clamp(1.35rem, 6.4vw, 1.9rem);
 }
 
 body.lavori-page:not(.project-page) .unified-project-link {
-grid-template-columns: auto minmax(0, 1fr);
-grid-template-areas:
-  "name name"
-  "year category";
+display: flex;
+flex-wrap: wrap;
+justify-content: center;
 gap: 0.35rem 0;
 padding: 0.4em 0 0.5em;
+}
+
+body.lavori-page:not(.project-page) .unified-project-name {
+flex: 0 0 100%;
+text-align: center;
 }
 
 body.lavori-page:not(.project-page) .unified-project-category::before {
@@ -3696,7 +3847,108 @@ margin: 0 0.4em;
 }
 
 html:not([data-works-view="grid"]) body.lavori-page:not(.project-page) .unified-sort {
-padding: 0; /* i pulsanti sono già alti 44px */
+display: block;
+padding: 0.9rem 0;
+text-align: center;
+}
+
+/* come i riquadri della navigazione */
+.unified-sort-toggle {
+position: relative;
+display: inline-flex;
+align-items: center;
+gap: 0.4em;
+padding: 0.223em 0.4em 0.117em;
+border: 0;
+color: var(--secondary-color);
+background: var(--tertiary-color);
+font-size: var(--nav-size);
+font-weight: 700;
+line-height: 1;
+text-transform: uppercase;
+cursor: pointer;
+}
+
+/* area da toccare più alta del riquadro (46px) */
+.unified-sort-toggle::before {
+content: "";
+position: absolute;
+inset: -10px -8px;
+}
+
+/* freccia: in giù a menu chiuso, in su a menu aperto */
+.unified-sort-toggle::after {
+content: "";
+width: 0.75em;
+height: 0.75em;
+margin-top: -0.1em;
+background: currentColor;
+-webkit-mask: var(--arrow-mask) center / contain no-repeat;
+mask: var(--arrow-mask) center / contain no-repeat;
+transform: rotate(90deg);
+transition: transform 200ms ease;
+}
+
+.unified-sort-toggle[aria-expanded="true"]::after {
+transform: rotate(-90deg);
+}
+
+.unified-sort-toggle:focus-visible {
+outline: 2px solid var(--accent);
+outline-offset: 3px;
+}
+
+/* menu: si apre in altezza sotto il pulsante */
+.unified-sort-options {
+display: grid;
+grid-template-rows: 0fr;
+visibility: hidden;
+opacity: 0;
+transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s 240ms;
+}
+
+.unified-sort.is-open .unified-sort-options {
+grid-template-rows: 1fr;
+visibility: visible;
+opacity: 1;
+transition-delay: 0s;
+}
+
+.unified-sort-menu {
+display: flex;
+flex-direction: column;
+align-items: center;
+min-height: 0;
+overflow: hidden;
+}
+
+body.lavori-page:not(.project-page) .unified-sort-menu .unified-sort-button {
+min-height: 46px;
+padding: 0 2em;
+font-size: 1.15rem;
+}
+
+.unified-sort-menu .unified-sort-button:first-child {
+margin-top: 0.6rem;
+}
+
+/* freccia dell'ordine accanto alla parola, dentro il margine del pulsante */
+body .unified-sort-menu .unified-sort-button::after {
+left: auto;
+right: 0.7em;
+margin: 0;
+}
+
+body .unified-sort-menu .unified-sort-button::before {
+right: auto;
+left: 0.7em;
+margin: 0;
+}
+}
+
+@media (min-width: 621px) {
+.unified-sort-menu {
+display: contents;
 }
 }
 
@@ -4715,33 +4967,168 @@ display: inline-flex;
 
 /* =========================================
 VERSIONE MOBILE (fino a 768px)
-- Animazioni più semplici: i testi compaiono con una dissolvenza, tutti insieme (niente lettere che salgono
-  una dopo l'altra). Restano le comparse dei riquadri e dei filetti.
+- Testi: ogni testo compare intero, con una dissolvenza e una piccola salita (text-rise). Si anima un elemento per testo e
+  non ogni lettera: centinaia di animazioni insieme facevano saltare i fotogrammi e i testi sembravano apparire di colpo.
+- Navigazione più grande del 10% (nella home le parole crescono fin dove ci stanno, le righe del 16%).
+- Home: nome, navigazione e icona a metà schermo, "Su di me" in fondo; il resto si vede scorrendo.
 - Footer centrato (allineamento a epigrafe).
+Lista dei lavori e pulsante "Ordina per": sezione "LAVORI — LISTA".
 ========================================= */
 @media (max-width: 768px) {
 :root {
+--nav-size: 1.265rem;
 --text-step: 0ms; /* nessuno scaglionamento tra lettere e parole */
+--text-rise-time: 450ms;
 }
 
-@keyframes letter-reveal {
-from { opacity: 0; transform: none; }
+/* --- Home --- */
+body.home-page .home-first {
+display: flex;
+flex-direction: column;
+box-sizing: border-box;
+min-height: calc(100vh - 24px - 20px);
+min-height: calc(100svh - 24px - 20px); /* finestra con le barre del browser visibili, meno i margini sopra e sotto */
+padding-top: 3.2rem; /* quanto "Su di me": così il gruppo sta a metà dello schermo e non dello spazio che resta */
+}
+
+body.home-page .home-hero {
+position: relative;
+margin-top: auto;
+}
+
+/* il filetto sopra il nome segue il nome */
+body.home-page .home-first::before {
+content: none;
+}
+
+body.home-page .home-hero::before {
+content: "";
+position: absolute;
+top: 0;
+right: 0;
+left: 0;
+height: var(--line);
+background: var(--tertiary-color);
+transform: scaleX(0);
+transform-origin: left center;
+}
+
+body.home-ready.home-page .home-hero::before {
+animation: contact-line-draw 600ms cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards;
+}
+
+body.home-page .home-nav {
+font-size: max(min(2.42rem, (100vw - 32px) * 0.1025), 6.11vw); /* "Curriculum Vitae" resta su una riga anche a 320px */
+}
+
+body.home-page .home-nav a {
+padding: 0.27em 0 0.116em;
+}
+
+body.home-page .home-icon {
+height: auto;
+margin-bottom: auto;
+padding: clamp(1.25rem, 6.5vw, 2.75rem) 0;
+}
+
+body.home-page .home-icon svg {
+height: clamp(5rem, 27vw, 10rem);
+}
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+@keyframes text-rise {
+from { opacity: 0; transform: translate3d(0, 12px, 0); }
 to { opacity: 1; transform: none; }
 }
 
-@keyframes unified-letter-in {
-from { opacity: 0; transform: none; }
-to { opacity: 1; transform: none; }
+/* le lettere restano ferme: si muove il testo che le contiene */
+body .letter.letter,
+body .works-reveal-letter.works-reveal-letter {
+opacity: 1 !important;
+transform: none !important;
+animation: none !important;
 }
 
-@keyframes interactive-letter-reveal {
-from { opacity: 0; transform: none; }
-to { opacity: 1; transform: none; }
+.animated-copy.animated-copy-rich,
+.works-reveal-copy {
+display: block; /* un elemento in linea non si può spostare */
+}
+
+.unified-project-category .works-reveal-copy {
+display: inline-block;
+}
+
+.animated-copy,
+.works-reveal-copy {
+opacity: 0;
+}
+
+/* home (dopo il caricamento) */
+body.home-ready .animated-copy {
+animation: text-rise var(--text-rise-time) cubic-bezier(0.22, 1, 0.36, 1) var(--sequence-delay, 0ms) forwards;
+}
+
+/* testi che compaiono scorrendo: partono solo quando il loro blocco entra nello schermo */
+body .project-reveal .animated-copy.animated-copy {
+animation: none;
+}
+
+body .project-reveal.is-visible .animated-copy.animated-copy {
+animation: text-rise var(--text-rise-time) cubic-bezier(0.22, 1, 0.36, 1) var(--swipe-delay, 0ms) forwards;
+}
+
+body.about-page .project-reveal.is-visible .bg-green .animated-copy.animated-copy {
+animation-delay: 90ms;
+}
+
+/* navigazione, titoli delle pagine e lista dei lavori */
+body.works-content-ready .works-reveal-copy {
+animation: text-rise var(--text-rise-time) cubic-bezier(0.22, 1, 0.36, 1) var(--row-delay, 0ms) forwards;
+}
+
+body.works-animation-complete .works-reveal-copy {
+opacity: 1;
+animation: none;
+}
+
+body.works-content-exit .works-reveal-copy {
+animation: unified-letter-out 180ms ease forwards;
+}
+
+/* "Guarda altri lavori" */
+body .more-works.project-reveal .works-reveal-copy {
+opacity: 0;
+animation: none;
+}
+
+body .more-works.project-reveal.is-visible .works-reveal-copy {
+animation: text-rise var(--text-rise-time) cubic-bezier(0.22, 1, 0.36, 1) 300ms forwards;
 }
 
 @keyframes unified-letter-out {
 from { opacity: 1; transform: none; }
 to { opacity: 0; transform: none; }
+}
+
+/* immagini e altri blocchi: stessa comparsa, più corta di quella su desktop */
+.project-reveal {
+transform: translateY(1.25rem);
+transition-duration: 0.5s;
+}
+
+.project-reveal:is(.is-visible, .has-text-swipe) {
+transform: none;
+}
+
+.more-works.project-reveal:not(.is-visible) {
+transform: scaleX(0);
+}
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+body.home-page .home-hero::before {
+transform: none;
 }
 }
 
