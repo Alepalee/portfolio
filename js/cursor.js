@@ -2,9 +2,10 @@
    CURSORE PERSONALIZZATO — quadrato verde acido con scia a evidenziatore pixellato
    Condiviso da tutte le pagine: lo carica script.js (e admin.html).
    - Solo con un vero puntatore (mouse/trackpad): sui dispositivi touch non compare.
-   - Quadrato e scia usano mix-blend-mode: difference (vedi .site-cursor in style.css), quindi invertono i colori
-     sotto di sé senza coprire testi e immagini. Il loro colore (--cursor-color) è calcolato qui sotto perché
-     sullo sfondo della pagina appaiano esattamente del colore di accento (--accent).
+   - Il quadrato è del colore di accento (--accent) e resta sempre contrastato: è una "lente" fatta di sei strati
+     sovrapposti (LAYERS) che, pixel per pixel, guarda quanto è chiaro ciò che ha sotto. Dove l'accento si distingue
+     mostra l'accento; dove sotto c'è già l'accento (o un colore altrettanto chiaro) mostra il colore del sito che
+     risalta di più. I colori si calcolano da --accent, --secondary-color e --tertiary-color (updateColor).
    - Non intercetta nulla (pointer-events: none): clic, hover, selezione e trascinamenti restano invariati.
    - Con "riduci movimento" la scia è disattivata.
    ========================================================================== */
@@ -14,7 +15,7 @@
 
   const SETTINGS = {
     trail: false, // INTERRUTTORE della scia: false = disattivata (temporaneamente), true = attiva
-    width: 14.4, // lato dei quadrati che formano il tratto (px): il quadrato del cursore è 17
+    width: 14.4, // lato dei quadrati che formano il tratto (px): il quadrato del cursore è 18
     grid: 3, // griglia dei pixel: il tratto si allinea a questa griglia (più alto = più "pixellato")
     irregularity: 0.16, // variazione dello spessore lungo il tratto (0.16 = ±16%), per un segno organico
     wobble: 3, // irregolarità dei bordi (px): il tratto ondeggia appena intorno al percorso
@@ -39,6 +40,13 @@
   const root = document.documentElement;
   const random = (min, max) => min + Math.random() * (max - min);
 
+  // Strati della lente, dal basso, ognuno fuso con ciò che ha sotto (mix-blend-mode in style.css):
+  // gray toglie i colori, burn manda al nero i pixel sotto la soglia, dodge manda al bianco tutti gli altri;
+  // gain, add e diff trasformano bianco e nero nei due colori scelti.
+  // Sono elementi separati perché la fusione funziona solo tra elementi affiancati.
+  const LAYERS = ["gray", "burn", "dodge", "gain", "add", "diff"];
+
+  let layers = []; // tutti gli strati; cursor è il primo (misure e stato)
   let cursor = null;
   let canvas = null;
   let ctx = null;
@@ -58,16 +66,18 @@
   let drawn = null; // zona del canvas disegnata nell'ultimo fotogramma
   let dirty = false;
   let updateColor = () => {}; // impostato all'accensione
-  let accent = "#6eff45"; // colore di quadrato e scia (--cursor-color), calcolato all'avvio da --accent e dallo sfondo
+  let accent = "#6eff45"; // colore della scia, calcolato all'avvio da --accent e dallo sfondo
 
   /* --- Stato del quadrato --- */
   const setState = () => {
     if (!cursor) return;
     let state = kind;
     if (kind === "grab" && pressed) state = "grabbing";
-    cursor.dataset.state = state;
-    cursor.classList.toggle("is-pressed", pressed);
-    cursor.classList.toggle("is-visible", visible);
+    layers.forEach((layer) => {
+      layer.dataset.state = state;
+      layer.classList.toggle("is-pressed", pressed);
+      layer.classList.toggle("is-visible", visible);
+    });
     measureBox();
   };
 
@@ -229,7 +239,8 @@
   const frame = (now) => {
     frameId = 0;
     if (dirty && cursor) {
-      cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      const place = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+      layers.forEach((layer) => (layer.style.transform = place));
       dirty = false;
     }
     if (ctx) draw(now);
@@ -343,10 +354,14 @@
     if (active || !document.body) return;
     active = true;
 
-    cursor = document.createElement("div");
-    cursor.className = "site-cursor";
-    cursor.setAttribute("aria-hidden", "true");
-    cursor.innerHTML = '<span class="site-cursor__box"></span>';
+    layers = LAYERS.map((name) => {
+      const layer = document.createElement("div");
+      layer.className = `site-cursor site-cursor--${name}`;
+      layer.setAttribute("aria-hidden", "true");
+      layer.innerHTML = '<span class="site-cursor__box"></span>';
+      return layer;
+    });
+    cursor = layers[0];
     // a fine transizione (es. da freccia a link) il quadrato ha la misura nuova
     cursor.addEventListener("transitionend", measureBox);
 
@@ -355,7 +370,7 @@
     canvas.setAttribute("aria-hidden", "true");
     ctx = canvas.getContext("2d");
     resize();
-    // Colore di quadrato e scia: con mix-blend-mode: difference ciò che si vede è |sfondo - colore|.
+    // Colore della scia: con mix-blend-mode: difference ciò che si vede è |sfondo - colore|.
     // Per ogni canale (rosso, verde, blu) si sceglie il colore che sullo sfondo della pagina dà esattamente --accent.
     const toRgb = (value) => {
       ctx.fillStyle = "#000";
@@ -375,11 +390,38 @@
         return Math.abs(b + a - 255) < Math.abs(b - a) ? 255 : 0; // nessuna soluzione esatta: la più vicina
       });
       accent = `rgb(${mix.join(", ")})`;
-      root.style.setProperty("--cursor-color", accent);
+
+      // Lente del quadrato. light/dark: colori da mostrare sui pixel più chiari/più scuri della soglia, che sta a metà
+      // tra la luminosità dello sfondo e quella dell'accento.
+      const text = toRgb(style.getPropertyValue("--tertiary-color").trim() || "#fff") || [255, 255, 255];
+      const gray = (c) => (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; // come la fusione saturation
+      const luminance = (c) => {
+        const [red, green, blue] = c.map((v) => (v <= 10 ? v / 3294 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+      };
+      const contrast = (a, b) => {
+        const [hi, lo] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      const limit = (gray(want) + gray(page)) / 2;
+      const accentIsLighter = gray(want) > gray(page);
+      // colori del sito dallo stesso lato dell'accento: il colore alternativo deve risaltare su tutti
+      const below = [want, text].filter((c) => gray(c) > limit === accentIsLighter);
+      const score = (c) => Math.min(...below.map((under) => contrast(c, under)));
+      const other = score(page) > score(text) ? page : text;
+      const light = accentIsLighter ? other : want;
+      const dark = accentIsLighter ? want : other;
+      // bianco → light, nero → dark: moltiplica per la distanza tra i due, poi (canale per canale) somma o sottrae dark
+      const css = (c) => `rgb(${c.join(", ")})`;
+      const set = (name, value) => root.style.setProperty(name, value);
+      set("--cursor-burn", css([1, 1, 1].map(() => Math.round((1 - limit) * 255))));
+      set("--cursor-gain", css(light.map((v, i) => Math.abs(v - dark[i]))));
+      set("--cursor-add", css(light.map((v, i) => (v >= dark[i] ? dark[i] : 0))));
+      set("--cursor-diff", css(light.map((v, i) => (v >= dark[i] ? 0 : dark[i]))));
     };
     updateColor();
 
-    document.body.append(canvas, cursor);
+    document.body.append(canvas, ...layers);
     root.classList.add("has-site-cursor");
 
     // Navigando tra le pagine il quadrato ricompare subito dove si trovava il puntatore
@@ -406,7 +448,8 @@
     if (frameId) cancelAnimationFrame(frameId);
     frameId = 0;
     points = [];
-    cursor.remove();
+    layers.forEach((layer) => layer.remove());
+    layers = [];
     canvas.remove();
     cursor = canvas = ctx = null;
     visible = false;

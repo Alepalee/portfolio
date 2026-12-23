@@ -784,7 +784,7 @@ body.cms-split .cms-stage-inner > .landing-page {
    FONT DELL'INTERFACCIA: HELVETICA, BEN LEGGIBILE
    Vale per pannelli, barra in alto, pulsante di accesso e barre sopra le immagini, ma non per la pagina in
    anteprima (che resta col font del sito). !important: deve prevalere anche su eventuali prove di font del
-   sito (es. css/funnel-sans.css, che cambia il font di tutti gli elementi).
+   sito (es. css/font.css, che cambia il font di tutti gli elementi).
    ========================================= */
 :is(.cms-launcher, .cms-toolbar, .cms-panel, .cms-row-bar, .cms-empty, .cms-item-bar, .cms-add-row, .cms-move),
 :is(.cms-launcher, .cms-toolbar, .cms-panel, .cms-row-bar, .cms-empty, .cms-item-bar, .cms-add-row, .cms-move) * {

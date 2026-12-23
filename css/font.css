@@ -1,24 +1,19 @@
 /* ==========================================================================
-   FONT DEL SITO: TESTI CORRENTI IN FUNNEL SANS, TESTI GRANDI IN FUNNEL DISPLAY
-   Entrambi dai file in fonts/ (dichiarati in style.css). Caricato dopo style.css in ogni pagina,
-   sotto il commento "Testi correnti in Funnel Sans": cancellando quella riga si torna alla versione
-   precedente di style.css.
+   FONT DEL SITO: AKZIDENZ-GROTESK NEXT (ADOBE FONTS) PER TUTTI I TESTI
+   Il carattere è --font (inizio di style.css): per cambiarlo in tutto il sito basta quella riga.
+   Qui lo si applica a ogni elemento e si danno i pesi ai testi grandi.
    !important serve solo qui, per sostituire in un colpo solo tutte le regole dei font di style.css.
    ========================================================================== */
-:root {
-  --font-testo: "Funnel Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
-}
-
-/* Testi correnti: Funnel Sans */
+/* Tutti i testi */
 html,
 body,
 body *,
 body *::before,
 body *::after {
-  font-family: var(--font-testo) !important;
+  font-family: var(--font) !important;
 }
 
-/* Testi grandi in Funnel Display Bold:
+/* Testi grandi in Bold:
    titoli delle pagine, voci della navigazione, testo della home e righe di Contatti, titoletti verdi dei blocchi
    di testo ("Altro", "Info tecniche"...) e di Chi sono ("Formazione", "Competenze"), pulsante "Guarda altri lavori",
    nomi, anni e tipologie dell'elenco della pagina Lavori, numero del caricamento */
@@ -44,24 +39,16 @@ body *::after {
 .unified-project-year *,
 .unified-project-category,
 .unified-project-category * {
-  font-family: "Funnel Display", sans-serif !important;
+  font-family: var(--font) !important;
   font-weight: 700;
 }
 
-/* Testi introduttivi grandi (progetti, Lavori, Contatti, Curriculum): Funnel Display col peso di style.css */
-.project-intro,
-.project-intro *,
-.about-intro,
-.about-intro *,
-.page-loader,
-.page-loader * {
-  font-family: "Funnel Display", sans-serif !important;
-}
-
-/* Pagine progetto: il testo principale in Funnel Sans (vince sulla regola qui sopra) */
-body.project-page .project-intro,
-body.project-page .project-intro * {
-  font-family: "Funnel Sans", sans-serif !important;
+/* Titoli delle pagine (Lavori, Contatti, Curriculum, progetti e nome nella home): Extended Bold */
+.works-title,
+.works-title *,
+.introduction h1.home-name,
+.introduction h1.home-name * {
+  font-family: var(--font-title) !important;
 }
 
 /* Chi sono: "Formazione" e "Competenze" in maiuscolo */
@@ -90,12 +77,7 @@ footer > p {
   font-size: 1.15em;
 }
 
-/* Home, Lavori, Contatti, Curriculum: footer in Funnel Display (19px a 1512px) */
-body:is(.home-page, .about-page, .contact-page, .lavori-page:not(.project-page)) footer,
-body:is(.home-page, .about-page, .contact-page, .lavori-page:not(.project-page)) footer * {
-  font-family: "Funnel Display", sans-serif !important;
-}
-
+/* Home, Lavori, Contatti, Curriculum: footer a 19px su uno schermo largo 1512px */
 @media (min-width: 901px) {
   body:is(.home-page, .about-page, .contact-page, .lavori-page:not(.project-page)) .landing-canvas > footer {
     font-size: clamp(0.85rem, 1.28vw, 1.7rem);

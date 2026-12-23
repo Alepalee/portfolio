@@ -1,3 +1,13 @@
+// FONT: si chiedono subito Regular, Medium, Bold e l'Extended Bold dei titoli, così document.fonts.ready (usato qui sotto per misurare titoli e lettere)
+// aspetta davvero che siano arrivati
+if (document.fonts) {
+  const root = getComputedStyle(document.documentElement);
+  [["400", "--font"], ["500", "--font"], ["700", "--font"], ["700", "--font-title"]].forEach(([weight, name]) => {
+    const family = root.getPropertyValue(name);
+    if (family) document.fonts.load(`${weight} 16px ${family}`).catch(() => {});
+  });
+}
+
 // Cursore personalizzato (quadrato verde + scia di pixel): codice condiviso in js/cursor.js
 (() => {
   const script = document.createElement("script");
@@ -8,7 +18,7 @@
 // Sfondo animato a pixel verdi (tutte le pagine, home compresa): codice in js/background.js
 // INTERRUTTORE: true = sfondo animato attivo, false = disattivato (pagine con lo sfondo normale)
 // (non nelle schede dei progetti aperte sopra Lavori: lì lo sfondo è la superficie nera della scheda)
-const SFONDO_ANIMATO = true;
+const SFONDO_ANIMATO = false;
 (() => {
   if (!SFONDO_ANIMATO || !document.body || document.documentElement.classList.contains("is-sheet")) return;
   const script = document.createElement("script");
@@ -569,10 +579,13 @@ document.addEventListener("DOMContentLoaded", () => {
           const words = [...title.querySelectorAll(".animated-word")];
           if (!words.length) return;
           const left = Math.min(...words.map((word) => word.offsetLeft));
-          const right = Math.max(...words.map((word) => word.offsetLeft + word.offsetWidth));
+          // le parole sono più larghe del testo: la maschera ha un margine ai lati (padding di .animated-word), da non contare
+          const mask = parseFloat(getComputedStyle(words[0]).paddingLeft) * 2 || 0;
+          const right = Math.max(...words.map((word) => word.offsetLeft + word.offsetWidth)) - mask;
           const style = getComputedStyle(title);
           const padding = style.boxSizing === "border-box" ? (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) : 0;
-          if (right > left) title.style.width = `${Math.ceil(right - left + padding)}px`;
+          // +1: le misure sono arrotondate, senza margine l'ultima parola potrebbe andare a capo
+          if (right > left) title.style.width = `${Math.ceil(right - left + padding) + 1}px`;
         });
       if (detailTitles.length) {
         fitDetailTitles();
@@ -1837,7 +1850,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const hostStyle = getComputedStyle(host);
     const width = host.clientWidth - (parseFloat(hostStyle.paddingLeft) || 0) - (parseFloat(hostStyle.paddingRight) || 0);
     if (width <= 0) return;
-    const ratio = parseFloat(getComputedStyle(title).getPropertyValue("--header-fit")) || 0.1995;
+    const ratio = parseFloat(getComputedStyle(title).getPropertyValue("--header-fit")) || 0.126;
     title.style.fontSize = "100px";
     const scale = zoom();
     const widest = Math.max(...wordBoxes().map((box) => box.width), 1) / scale;
@@ -1887,7 +1900,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const width = title.clientWidth;
     if (!width) return;
     const titleStyle = getComputedStyle(title);
-    const ratio = parseFloat(titleStyle.getPropertyValue("--title-fit")) || 0.105;
+    const ratio = parseFloat(titleStyle.getPropertyValue("--title-fit")) || 0.079;
     // --title-fill (schede su telefono): dimensione in proporzione alla larghezza del titolo stesso,
     // tarata sulla parola più larga di tutti i titoli, così sono tutti uguali e il più lungo riempie la riga
     const fill = parseFloat(titleStyle.getPropertyValue("--title-fill")) || 0;
@@ -2179,7 +2192,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // dall'animazione (scaleX 0) e le misure a schermo sarebbero zero
         const left = Math.min(...words.map((word) => word.offsetLeft));
         const right = Math.max(...words.map((word) => word.offsetLeft + word.offsetWidth));
-        copy.style.width = `${Math.ceil(right - left)}px`;
+        copy.style.width = `${Math.ceil(right - left) + 1}px`;
       });
     fitBoxes();
     window.addEventListener("resize", fitBoxes);
