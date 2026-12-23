@@ -24,7 +24,11 @@
   const { escAttr, escHtml, repoPath, encodePath, slugify, richToHtml, htmlToRich } = core;
 
   // Valore di un tag letto dalla pagina: testo semplice, o [Nome](indirizzo) se contiene un link
-  const ddToValue = (dd) => (dd.querySelector("a[href]") ? htmlToRich(dd) : dd.textContent.trim());
+  // Curriculum: parti in verde (*asterischi*) e righe piccole sotto la voce (.project-tag--note, nel CMS ">" davanti)
+  const ddToValue = (dd) => {
+    const value = dd.querySelector("a[href], .text-accent") ? htmlToRich(dd) : dd.textContent.trim();
+    return dd.classList.contains("project-tag--note") ? `> ${value}` : value;
+  };
   const { framingPoint, framingStyle, applyFraming, parseFraming, FRAMING_ZOOM_MAX } = core;
 
   const MAX_SIDE = 2400; // lato massimo delle immagini ottimizzate (px)
@@ -200,6 +204,12 @@
   const aboutRich = (text) =>
     richToHtml(text).replace(/class="text-accent"/g, 'class="text-green"').replace(/class="text-link"/g, 'class="link-green"');
 
+  // Voce di una riga del Curriculum: "> testo" = riga piccola sotto la voce, *testo* = in verde
+  const aboutTag = (value) => {
+    const note = /^>\s*/.test(value);
+    return `<dd class="project-tag${note ? " project-tag--note" : ""}">${richToHtml(value.replace(/^>\s*/, ""))}</dd>`;
+  };
+
   const aboutMarkup = (indent) =>
     state.details
       .filter(blockFilled)
@@ -217,7 +227,7 @@
               [
                 `${i}    <div class="project-meta-item">`,
                 `${i}      <dt>${escHtml(item.label.trim())}</dt>`,
-                ...metaValues(item.value).map((value) => `${i}      <dd class="project-tag">${tagHtml(value)}</dd>`),
+                ...metaValues(item.value).map((value) => `${i}      ${aboutTag(value)}`),
                 `${i}    </div>`,
               ].join("\n"),
             ),
@@ -1485,7 +1495,9 @@
               }, "Posizione del testo"),
             ),
         ...(block.type === "specs"
-          ? [$("p", { class: "cms-hint", text: "Righe come quella dei tag sotto il titolo: etichetta piccola + valore in verde. Link: seleziona le parole nel valore e premi \"Link\"." }), ...specsEditor(block)]
+          ? [$("p", { class: "cms-hint", text: isAbout
+              ? "Etichetta = testo verde a destra (data, livello). Valori = voci a sinistra, separate da virgola: *asterischi* = verde; un valore che comincia con > va a capo, più piccolo, sotto la voce. Link: seleziona le parole nel valore e premi \"Link\"."
+              : "Righe come quella dei tag sotto il titolo: etichetta piccola + valore in verde. Link: seleziona le parole nel valore e premi \"Link\"." }), ...specsEditor(block)]
           : [field("Testo", richTextarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde. Link: seleziona le parole e premi \"Aggiungi link alla selezione\" (nel testo diventano [parole](indirizzo)).")]),
       ]),
     );

@@ -30,16 +30,29 @@ font-display: swap;
    --text-duration la durata della comparsa di ciascuna. Valori più bassi = più veloce (prima erano 24ms e 260ms). */
 --text-step: 10ms;
 --text-duration: 200ms;
---accent: #00e068; /* verde acido: unico colore di accento del sito */
+--accent: #00d068; /* verde acido: unico colore di accento del sito */
 --primary-bg-color: var(--accent);
 --primary-solid: var(--accent);
---secondary-color: #f7f4da;
+--secondary-color: #ffffff;
 --tertiary-color: #000000;
+/* Impaginazione a filetti (Home, Lavori, Contatti, Curriculum): misure del progetto a 1512px, in proporzione alla larghezza */
+--line: clamp(2px, 0.2646vw, 6px); /* spessore dei filetti: 4px a 1512px */
+--page-top: clamp(1.25rem, 2.58vw, 3.5rem); /* margine sopra la pagina */
+--band-gap: clamp(2rem, 6.61vw, 8.5rem); /* navigazione → titolo e titolo → contenuti: 100px a 1512px */
+--row-size: clamp(min(2.2rem, 9.2vw), 5.5556vw, 7.25rem); /* voci grandi (navigazione della home, contatti): 84px a 1512px */
+--data-size: clamp(0.95rem, 1.3228vw, 1.75rem); /* righe del curriculum e intestazioni di Lavori: 20px a 1512px */
 color: var(--tertiary-color);
 background: var(--secondary-color);
 font-family: "Funnel Display", sans-serif;
 font-synthesis: none;
 text-rendering: geometricPrecision;
+}
+
+/* filetti di spessore intero, così sono tutti uguali anche alle larghezze intermedie */
+@supports (width: round(1px, 1px)) {
+:root {
+--line: round(clamp(2px, 0.2646vw, 6px), 1px);
+}
 }
 
 * {
@@ -2034,7 +2047,29 @@ row-gap: 0.35em;
 
 /* Chi sono: la navigazione sta dentro il contenuto; stessa distanza dal titolo delle altre pagine */
 body.about-page .site-nav {
-margin-bottom: clamp(2rem, 4.9vw, 4.5rem);
+margin-bottom: var(--band-gap);
+}
+
+/* Home, Lavori, Contatti, Curriculum: stessi margini sopra e sotto e stesso footer */
+@media (min-width: 901px) {
+body:is(.home-page, .about-page, .contact-page, .lavori-page:not(.project-page)) .landing-canvas {
+min-height: calc(100dvh - var(--page-top) - clamp(1.25rem, 2.6vw, 3.3rem));
+margin: var(--page-top) auto clamp(1.25rem, 2.6vw, 3.3rem);
+}
+}
+
+body:is(.contact-page, .lavori-page:not(.project-page)) .landing-content {
+flex: 0 0 auto;
+margin-top: var(--band-gap);
+}
+
+body:is(.home-page, .about-page, .contact-page, .lavori-page:not(.project-page)) .landing-canvas > footer {
+position: relative;
+inset: auto;
+width: 100%;
+height: auto;
+margin: auto 0 0; /* pagina corta: il footer resta in fondo alla finestra */
+padding-top: clamp(3rem, 4.96vw, 6.5rem); /* 75px a 1512px */
 }
 
 /* Decorazione: occupa la parte destra della finestra come nel riferimento (812 px su 1512) e scorre con la pagina.
@@ -2072,23 +2107,6 @@ min-height: calc(100dvh - var(--hero-top, 14vw) - 2.5vw);
 }
 }
 
-/* Pagina Contatti: come Lavori, i contenuti partono dopo il titolo alla stessa distanza
-   della lista dei lavori (vedi .works-content), non in fondo alla prima schermata.
-   Senza copertina il titolo può usare tutta la larghezza. */
-body.contact-page .works-title {
-max-width: 100%;
-}
-
-body.contact-page .project-hero {
-min-height: 0;
-padding-bottom: 0;
-margin-bottom: 11rem;
-}
-
-body.contact-page .project-hero + .project-intro {
-margin-top: 0;
-}
-
 /* Testo principale di Contatti e Lavori: come quello di Chi sono (senza rientro) */
 body.contact-page .project-intro,
 body.lavori-page:not(.project-page) .project-intro {
@@ -2105,10 +2123,6 @@ margin-top: clamp(2.5rem, 7vw, 8rem);
 }
 
 @media (max-width: 900px) {
-body.contact-page .project-hero {
-margin-bottom: 2rem;
-}
-
 body.lavori-page:not(.project-page) .project-intro {
 margin-top: 2rem;
 }
@@ -2381,7 +2395,7 @@ margin-bottom: -0.18em;
 /* =========================================
 TITOLI GRANDI E COPERTINA ACCANTO AL TITOLO (pagine interne, non la home)
 script.js (sezione "TITOLI A TUTTA LARGHEZZA") aggiunge .is-fitted.
-Lavori, Contatti, Chi sono (.is-full-width): stessa dimensione per tutti (--header-fit).
+Lavori, Contatti, Curriculum (.is-full-width): stessa dimensione per tutti (--header-fit), a sinistra tra due filetti.
 Progetti: tutti i titoli hanno la stessa dimensione (--title-fit), allineati a sinistra.
 Pagine progetto: titolo nelle prime 3 colonne su 4, copertina nella quarta, alta quanto il titolo.
 Con il CMS in modifica (body.cms-active) tutto torna alla disposizione normale.
@@ -2423,14 +2437,48 @@ text-align: left;
 text-align-last: auto;
 }
 
-/* Lavori, Contatti, Chi sono: tutti alla stessa dimensione, --header-fit × larghezza della pagina
-   (0.1995 = circa 286px a 1512px, la media tra "Lavori" e il vecchio "I miei contatti" a tutta larghezza).
-   La dimensione la applica script.js */
+/* Lavori, Contatti, Curriculum: tutti alla stessa dimensione, --header-fit × larghezza della pagina (200px a 1512px),
+   allineati a sinistra tra due filetti a tutta larghezza che si disegnano da sinistra. La dimensione la applica script.js */
 body .landing-content .works-title.is-full-width {
---header-fit: 0.1995;
+--header-fit: 0.1393;
+position: relative;
+display: block;
+flex: none;
+align-self: stretch;
+width: 100%;
+max-width: none;
+margin: 0;
+padding: 0.075em 0 0.075em;
+color: var(--tertiary-color);
 white-space: normal;
 text-align: left;
 text-align-last: auto;
+}
+
+body .works-title.is-full-width::before,
+body .works-title.is-full-width::after {
+content: "";
+position: absolute;
+top: 0;
+right: 0;
+left: 0;
+height: var(--line);
+background: var(--tertiary-color);
+transform: scaleX(0);
+transform-origin: left center;
+animation: contact-line-draw 600ms cubic-bezier(0.65, 0, 0.35, 1) 100ms forwards;
+}
+
+body .works-title.is-full-width::after {
+top: auto;
+bottom: 0;
+animation-delay: 250ms;
+}
+
+/* i filetti partono quando il conteggio iniziale è finito */
+body.is-loading .works-title.is-full-width::before,
+body.is-loading .works-title.is-full-width::after {
+animation: none;
 }
 
 /* Chi sono: la foto va sotto il titolo, a destra */
@@ -2443,16 +2491,6 @@ gap: clamp(1rem, 2.5vw, 2.5rem);
 body.about-page .about-header:has(.is-full-width) .works-title {
 flex: none;
 align-self: stretch;
-}
-
-/* Il blocco del titolo è centrato nella pagina, il testo resta a bandiera a sinistra
-   (script.js gli dà la larghezza della riga più lunga) */
-body .landing-content .works-title.is-full-width {
-flex: none;
-max-width: 100%;
-margin-left: auto;
-margin-right: auto;
-align-self: center;
 }
 
 /* Parola + trattino ("POV –") sempre sulla stessa riga e alla distanza normale */
@@ -2500,39 +2538,6 @@ La foto resta nell'HTML (chisono.html, .about-profile-pic): per mostrarla di nuo
 ========================================= */
 body.about-page .about-header .about-profile-pic {
 display: none;
-}
-
-/* =========================================
-FASCIA ACCENT DIETRO AL TITOLO (Lavori, Contatti, Chi sono)
-Dal bordo alto della pagina fino a --accent-band-gap (in em del titolo) sotto il titolo, uguale su tutte le pagine:
-l'altezza (--accent-band, misurata dall'alto di .landing-page) la calcola script.js.
-Sta dentro .landing-page (contesto isolato): sopra lo sfondo nero, sotto i contenuti. Sulla fascia il titolo è nero.
-========================================= */
-body.has-accent-band .landing-page::before {
-content: "";
-position: absolute;
-top: 0;
-left: 0;
-width: 100%;
-height: var(--accent-band, 0px);
-background: var(--accent);
-z-index: -1;
-pointer-events: none;
-}
-
-body.has-accent-band .landing-content .works-title {
-color: var(--secondary-color);
-}
-
-body.has-accent-band .landing-content .works-title {
---accent-band-gap: 0.3;
-}
-
-/* Contatti su mobile: il testo sotto il titolo starebbe troppo vicino alla fine della fascia */
-@media (max-width: 768px) {
-body.contact-page.has-accent-band .landing-content .project-intro {
-margin-top: 2.5rem;
-}
 }
 
 /* =========================================
@@ -2586,33 +2591,6 @@ transform: none;
 }
 
 /* =========================================
-FASCIA ACCENT — COMPARSA
-All'apertura di Lavori, Contatti e Chi sono la fascia verde scende dall'alto (swipe dall'alto verso il basso).
-In Chi sono, se c'è il conteggio iniziale, parte quando il conteggio finisce (body.is-loading tolto).
-========================================= */
-@keyframes accent-band-in {
-from { transform: scaleY(0); }
-to { transform: scaleY(1); }
-}
-
-body.has-accent-band .landing-page::before {
-transform-origin: top center;
-animation: accent-band-in 700ms cubic-bezier(0.76, 0, 0.24, 1) both;
-}
-
-body.has-accent-band.is-loading .landing-page::before {
-animation: none;
-transform: scaleY(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-body.has-accent-band .landing-page::before {
-animation: none;
-transform: none;
-}
-}
-
-/* =========================================
 SFONDO AMBIENTALE (js/background.js) — tutte le pagine, home compresa
 Canvas piccolo ingrandito a pixel netti, fisso dietro a tutto. Il nero resta sull'html:
 body e .landing-page diventano trasparenti solo quando lo sfondo è attivo.
@@ -2649,7 +2627,7 @@ Pulsante: in alto a destra sulla riga della navigazione, stesso aspetto dei riqu
 ========================================= */
 html[data-theme="dark"] {
 --secondary-color: #000000;
---tertiary-color: #f7f4da;
+--tertiary-color: #ffffff;
 color-scheme: dark;
 }
 
@@ -2769,7 +2747,7 @@ margin-bottom: auto;
 }
 
 body:is(.project-page, .about-page) .project-meta {
---meta-rule: 2px;
+--meta-rule: var(--line); /* come tutti i filetti del sito */
 --meta-size: clamp(0.95rem, 1.45vw, 1.6rem);
 position: relative;
 display: flex;
@@ -2790,7 +2768,7 @@ flex-direction: row;
 flex-wrap: wrap;
 align-items: center; /* etichetta piccola centrata in altezza sul valore */
 gap: 0.3em 0.45em;
-padding: 0.6em 0;
+padding: calc(0.6em + var(--line) - 2px) 0;
 }
 
 /* Filetto sopra ogni riga: ogni voce disegna una linea larghissima alla propria altezza,
@@ -2875,21 +2853,6 @@ margin: 0;
 }
 
 /* =========================================
-LAVORI — "ANNO" CENTRATO SULLE DATE
-Date e intestazione "Anno" centrate nella stessa colonna (fissa), così il centro coincide con qualsiasi font.
-Su smartphone l'elenco ha un'altra impaginazione e resta com'era.
-========================================= */
-@media (min-width: 621px) {
-.unified-project-year {
-text-align: center;
-}
-
-.unified-sort-year {
-justify-self: center;
-}
-}
-
-/* =========================================
 LINK NEI TESTI (aggiunti dal CMS: [parole](indirizzo))
 Sottolineati con un bordo (text-decoration non attraversa le parole animate, come in .link-green);
 al passaggio del mouse diventano verdi.
@@ -2963,99 +2926,64 @@ color: var(--tertiary-color);
 }
 
 /* =========================================
-CONTATTI — COME UNA PAGINA PROGETTO
-Prima schermata come nei progetti: titolo "Contatti" nero (senza fascia verde), grande come i titoli di Lavori e
-Chi sono, centrato, un po' sopra la metà tra la navigazione e le righe; in fondo le righe dei contatti con l'aspetto dei dati tecnici
-(blocco "dati tecnici" del CMS, etichette vuote): una per riga, Instagram / mail / Behance centrati.
+CONTATTI
+Titolo tra i filetti e, attaccate sotto, le righe dei contatti (blocco "dati tecnici" del CMS, etichette vuote):
+una per riga, allineate a destra, verdi, grandi come la navigazione della home.
 ========================================= */
-body.contact-page.has-accent-band .landing-page::before {
+body.contact-page .project-hero {
+display: block;
+min-height: 0;
+margin: 0;
+padding: 0;
+}
+
+/* il filetto sopra la prima riga è anche quello sotto il titolo */
+body.contact-page .project-hero:has(+ .project-details--specs) .works-title.is-full-width::after {
 content: none;
 }
 
-body.contact-page .landing-content .works-title,
-body.contact-page.has-accent-band .landing-content .works-title {
-color: var(--tertiary-color);
+body.contact-page .project-hero:has(+ .project-details--specs) .works-title.is-full-width {
+margin-bottom: calc(var(--line) * -1);
 }
 
-/* grande come i titoli di Lavori e Chi sono (--header-fit di style.css, applicato da script.js), centrato */
-body.contact-page .landing-content .works-title.is-full-width {
-margin-right: auto;
-margin-left: auto;
-align-self: center;
-text-align: center;
-}
-
-/* titolo al centro dello spazio tra navigazione e righe; le righe chiudono la prima schermata */
-body.contact-page .landing-content {
-flex: 1 1 auto;
-}
-
-body.contact-page .project-hero {
-display: flex;
-flex: 1 1 auto;
-flex-direction: column;
-min-height: 0;
-margin-bottom: 0;
-}
-
-/* titolo più in alto del centro: lo spazio libero sotto è il doppio di quello sopra;
-   i due spazi si restringono fino a zero sugli schermi bassi, così la pagina non scorre */
-body.contact-page .project-hero::before,
-body.contact-page .project-hero::after {
-content: "";
-flex: 1 1 0;
-}
-
-body.contact-page .project-hero::after {
-flex-grow: 2;
-}
-
-body.contact-page .project-hero > .project-header {
+body.contact-page .project-details--specs {
 margin: 0;
 }
 
-/* righe dei contatti: quasi il triplo dei dati tecnici dei progetti (clamp(0.95rem, 1.45vw, 1.6rem)),
-   parole in Funnel Display Bold come gli altri testi grandi */
 body.contact-page .project-specs {
---meta-size: clamp(2.2rem, min(4vw, 6.5dvh), 4.4rem);
+--meta-rule: var(--line);
+--meta-size: var(--row-size);
+--line-time: 600ms;
+padding-bottom: var(--line);
+border-bottom: 0;
 }
 
+/* parole in Funnel Display Bold come gli altri testi grandi */
 body.contact-page .project-specs .project-tag,
 body.contact-page .project-specs .project-tag * {
-font-family: "Funnel Sans", sans-serif !important; /* !important: vince su css/funnel-sans.css */
+font-family: "Funnel Display", sans-serif !important; /* !important: vince su css/funnel-sans.css */
 font-weight: 700;
 }
 
-/* una per riga, a tutta larghezza */
 body.contact-page .project-specs .project-meta-item {
 flex-basis: 100%;
 flex-wrap: nowrap;
-justify-content: space-between;
-padding: 0.2em 0 0.28em; /* filetti vicini alle parole (nei progetti 0.6em) */
-}
-
-body.contact-page .project-specs .project-meta-item {
-justify-content: center;
+justify-content: flex-end;
+padding: 0.149em 0 0.101em;
 }
 
 body.contact-page .project-specs .project-tag {
-margin: 0 auto;
-text-align: center;
+margin: 0 0.155em 0 0;
+text-align: right;
 }
 
-/* etichette vuote: non occupano spazio */
 /* Comparsa: i filetti si disegnano da sinistra a destra uno dopo l'altro e, appena tracciato ciascuno,
    la voce sotto di esso sale dal basso (TESTI CHE SALGONO, script.js).
    --line-delay: partenza del filetto sopra la voce; --swipe-delay: partenza della voce (300ms dopo).
    L'ultimo filetto (sotto la terza voce) prende il posto del bordo inferiore dell'elenco. */
-body.contact-page .project-specs {
---line-time: 600ms;
-border-bottom: 0;
-}
-
-body.contact-page .project-specs .project-meta-item:nth-child(1) { --line-delay: 150ms; --swipe-delay: 450ms; }
-body.contact-page .project-specs .project-meta-item:nth-child(2) { --line-delay: 300ms; --swipe-delay: 600ms; }
-body.contact-page .project-specs .project-meta-item:nth-child(3) { --line-delay: 450ms; --swipe-delay: 750ms; }
+body.contact-page .project-specs .project-meta-item:nth-child(1) { --line-delay: 250ms; --swipe-delay: 550ms; }
+body.contact-page .project-specs .project-meta-item:nth-child(2) { --line-delay: 400ms; --swipe-delay: 700ms; }
+body.contact-page .project-specs .project-meta-item:nth-child(3) { --line-delay: 550ms; --swipe-delay: 850ms; }
 
 body.contact-page .project-specs .project-meta-item::before,
 body.contact-page .project-specs::after {
@@ -3070,7 +2998,7 @@ position: absolute;
 bottom: 0;
 height: var(--meta-rule);
 background: var(--tertiary-color);
---line-delay: 600ms;
+--line-delay: 700ms;
 }
 
 /* prima che il blocco entri nello schermo i filetti non ci sono */
@@ -3084,9 +3012,8 @@ body.contact-page .project-reveal.is-visible .project-specs::after {
 animation: contact-line-draw var(--line-time) cubic-bezier(0.65, 0, 0.35, 1) var(--line-delay, 0ms) forwards;
 }
 
-/* Maschere: titolo e voci salgono dal basso ma restano tagliati al bordo inferiore del proprio spazio,
+/* Maschere: le voci salgono dal basso ma restano tagliate al bordo inferiore del proprio spazio,
    così non attraversano i filetti né si sovrappongono tra loro (si taglia solo il lato inferiore) */
-body.contact-page .landing-content .works-title,
 body.contact-page .project-specs .project-meta-item {
 clip-path: inset(-100vh -100vw 0 -100vw);
 }
@@ -3096,6 +3023,8 @@ to { transform: scaleX(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+body .works-title.is-full-width::before,
+body .works-title.is-full-width::after,
 body.contact-page .project-reveal .project-specs .project-meta-item::before,
 body.contact-page .project-reveal .project-specs::after {
 transform: none;
@@ -3107,50 +3036,23 @@ body.contact-page .project-specs dt:empty {
 display: none;
 }
 
-/* pagina corta: righe e footer chiudono la schermata senza scorrere */
-body.contact-page .project-details--specs {
-margin-bottom: 0;
-}
-
-body.contact-page footer {
-margin-top: clamp(1.5rem, 5dvh, 5rem);
-}
-
-@media (min-width: 901px) {
-body.contact-page .landing-canvas {
-min-height: calc(100dvh - 8dvh); /* finestra meno i margini sopra e sotto (4dvh ciascuno) */
-}
-}
-
-/* parole senza sottolineatura; al passaggio del mouse compare davanti alla parola una freccia inclinata di 45°
-   (la freccia verso destra ruotata verso sinistra: punta in alto a destra) */
+/* parole senza sottolineatura; al passaggio del mouse compare davanti alla parola una freccia orizzontale,
+   rivolta verso la parola */
 body.contact-page .project-specs .text-link {
-position: relative;
 border-bottom: 0;
 background: none;
 }
 
-/* fuori dal flusso (a sinistra della parola), così non sposta la parola dal centro */
 body.contact-page .project-specs .text-link::before {
 content: "";
-position: absolute;
-top: 50%;
-right: calc(100% + 0.2em);
-margin-top: -0.4em;
 width: 0.8em;
 height: 0.8em;
 background: currentColor;
 -webkit-mask: var(--arrow-mask) center / contain no-repeat;
 mask: var(--arrow-mask) center / contain no-repeat;
 opacity: 0;
-transform: rotate(-45deg) translateX(-0.3em);
+transform: translateX(-0.3em);
 transition: opacity 180ms ease, transform 180ms ease;
-}
-
-body.contact-page .project-specs .text-link:hover::before,
-body.contact-page .project-specs .text-link:focus-visible::before {
-opacity: 1;
-transform: rotate(-45deg);
 }
 
 /* =========================================
@@ -3160,12 +3062,12 @@ in vista Griglia (html[data-works-view="grid"]) intestazioni e lista sono nascos
 ========================================= */
 
 /* --- Selettore Lista / Griglia: come l'interruttore del tema, ma orizzontale ---
-   Poco sopra il fondo della fascia verde (--accent-band, calcolata da script.js), al centro della pagina */
+   In alto a destra, sulla riga della navigazione, allineato al margine dei contenuti */
 .works-view-toggle {
 position: absolute;
-top: var(--accent-band, 0px);
-left: 50%;
-z-index: 2;
+top: calc(var(--page-top) + var(--nav-size) * 0.67); /* centro dei riquadri della navigazione */
+right: 2.5%;
+z-index: 3;
 display: flex;
 align-items: center;
 gap: 0.45rem;
@@ -3177,11 +3079,7 @@ background: none;
 font: inherit;
 cursor: pointer;
 opacity: 0;
-transform: translate(-50%, calc(-100% - clamp(0.6rem, 1.4vw, 1.25rem)));
-}
-
-/* compare dopo la discesa della fascia verde */
-body.has-accent-band .works-view-toggle {
+transform: translateY(-50%);
 animation: works-view-toggle-in 300ms ease 600ms forwards;
 }
 
@@ -3229,15 +3127,10 @@ outline: 2px solid var(--accent);
 outline-offset: 4px;
 }
 
-/* Smartphone: sotto il titolo la fascia è troppo bassa; il selettore passa appena sotto la fascia
-   e lista e griglia scendono quanto serve per non toccarlo */
-@media (max-width: 620px) {
+@media (max-width: 900px) {
 .works-view-toggle {
-transform: translate(-50%, 0.9rem);
-}
-
-body.lavori-page:not(.project-page) .works-content {
-padding-top: 2.25rem;
+top: calc(24px + var(--nav-size) * 0.67);
+right: 16px;
 }
 }
 
@@ -3252,13 +3145,13 @@ display: none;
 }
 
 /* Griglia a caselle come nel riferimento, nel linguaggio del sito: caselle quadrate separate da filetti
-   di 2px nel colore del testo (come le righe della lista), immagine al centro con le sue proporzioni,
+   nel colore del testo (come le righe della lista), immagine al centro con le sue proporzioni,
    informazioni centrate (a epigrafe) in fondo alla casella: nome del progetto, anno e tipologia.
    Hover: il riempimento verde sale dal basso e copre la casella (come nella lista e nei pulsanti).
    Colonne: 4 su desktop, 3 su tablet, 2 su smartphone. --grid-scale: dimensione scelta nel CMS. */
 html[data-works-view="grid"] .works-grid {
 --grid-cols: 4;
---grid-rule: 2px;
+--grid-rule: var(--line);
 display: grid;
 grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
 margin: clamp(1.5rem, 3vw, 2.5rem) 0 0;
@@ -3404,7 +3297,7 @@ font-size: 0.85rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
-body.has-accent-band .works-view-toggle {
+.works-view-toggle {
 animation: none;
 opacity: 1;
 }
@@ -3539,91 +3432,68 @@ color: var(--accent);
 }
 
 /* =========================================
-SENZA FASCIA VERDE + LISTA DEI LAVORI COME CONTATTI
-Riferimento: la pagina Contatti.
-- Lavori e Chi sono: niente fascia verde dietro al titolo, titolo nel colore del testo.
-- Lavori: titolo centrato; selettore Lista / Griglia subito sotto il titolo, al centro.
-- Lista: righe separate da filetti come le righe di Contatti (si disegnano da sinistra a destra
-  mentre le lettere salgono), nome al centro in Funnel Display Bold colorato, anno a sinistra e
-  tipologia a destra piccoli come le etichette dei dati tecnici. All'hover il nome diventa del colore
-  del testo e a sinistra compare la freccia inclinata di Contatti.
-- Intestazioni di ordinamento sopra le stesse colonne (Anno / Nome / Tipologia).
---works-row-size: dimensione dei nomi.
+LAVORI — LISTA
+Sotto il titolo le intestazioni di ordinamento (Progetto / Anno / Tipologia, verdi) e le righe separate da filetti
+(si disegnano da sinistra a destra mentre le lettere salgono): nome a sinistra, anno e tipologia piccoli a destra.
+All'hover il riempimento verde sale dal basso e a destra del nome compare la freccia orizzontale, rivolta verso il nome.
+--works-row-size: dimensione dei nomi (48px a 1512px).
 ========================================= */
-body.has-accent-band .landing-page::before {
-content: none;
-}
-
-body.has-accent-band .landing-content .works-title {
-color: var(--tertiary-color);
-}
-
-body.lavori-page:not(.project-page) .landing-content .works-title {
---accent-band-gap: 0.04; /* script.js: il selettore sta subito sotto il titolo */
-}
-
-body.lavori-page:not(.project-page) .landing-content .works-title.is-full-width {
-margin-right: auto;
-margin-left: auto;
-align-self: center;
-text-align: center;
-}
-
-.works-view-toggle,
-body.has-accent-band .works-view-toggle {
-transform: translate(-50%, clamp(0.6rem, 1.4vw, 1.25rem));
-}
-
 body.lavori-page:not(.project-page) .works-content {
+--works-cols: minmax(0, 1fr) clamp(3rem, 3.175vw, 4rem) clamp(7rem, 11.7vw, 15rem); /* nome, anno, tipologia */
 margin-top: 0;
-padding-top: clamp(3.5rem, 6vw, 5.5rem);
+padding-top: 0;
 }
 
 /* --- righe --- */
 body.lavori-page:not(.project-page) .unified-project-list {
---works-row-size: clamp(1.5rem, min(3vw, 5.5dvh), 3.4rem);
-/* colonne laterali strette (quanto basta per anno e tipologia), così il nome ha quasi tutta la riga */
---works-side: clamp(6rem, 8vw, 8rem);
---works-cols: var(--works-side) minmax(0, 1fr) var(--works-side);
+--works-row-size: clamp(1.5rem, 3.1746vw, 4.2rem);
 position: relative;
+padding-bottom: var(--line);
 }
 
 body.lavori-page:not(.project-page) .unified-project-link {
 grid-template-columns: var(--works-cols);
-grid-template-areas: "year name category";
-column-gap: 1.5rem;
+grid-template-areas: "name year category";
+column-gap: 1.587vw;
 align-items: center;
 min-height: 0;
-padding: calc(0.26em + 1px) 0 calc(0.26em - 1px); /* uguale sopra e sotto, compensando il filetto superiore (2px) */
+padding: 0.355em 0.1em 0.25em;
 color: var(--tertiary-color);
 font-size: var(--works-row-size);
 line-height: 1.02;
 }
 
+body.lavori-page:not(.project-page) .unified-project-name,
+body.lavori-page:not(.project-page) .unified-project-name * {
+font-weight: 600;
+}
+
 body.lavori-page:not(.project-page) .unified-project-name {
 position: relative;
 grid-area: name;
-justify-self: center;
+justify-self: start;
 overflow: visible;
-color: var(--accent);
-font-weight: 700;
-text-align: center;
+color: var(--tertiary-color);
+text-align: left;
 white-space: normal;
-transition: color 180ms ease;
+}
+
+body.lavori-page:not(.project-page) .unified-project-meta,
+body.lavori-page:not(.project-page) .unified-project-meta * {
+font-weight: 600;
 }
 
 body.lavori-page:not(.project-page) .unified-project-meta {
 color: var(--tertiary-color);
-font-size: clamp(0.72rem, 0.9vw, 1rem);
-font-weight: 700;
+font-size: clamp(0.72rem, 0.926vw, 1.2rem);
 line-height: 1;
-text-transform: none;
+text-transform: uppercase;
 }
 
 body.lavori-page:not(.project-page) .unified-project-year {
 grid-area: year;
-justify-self: start;
-text-align: left;
+justify-self: center;
+text-align: center;
 }
 
 body.lavori-page:not(.project-page) .unified-project-category {
@@ -3638,7 +3508,7 @@ body.lavori-page:not(.project-page) .unified-project-link:hover::before,
 body.lavori-page:not(.project-page) .unified-project-link:focus-visible::before,
 body.lavori-page:not(.project-page) .unified-project-list::after {
 inset: 0 0 auto;
-height: 2px;
+height: var(--line);
 background: var(--tertiary-color);
 transform-origin: left center;
 transition: none;
@@ -3651,7 +3521,7 @@ top: auto;
 bottom: 0;
 }
 
-/* hover: niente riempimento; nome nel colore del testo, freccia inclinata a sinistra del nome */
+/* hover: a destra del nome compare la freccia orizzontale, rivolta verso il nome */
 body.lavori-page:not(.project-page) .unified-project-link:hover,
 body.lavori-page:not(.project-page) .unified-project-link:focus-visible,
 body.lavori-page:not(.project-page) .unified-project-link:hover .unified-project-name,
@@ -3668,8 +3538,8 @@ outline: none;
 body.lavori-page:not(.project-page) .unified-project-name::before {
 content: "";
 position: absolute;
-top: 50%;
-right: calc(100% + 0.2em);
+top: 0.5475em; /* centro delle maiuscole della prima riga */
+left: calc(100% + 0.25em);
 margin-top: -0.4em;
 width: 0.8em;
 height: 0.8em;
@@ -3677,14 +3547,14 @@ background: currentColor;
 -webkit-mask: var(--arrow-mask) center / contain no-repeat;
 mask: var(--arrow-mask) center / contain no-repeat;
 opacity: 0;
-transform: rotate(-45deg) translateX(-0.3em);
+transform: translateX(0.3em) scaleX(-1); /* rivolta a sinistra, verso il nome */
 transition: opacity 180ms ease, transform 180ms ease;
 }
 
 body.lavori-page:not(.project-page) .unified-project-link:hover .unified-project-name::before,
 body.lavori-page:not(.project-page) .unified-project-link:focus-visible .unified-project-name::before {
 opacity: 1;
-transform: rotate(-45deg);
+transform: scaleX(-1);
 }
 
 /* hover: il riempimento verde sale dal basso e copre tutta la riga (come prima del nuovo design);
@@ -3735,45 +3605,56 @@ transform: none;
 animation: none;
 }
 
-/* --- intestazioni di ordinamento sopra le colonne (nascoste in vista Griglia) --- */
+/* --- intestazioni di ordinamento, sulle stesse colonne (nascoste in vista Griglia) --- */
 html:not([data-works-view="grid"]) body.lavori-page:not(.project-page) .unified-sort {
 display: grid;
-grid-template-columns: clamp(6rem, 8vw, 8rem) minmax(0, 1fr) clamp(6rem, 8vw, 8rem); /* come le righe */
-grid-template-areas: "year name category";
-column-gap: 1.5rem;
-margin-bottom: 0.6rem;
-padding-right: 0;
-padding-left: 0; /* "Anno" e "Tipologia" allineati ai bordi della lista, come anno e tipologia delle righe */
+grid-template-columns: var(--works-cols);
+column-gap: 1.587vw;
+margin: 0;
+padding: calc(var(--data-size) * 0.6) 0 calc(var(--data-size) * 0.35);
 }
 
-body.lavori-page:not(.project-page) .unified-sort-button[data-sort="name"] {
-grid-area: name;
-justify-self: center;
+body.lavori-page:not(.project-page) .unified-sort-button {
+font-size: var(--data-size);
+font-weight: 700;
+line-height: 1;
 }
 
 body.lavori-page:not(.project-page) .unified-sort-year {
-grid-area: year;
-justify-self: start;
+justify-self: center;
 }
 
 body.lavori-page:not(.project-page) .unified-sort-category {
-grid-area: category;
 justify-self: end;
 }
 
-/* smartphone: nome su tutta la riga, anno e tipologia sotto ai lati */
+/* smartphone: nome su tutta la riga; sotto, a sinistra, anno e tipologia separati da un trattino lungo */
 @media (max-width: 620px) {
 body.lavori-page:not(.project-page) .unified-project-list {
 --works-row-size: clamp(1.35rem, 6.4vw, 1.9rem);
 }
 
 body.lavori-page:not(.project-page) .unified-project-link {
-grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+grid-template-columns: auto minmax(0, 1fr);
 grid-template-areas:
   "name name"
   "year category";
-gap: 0.35rem 1rem;
-padding: 0.35em 0 0.45em;
+gap: 0.35rem 0;
+padding: 0.4em 0 0.5em;
+}
+
+body.lavori-page:not(.project-page) .unified-project-category {
+justify-self: start;
+text-align: left;
+}
+
+body.lavori-page:not(.project-page) .unified-project-category::before {
+content: "\2014"; /* — */
+margin: 0 0.4em;
+}
+
+html:not([data-works-view="grid"]) body.lavori-page:not(.project-page) .unified-sort {
+padding: 0; /* i pulsanti sono già alti 44px */
 }
 }
 
@@ -3798,13 +3679,10 @@ text-box: trim-both cap alphabetic;
 /* =========================================
 CONTATTI — STESSE INTERAZIONI DELLA LISTA DEI LAVORI
 Tutta la riga è cliccabile; all'hover il riempimento verde sale dal basso e copre la riga, la parola diventa
-del colore del testo e a sinistra compare la freccia inclinata (nessuna animazione delle lettere).
+del colore del testo e a sinistra compare la freccia orizzontale (nessuna animazione delle lettere).
 Il link si estende a tutta la riga con un ::after; la freccia è nel flusso con margini che si compensano,
-così la parola resta al centro.
+così la parola non si sposta.
 ========================================= */
-body.contact-page .project-specs .text-link {
-position: static;
-}
 
 body.contact-page .project-specs .text-link::after {
 content: "";
@@ -3817,7 +3695,7 @@ body.contact-page .project-specs .text-link::before {
 position: static;
 display: inline-block;
 margin: 0 0.2em 0 -1em; /* larga 0.8em: -1em + 0.2em la compensa */
-vertical-align: -0.02em;
+vertical-align: -0.0625em; /* centro delle maiuscole */
 }
 
 /* riempimento verde: dietro al testo, sotto il filetto */
@@ -3846,7 +3724,7 @@ color: var(--tertiary-color);
 body.contact-page .project-specs .project-meta-item:hover .text-link::before,
 body.contact-page .project-specs .project-meta-item:focus-within .text-link::before {
 opacity: 1;
-transform: rotate(-45deg);
+transform: none;
 }
 
 body.contact-page .project-specs .text-link:focus-visible {
@@ -3855,67 +3733,43 @@ outline: none;
 
 /* =========================================
 HOME — PRIMA SCHERMATA
-Riga in alto (vi andrebbe il pulsante del tema, per ora spento nella home); "Alessio Palermo" grande su due righe,
-centrato, nel colore del testo come il titolo di Contatti, un po' sopra la metà dello spazio libero; in fondo la
-navigazione (Curriculum Vitae, Lavori, Contatti) con l'aspetto delle righe di Contatti: una per riga, centrate,
-verdi, separate da filetti.
-La prima schermata (.home-first) è alta esattamente quanto la finestra: il nome (script.js) si riduce se in altezza
-non c'è posto per la larghezza piena. Scorrendo si arriva alla presentazione (HOME — PRESENTAZIONE).
+Nome a (quasi) tutta larghezza tra due filetti, la navigazione (Curriculum Vitae, Lavori, Contatti) subito sotto, una voce
+per riga, e "Altro su di me" sotto il suo filetto. Scorrendo si arriva alla presentazione (HOME — PRESENTAZIONE).
 ========================================= */
 body.home-page .landing-canvas {
 display: flex;
 flex-direction: column;
 height: auto;
-min-height: 0;
 }
 
 body.home-page .landing-content {
 position: static; /* nelle altre pagine (non Lavori) è sovrapposto al footer */
-display: flex;
-flex-direction: column;
+display: block;
 height: auto;
-padding-top: 0;
+padding: 0;
 }
 
-body.home-page .home-first {
-display: flex;
-flex-direction: column;
-box-sizing: border-box;
-height: calc(100dvh - 8dvh); /* finestra meno i margini sopra e sotto (4dvh ciascuno) */
-min-height: 0;
-/* in fondo lo spazio che in Contatti occupa il footer (margine sopra, altezza misurata da script.js e
-   margine sotto di 2rem, quello del footer di Contatti/Lavori):
-   la navigazione sta così nella stessa identica posizione delle righe di Contatti, e il nome resta alla
-   stessa distanza da essa (si riduce un po' se in altezza non c'è posto) */
-padding-bottom: calc(clamp(1.5rem, 5dvh, 5rem) + var(--home-footer, 1rem) + 2rem);
-position: relative; /* riferimento per "Altro su di me" */
+/* riga del pulsante del tema: finché il pulsante è spento (script.js) non occupa spazio */
+body.home-page .home-topbar:empty {
+display: none;
 }
 
-/* "Altro su di me": piccolo link sotto la navigazione, in fondo allo spazio libero della prima schermata (quello che
-   in Contatti occupa il footer: la scritta sta sul margine inferiore della pagina), così la navigazione resta alla
-   stessa altezza delle righe di Contatti.
-   Nel colore del testo; al passaggio del mouse diventa verde, si sottolinea (la linea si disegna da sinistra) e a
-   sinistra compare una freccia rivolta verso il basso. Al clic la pagina scorre fino alla presentazione
-   (#su-di-me, vedi HOME — PRESENTAZIONE). */
+/* "Altro su di me": sotto il proprio filetto, nel colore del testo; al passaggio del mouse diventa verde, si sottolinea
+   (la linea si disegna da sinistra) e a sinistra compare una freccia rivolta verso il basso. Al clic la pagina scorre
+   fino alla presentazione (#su-di-me). La distanza dalla navigazione è 195px a 1512px, ma si riduce nelle finestre basse
+   perché la scritta resti nella prima schermata. */
 body.home-page .home-more {
-position: absolute;
-right: 0;
-bottom: 0;
-left: 0;
-display: flex;
-align-items: flex-end;
-justify-content: center;
-box-sizing: border-box;
-width: max-content;
-height: calc(clamp(1.5rem, 5dvh, 5rem) + var(--home-footer, 1rem) + 2rem);
-margin: 0 auto;
-padding-bottom: 0.15em; /* in fondo alla prima schermata: la sottolineatura tocca il margine inferiore della pagina */
+position: relative;
+display: block;
+margin-top: clamp(2.5rem, 100dvh - 46.4vw, 12.83vw);
+padding: 0.503em 0 0.25em;
 color: var(--tertiary-color);
 transition: color 180ms ease;
-font-family: "Funnel Sans", sans-serif !important; /* !important: vince su css/funnel-sans.css */
-font-size: var(--size-body);
-font-weight: 700;
+font-family: "Funnel Display", sans-serif !important; /* !important: vince su css/funnel-sans.css */
+font-size: clamp(1.1rem, 2.1164vw, 2.8rem);
+font-weight: 600;
 line-height: 1;
+text-align: center;
 text-decoration: none;
 text-transform: uppercase;
 }
@@ -3926,7 +3780,7 @@ font-family: inherit !important;
 }
 
 body.home-page .home-more .animated-copy {
---sequence-delay: 1050ms; /* dopo le voci della navigazione */
+--sequence-delay: 1200ms; /* dopo le voci della navigazione */
 }
 
 /* freccia verso il basso (la freccia delle righe ruotata di 90°): prima della scritta, con margini che si
@@ -3982,69 +3836,29 @@ transform: scaleX(1);
 transform-origin: left center;
 }
 
-body.home-page footer {
-position: static;
-height: auto;
-margin-top: clamp(1.5rem, 5dvh, 5rem);
-}
-
-body.home-page .home-topbar {
-display: flex;
-min-height: 1.34em; /* alta come il pulsante del tema */
-}
-
-/* nome come i titoli delle altre pagine (Contatti): la riga in alto resta, vuota, alta quanto la navigazione delle
-   altre pagine; sotto di essa la stessa distanza di Lavori e Contatti; il nome sta un po' sopra il centro dello
-   spazio fino alla navigazione (spazio sotto doppio di quello sopra, come Contatti) */
-body.home-page .home-hero {
-display: flex;
-flex: 1 1 auto;
-flex-direction: column;
-min-height: 0;
-margin-top: clamp(2rem, 4.9vw, 4.5rem); /* come .landing-content di Lavori e Contatti */
-}
-
-@media (max-width: 900px) {
-body.home-page .home-hero {
-margin-top: 2rem;
-}
-}
-
-body.home-page .home-hero::before,
-body.home-page .home-hero::after {
-content: "";
-flex: 1 1 0;
-}
-
-body.home-page .home-hero::after {
-flex-grow: 2;
-}
-
 body.home-page .introduction,
 body.home-page .introduction h1.home-name {
-align-self: stretch;
 width: 100%; /* largo quanto la pagina: script.js adatta le righe a questa larghezza */
 margin: 0;
 padding: 0;
 }
 
-/* dimensione di ogni riga calcolata da script.js (HOME — NOME A TUTTA LARGHEZZA): qui solo il valore di partenza */
+/* dimensione calcolata da script.js (HOME — NOME): qui solo il valore di partenza */
 body.home-page .introduction h1.home-name {
 display: flex;
 flex-direction: column;
-align-items: center; /* righe centrate (come "Contatti"): la più larga occupa tutta la larghezza */
+align-items: center;
 gap: 0;
-margin: 0;
 color: var(--tertiary-color);
---header-fit: 0.1995; /* come i titoli di Lavori, Contatti e Curriculum: --header-fit × larghezza della pagina */
-font-size: 17vw;
+--header-fit: 0.20195; /* × larghezza della pagina: 290px a 1512px */
+font-size: 19.18vw;
 line-height: 0.88; /* come i titoli delle altre pagine */
 }
 
 body.home-page .home-name-line {
-position: relative; /* script.js la sposta di poco (left) per la centratura ottica */
 display: block;
 width: max-content;
+padding: 0.0355em 0 0.0185em;
 white-space: nowrap;
 }
 
@@ -4065,21 +3879,20 @@ body.home-page .home-name-line + .home-name-line .animated-copy {
 
 /* Navigazione: stesse misure, filetti e caratteri delle righe di Contatti */
 body.home-page .home-nav {
---meta-rule: 2px;
+padding-bottom: var(--line);
 --line-time: 600ms;
 position: relative;
 display: flex;
 flex-direction: column;
-margin-top: 0; /* come le righe di Contatti: subito dopo lo spazio sotto il nome */
-font-size: clamp(2.2rem, min(4vw, 6.5dvh), 4.4rem);
+font-size: var(--row-size);
 }
 
 body.home-page .home-nav a {
 position: relative;
 display: block;
-padding: 0.2em 0 0.28em;
+padding: 0.149em 0 0.101em;
 color: var(--accent);
-font-family: "Funnel Sans", sans-serif !important; /* !important: vince su css/funnel-sans.css */
+font-family: "Funnel Display", sans-serif !important; /* !important: vince su css/funnel-sans.css */
 font-weight: 700;
 line-height: 1;
 text-align: center;
@@ -4090,7 +3903,8 @@ isolation: isolate; /* il riempimento (z-index: -1) resta dietro alla parola ma 
 }
 
 /* Hover come le righe di Contatti e della lista dei Lavori: il riempimento verde sale dal basso e copre la riga,
-   la parola diventa del colore del testo e a sinistra compare la freccia inclinata (nessuna animazione delle lettere) */
+   la parola diventa del colore del testo e a sinistra compare la freccia, orizzontale verso il nome
+   (nessuna animazione delle lettere) */
 body.home-page .home-nav a::after {
 content: "";
 position: absolute;
@@ -4121,19 +3935,23 @@ display: inline-block;
 width: 0.8em;
 height: 0.8em;
 margin: 0 0.2em 0 -1em;
-vertical-align: -0.02em;
+vertical-align: -0.0625em; /* centro delle maiuscole */
 background: currentColor;
 -webkit-mask: var(--arrow-mask) center / contain no-repeat;
 mask: var(--arrow-mask) center / contain no-repeat;
 opacity: 0;
-transform: rotate(-45deg) translateX(-0.3em);
+transform: translateX(-0.3em);
 transition: opacity 180ms ease, transform 180ms ease;
 }
 
 body.home-page .home-nav a:hover > span::before,
 body.home-page .home-nav a:focus-visible > span::before {
 opacity: 1;
-transform: rotate(-45deg);
+transform: none;
+}
+
+body.home-page .home-nav .letter-space {
+width: 0.25em;
 }
 
 body.home-page .home-nav a *,
@@ -4142,6 +3960,8 @@ font-family: inherit !important;
 }
 
 /* filetti: uno sopra ogni voce e uno sotto l'ultima, tracciati da sinistra a destra quando la home compare */
+body.home-page .home-first::before, /* sopra il nome */
+body.home-page .home-more::before,
 body.home-page .home-nav a::before,
 body.home-page .home-nav::after {
 content: "";
@@ -4149,10 +3969,14 @@ position: absolute;
 left: 0;
 right: 0;
 top: 0;
-height: var(--meta-rule);
+height: var(--line);
 background: var(--tertiary-color);
 transform: scaleX(0);
 transform-origin: left center;
+}
+
+body.home-page .home-first {
+position: relative;
 }
 
 body.home-page .home-nav::after {
@@ -4160,6 +3984,8 @@ top: auto;
 bottom: 0;
 }
 
+body.home-page .home-first::before { --line-delay: 150ms; }
+body.home-page .home-more::before { --line-delay: 1050ms; }
 body.home-page .home-nav a:nth-child(1) { --line-delay: 450ms; }
 body.home-page .home-nav a:nth-child(2) { --line-delay: 600ms; }
 body.home-page .home-nav a:nth-child(3) { --line-delay: 750ms; }
@@ -4169,9 +3995,11 @@ body.home-page .home-nav a:nth-child(1) .animated-copy { --sequence-delay: 750ms
 body.home-page .home-nav a:nth-child(2) .animated-copy { --sequence-delay: 900ms; }
 body.home-page .home-nav a:nth-child(3) .animated-copy { --sequence-delay: 1050ms; }
 
+body.home-ready.home-page .home-first::before,
+body.home-ready.home-page .home-more::before,
 body.home-ready.home-page .home-nav a::before,
 body.home-ready.home-page .home-nav::after {
-animation: contact-line-draw var(--line-time) cubic-bezier(0.65, 0, 0.35, 1) var(--line-delay, 0ms) forwards;
+animation: contact-line-draw var(--line-time, 600ms) cubic-bezier(0.65, 0, 0.35, 1) var(--line-delay, 0ms) forwards;
 }
 
 /* lettere che salgono: tagliate al bordo inferiore della propria riga, non attraversano i filetti */
@@ -4181,21 +4009,12 @@ clip-path: inset(-100vh -100vw 0 -100vw);
 }
 
 @media (prefers-reduced-motion: reduce) {
+body.home-page .home-first::before,
+body.home-page .home-more::before,
 body.home-page .home-nav a::before,
 body.home-page .home-nav::after {
 transform: none;
 animation: none;
-}
-}
-
-@media (max-width: 900px) {
-body.home-page .landing-canvas {
-height: auto;
-min-height: 0;
-}
-
-body.home-page .home-first {
-height: calc(100dvh - 42px); /* qui i margini sono nel padding della pagina (24px sopra, 18px sotto) */
 }
 }
 
@@ -4263,17 +4082,15 @@ animation: none;
 HOME — PRESENTAZIONE
 Sotto la prima schermata, scorrendo, con la stessa impaginazione delle altre pagine:
 - testo principale (.home-intro) come i testi principali di Lavori, Contatti e Curriculum
-  (--size-intro, peso 500, interlinea 1, prima riga rientrata del 20%, carattere: css/funnel-sans.css);
+  (Funnel Sans Bold, interlinea 1, rientrato rispetto al margine);
 - sotto, nella metà destra (la colonna dei testi dei progetti), il racconto che lo prosegue: i testi brevi del CMS
   (.about-row, uno per paragrafo, senza titolo) uno dopo l'altro come paragrafi di un solo testo, con il corpo
   dei testi dei progetti (--size-body). Un blocco con titolo mostra il titolo come etichetta verde sopra il paragrafo.
 Comparsa: le parole salgono quando il paragrafo entra nello schermo (script.js, sezione HOME — PRESENTAZIONE).
 ========================================= */
 body.home-page .home-story {
-padding: clamp(7rem, 22dvh, 16rem) 0 clamp(6rem, 16vw, 14rem);
-/* voce "Altro su di me" (#su-di-me): la pagina scorre fino al testo principale, che si ferma a 4dvh dal bordo
-   in alto (il margine della pagina), saltando lo spazio vuoto sopra di esso */
-scroll-margin-top: calc(4dvh - clamp(7rem, 22dvh, 16rem));
+padding: clamp(2.5rem, 4.74vw, 6rem) 0 clamp(0rem, 1.06vw, 1.4rem);
+scroll-margin-top: 0;
 }
 
 /* scorrimento morbido verso la presentazione (istantaneo con "riduci movimento", vedi le regole di accessibilità) */
@@ -4283,9 +4100,9 @@ scroll-behavior: smooth;
 
 body.home-page .home-intro {
 max-width: 100%;
-margin: 0;
-font-size: var(--size-intro);
-font-weight: 500;
+margin: 0 0 0 13.03vw; /* 197px a 1512px */
+font-size: clamp(1.5rem, 3.1085vw, 4.1rem); /* 47px a 1512px */
+font-weight: 700;
 line-height: 1;
 text-indent: 0; /* senza rientro di paragrafo */
 text-transform: none;
@@ -4296,10 +4113,10 @@ overflow-wrap: break-word;
 body.home-page .home-story .about-grid {
 display: flex;
 flex-direction: column;
-gap: 1em;
+gap: 1.125em;
 width: 50%;
-margin: clamp(3.5rem, 9vw, 10rem) 0 0 auto;
-font-size: var(--size-body);
+margin: clamp(3rem, 9.58vw, 12rem) 0 0 auto;
+font-size: clamp(1rem, 1.6931vw, 2.24rem); /* 25,6px a 1512px */
 }
 
 body.home-page .home-story .about-row,
@@ -4326,7 +4143,7 @@ padding-right: 0;
 font-family: "Funnel Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
 font-size: 1em;
 font-weight: 400;
-line-height: 1.2;
+line-height: 1;
 }
 
 body.home-page .home-story .about-col-text p + p {
@@ -4351,7 +4168,11 @@ animation-delay: calc(var(--swipe-delay, 0ms) + var(--letter-index) * var(--text
 
 @media (max-width: 768px) {
 body.home-page .home-intro {
-text-indent: 0; /* come i testi principali delle altre pagine su schermi stretti */
+margin-left: 0;
+}
+
+body.home-page .home-story .about-col-text {
+line-height: 1.15;
 }
 
 body.home-page .home-story .about-grid {
@@ -4374,7 +4195,115 @@ margin-bottom: 0;
 }
 
 body.about-page .about-content {
-margin-top: clamp(3rem, 7vw, 7rem);
+margin-top: var(--band-gap);
+}
+
+body.about-page .about-grid {
+gap: clamp(3rem, 5.5556vw, 7.5rem); /* 84px a 1512px */
+}
+
+/* titolo verde e, a 24px, le sue righe: a sinistra le voci (neri, con le parti evidenziate in verde), a destra il dato
+   (data, livello) in verde. Nel CMS: etichetta = dato a destra, valori = voci a sinistra. */
+body.about-page .about-row--specs {
+row-gap: clamp(1rem, 1.587vw, 2.1rem);
+}
+
+body.about-page .about-row .bg-green {
+padding: 0.075em 0.2em 0.058em;
+}
+
+body.about-page .about-row .bg-green,
+body.about-page .about-row .bg-green * {
+font-weight: 600;
+}
+
+body.about-page .project-meta {
+--meta-rule: var(--line);
+--meta-size: var(--data-size);
+padding-bottom: var(--line);
+}
+
+body.about-page .project-meta .project-meta-item {
+flex: 0 0 100%;
+gap: 0 0.7em;
+padding: 0.95em 0.2em 0.75em 0;
+}
+
+body.about-page .project-meta .project-meta-item :is(dt, dd, dt *, dd *) {
+font-family: "Funnel Display", sans-serif !important; /* !important: vince su css/funnel-sans.css */
+font-weight: 600;
+}
+
+body.about-page .project-meta .project-tag:not(.project-tag--note) {
+word-spacing: 0.03em; /* compensa la crenatura con lo spazio, persa dividendo il testo in parole */
+}
+
+body.about-page .project-meta .project-meta-item dt {
+order: 1;
+flex: 0 0 auto;
+margin: 0 0 0 auto;
+color: var(--accent);
+font-size: 1em;
+text-align: right;
+text-transform: uppercase;
+}
+
+/* tablet: le voci possono andare a capo, il dato resta in alto a destra nel suo spazio */
+@media (min-width: 621px) and (max-width: 1180px) {
+body.about-page .project-meta .project-meta-item {
+padding-right: 10em;
+}
+
+body.about-page .project-meta .project-meta-item dt {
+position: absolute;
+top: 0.95em;
+right: 0.2em;
+}
+
+body.about-page .project-meta-item:has(> dd:nth-of-type(3)):not(:has(> .project-tag--note)) dt {
+top: 1.15em;
+}
+}
+
+/* elenchi di voci (Competenze): voci più distanziate e righe più alte */
+body.about-page .project-meta-item:has(> dd:nth-of-type(3)):not(:has(> .project-tag--note)) {
+column-gap: 1.22em;
+padding-block: 1.15em 0.95em;
+}
+
+/* righe piccole sotto la voce, una per riga (nel CMS il valore comincia con ">") */
+body.about-page .project-meta .project-meta-item .project-tag--note,
+body.about-page .project-meta .project-meta-item .project-tag--note * {
+font-family: "Funnel Sans", sans-serif !important;
+font-weight: 500;
+}
+
+body.about-page .project-meta .project-meta-item .project-tag--note {
+order: 2;
+flex: 0 0 100%;
+font-size: max(0.9rem, 0.8em); /* 16px a 1512px */
+line-height: 1.125;
+text-transform: none;
+}
+
+body.about-page .project-meta-item dt + dd + .project-tag--note {
+margin-top: 0.625em;
+}
+
+body.about-page .project-meta-item:has(> .project-tag--note) {
+padding-block: 0.96em 0.59em;
+}
+
+body.about-page .project-meta .text-accent {
+color: var(--accent);
+}
+
+body.about-page .project-meta .text-link {
+color: var(--accent);
+}
+
+body.about-page .project-meta .project-tag .text-link:is(:hover, :focus-visible) {
+color: var(--tertiary-color);
 }
 
 /* =========================================
@@ -4673,7 +4602,7 @@ invece di rimpicciolirsi.
 ========================================= */
 body.about-page .about-row .bg-green .animated-copy.has-words {
 flex-wrap: wrap;
-column-gap: 0.28em;
+column-gap: 0.22em;
 }
 
 body.about-page .about-row .bg-green .letter-word {
@@ -4684,7 +4613,6 @@ display: inline-flex;
 VERSIONE MOBILE (fino a 768px)
 - Animazioni più semplici: i testi compaiono con una dissolvenza, tutti insieme (niente lettere che salgono
   una dopo l'altra). Restano le comparse dei riquadri e dei filetti.
-- Lavori: anno e tipologia uno accanto all'altro sotto il nome, separati da un trattino lungo.
 - Footer centrato (allineamento a epigrafe).
 ========================================= */
 @media (max-width: 768px) {
@@ -4714,25 +4642,6 @@ to { opacity: 0; transform: none; }
 }
 
 @media (max-width: 620px) {
-body.lavori-page:not(.project-page) .unified-project-link {
-grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
-grid-template-areas:
-  "name name name name"
-  ". year category .";
-column-gap: 0;
-}
-
-body.lavori-page:not(.project-page) .unified-project-year,
-body.lavori-page:not(.project-page) .unified-project-category {
-justify-self: center;
-text-align: center;
-}
-
-body.lavori-page:not(.project-page) .unified-project-category::before {
-content: "\2014"; /* — */
-margin: 0 0.4em;
-}
-
 body footer,
 body.lavori-page footer,
 body.about-page footer,

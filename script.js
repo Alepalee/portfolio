@@ -81,7 +81,7 @@ if (window.location.hash === "#lavori") {
    ========================================================================== */
 window.kernLetters = (() => {
   const LETTERS = ".letter, .works-reveal-letter";
-  const WORDS = ".animated-word, .works-reveal-word";
+  const WORDS = ".animated-word, .works-reveal-word, .letter-word, .animated-copy:not(.animated-copy-rich)";
   const context = document.createElement("canvas").getContext("2d");
   if ("fontKerning" in context) context.fontKerning = "normal";
   const widths = new Map();
@@ -163,6 +163,13 @@ window.kernLetters = (() => {
     }).observe(document.documentElement, { childList: true, subtree: true });
   });
   window.addEventListener("load", () => kern());
+  // Un font appena arrivato: le misure prese prima potrebbero essere del carattere di riserva, si rifanno
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener("loadingdone", () => {
+      widths.clear();
+      kern();
+    });
+  }
   return kern;
 })();
 
@@ -181,9 +188,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (node.nodeType === Node.TEXT_NODE) {
           // U+2060 impedisce l'a capo tra una parola e un elemento adiacente senza spazio
           // (es. "dell'" + link, "CSS" + virgola), come nel testo non suddiviso
-          const parts = node.textContent.split(/(\s+)/).filter(Boolean);
+          // lo spazio unificatore (&nbsp;) non divide: le due parole restano sulla stessa riga
+          const parts = node.textContent.split(/([^\S\u00A0]+)/).filter(Boolean);
           parts.forEach((part, partIndex) => {
-            if (/^\s+$/.test(part)) {
+            if (/^[^\S\u00A0]+$/.test(part)) {
               target.appendChild(document.createTextNode(" "));
               return;
             }
@@ -1726,7 +1734,7 @@ document.addEventListener("DOMContentLoaded", () => {
    Progetti: tutti i titoli hanno la stessa dimensione (--title-fit in style.css), ridotta solo se una parola
    non starebbe nella riga; allineati a sinistra.
    La larghezza del titolo è divisa in 4 colonne: il titolo nelle prime 3, la copertina nella quarta (alta quanto il titolo).
-   Lavori, Contatti, Chi sono: dimensione --header-fit, blocco centrato, fascia color accent.
+   Lavori, Contatti, Curriculum: dimensione --header-fit, a sinistra tra due filetti (style.css).
    Stile in style.css, sezione "TITOLI GRANDI E COPERTINA ACCANTO AL TITOLO".
    L'HTML non cambia (solo classi e stili aggiunti dallo script). Anche nel CMS il layout resta questo:
    quando il CMS riscrive il titolo, le misure si rifanno sul testo nuovo.
@@ -1822,7 +1830,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // pagina, la media tra "Lavori" e il vecchio "I miei contatti" a tutta larghezza); si riduce solo se una parola
   // da sola non starebbe nella riga
   const fitFullWidth = () => {
-    title.style.removeProperty("width");
     // Spazio disponibile misurato col titolo piccolissimo: a dimensione piena una parola più larga dello schermo
     // (es. "Curriculum" su telefono) allargherebbe il contenitore e la misura, e il titolo uscirebbe dallo schermo
     title.style.fontSize = "1px";
@@ -1837,23 +1844,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const size = Math.min(page.clientWidth * ratio, (100 * width) / widest * 0.995);
     title.style.fontSize = `${Math.floor(size * 100) / 100}px`;
     title.style.lineHeight = "0.88";
-    // Blocco largo quanto la riga più lunga, così il CSS lo centra nella pagina (testo a bandiera a sinistra)
-    const left = title.getBoundingClientRect().left;
-    const right = Math.max(...wordBoxes().map((box) => box.right));
-    if (right > left) title.style.width = `${Math.min(width, Math.ceil((right - left) / scale) + 1)}px`;
-  };
-
-  // Fascia color accent (Lavori, Contatti, Chi sono): dal bordo alto della pagina fino a poco sotto il titolo,
-  // alla stessa distanza su tutte le pagine (--accent-band-gap in style.css, in em del titolo);
-  // stile in style.css, sezione "FASCIA ACCENT DIETRO AL TITOLO"
-  const updateBand = () => {
-    const bottom = title.getBoundingClientRect().bottom;
-    const fontSize = parseFloat(getComputedStyle(title).fontSize) || 0;
-    const gap = parseFloat(getComputedStyle(title).getPropertyValue("--accent-band-gap")) || 0.3;
-    const main = title.closest(".landing-page");
-    const top = main ? main.getBoundingClientRect().top : -window.scrollY;
-    body.style.setProperty("--accent-band", `${Math.round((bottom - top) / zoom() + gap * fontSize)}px`);
-    body.classList.add("has-accent-band");
   };
 
   // Allineamento ottico: ogni lettera ha un piccolo margine vuoto prima del tratto (a 150px circa 10px per la "P"),
@@ -1891,7 +1881,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (window.kernLetters) window.kernLetters(title);
     if (!isProject) {
       fitFullWidth();
-      updateBand();
       return;
     }
     title.style.removeProperty("font-size");
@@ -1960,42 +1949,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ==========================================================================
    HOME — NOME (index.html)
-   Il nome (.home-name-line, una riga per ogni <span>; ora una sola: "Alepa.le") è grande come i titoli delle altre
-   pagine (--header-fit × larghezza della pagina, come "Contatti"); si riduce solo se non sta in larghezza o in
-   altezza. Centrato otticamente (si compensano i vuoti del font ai due estremi).
+   Il nome (.home-name-line, una riga per ogni <span>; ora una sola: "Alepa.le") occupa quasi tutta la larghezza:
+   --header-fit (style.css) × larghezza della pagina; si riduce solo se le parole non ci starebbero.
    Rifatto quando cambia la larghezza, quando il font è pronto e quando il CMS cambia le parole.
-   Stile in style.css, sezione "HOME — LAYOUT COME CONTATTI".
    ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
   if (!document.body.classList.contains("home-page")) return;
   const name = document.querySelector(".home-name");
   const lines = name ? [...name.querySelectorAll(".home-name-line")] : [];
   if (!lines.length) return;
-  const context = document.createElement("canvas").getContext("2d");
-  if ("fontKerning" in context) context.fontKerning = "normal";
-
-  // Vuoto (a 100px) prima del tratto del primo carattere e dopo il tratto dell'ultimo
-  const bearings = (font, first, last) => {
-    context.font = font;
-    const a = context.measureText(first);
-    const b = context.measureText(last);
-    return { left: -a.actualBoundingBoxLeft, right: b.width - b.actualBoundingBoxRight };
-  };
-
-  const hero = name.closest(".home-hero");
-  const first = name.closest(".home-first");
-  const footer = document.querySelector("footer");
   const page = name.closest(".landing-content");
-  const NAME_ROOM = 1; // parte dell'altezza libera della prima schermata che il nome può occupare (0–1): 1 = tutta
 
-  // Stessa dimensione per le due righe: la più larga riempie la larghezza del contenuto; se in altezza non c'è
-  // posto, il nome si riduce finché la prima schermata (nome e navigazione) sta nella finestra
   const fit = (retried = false) => {
     const width = name.clientWidth;
     if (!width) return;
-    // spazio del footer in fondo alla prima schermata (come in Contatti, dove il footer chiude la schermata):
-    // così la navigazione sta esattamente dove sono le righe di Contatti (style.css, --home-footer)
-    if (first && footer) first.style.setProperty("--home-footer", `${footer.offsetHeight}px`);
     const style = getComputedStyle(lines[0]);
     const font = `${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
     if (document.fonts && !document.fonts.check(font)) {
@@ -2003,41 +1970,11 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const setSize = (px) => lines.forEach((line) => (line.style.fontSize = `${px}px`));
-
-    // 1. larghezza: tratto di ogni riga a 100px (lettere separate e crenatura comprese), senza i vuoti ai due estremi
     setSize(100);
-    const measures = lines.map((line) => {
-      line.style.left = "0px";
-      let text = line.textContent.replace(/\s+/g, " ").trim();
-      if (style.textTransform === "uppercase") text = text.toUpperCase();
-      if (!text) return null;
-      const side = bearings(font, text[0], text[text.length - 1]);
-      return { line, side, ink: line.offsetWidth - side.left - side.right };
-    });
-    const widest = Math.max(...measures.map((m) => (m ? m.ink : 0)));
+    const widest = Math.max(...lines.map((line) => line.offsetWidth));
     if (widest <= 0) return;
-    const byWidth = ((100 * width) / widest) * 0.998;
-
-    // 2. altezza: con il nome piccolo lo spazio del blocco centrale è tutto quello libero nella finestra
-    let byHeight = Infinity;
-    if (hero) {
-      setSize(10);
-      const room = hero.clientHeight;
-      const tall = name.offsetHeight;
-      // il nome occupa al massimo NAME_ROOM dello spazio libero (1: grande quanto possibile)
-      if (room > 0 && tall > 0) byHeight = ((10 * room) / tall) * NAME_ROOM;
-    }
-
-    // 3. come i titoli delle altre pagine (Lavori, Contatti, Curriculum): al massimo --header-fit × larghezza della pagina
-    const ratio = parseFloat(getComputedStyle(name).getPropertyValue("--header-fit")) || 0;
-    const byHeader = ratio > 0 && page ? page.clientWidth * ratio : Infinity;
-
-    const size = Math.floor(Math.min(byWidth, byHeight, byHeader) * 100) / 100;
-    setSize(size);
-    // centratura ottica: si compensa la differenza tra il vuoto a sinistra e quello a destra del tratto
-    measures.forEach((m) => {
-      if (m) m.line.style.left = `${((m.side.right - m.side.left) / 2 / 100).toFixed(4)}em`;
-    });
+    const ratio = parseFloat(getComputedStyle(name).getPropertyValue("--header-fit")) || 0.2;
+    setSize(Math.floor(Math.min((100 * width) / widest, page.clientWidth * ratio) * 100) / 100);
   };
 
   let frame = 0;
@@ -2063,8 +2000,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ==========================================================================
    LAVORI — VISTA A GRIGLIA (lavori.html)
-   - Selettore Lista / Griglia (stesso linguaggio dell'interruttore del tema, ma orizzontale) poco sopra il fondo
-     della fascia verde. La scelta resta salvata nel browser (localStorage "works-view"); js/theme.js la applica
+   - Selettore Lista / Griglia (stesso linguaggio dell'interruttore del tema, ma orizzontale) in alto a destra,
+     sulla riga della navigazione. La scelta resta salvata nel browser (localStorage "works-view"); js/theme.js la applica
      subito all'apertura (html[data-works-view="grid"]), così la pagina non mostra prima la lista.
    - La griglia si costruisce dall'elenco esistente (nessun dato duplicato): stesso ordine della lista (anche
      dopo un riordino), stessi link. Immagine: data-grid (immagine alternativa scelta nel CMS) oppure, se manca,

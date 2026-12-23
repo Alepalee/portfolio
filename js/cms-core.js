@@ -438,7 +438,7 @@
       <!-- Navigazione globale (uguale in tutte le pagine: stile in css/style.css, sezione NAVIGAZIONE GLOBALE).
            Tre riquadri: le altre pagine principali, tranne quella in cui ci si trova. -->
       <nav class="works-mode-header site-nav" aria-label="Navigazione principale">
-        <a class="works-home-link" href="index.html">Home</a>
+        <a class="works-home-link" href="index.html">Alepa.le</a>
         <a href="lavori.html">Lavori</a>
         <a href="contatti.html">Contatti</a>
       </nav>

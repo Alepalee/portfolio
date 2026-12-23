@@ -48,13 +48,11 @@ body *::after {
   font-weight: 700;
 }
 
-/* Testi introduttivi grandi (progetti, Lavori, Contatti, Curriculum, Home): Funnel Display col peso di style.css */
+/* Testi introduttivi grandi (progetti, Lavori, Contatti, Curriculum): Funnel Display col peso di style.css */
 .project-intro,
 .project-intro *,
 .about-intro,
 .about-intro *,
-.home-intro,
-.home-intro *,
 .page-loader,
 .page-loader * {
   font-family: "Funnel Display", sans-serif !important;
@@ -90,4 +88,20 @@ body:is(.project-page, .about-page) .project-meta dt {
 /* Footer un po' più grande, in proporzione alla dimensione che ha a ogni larghezza */
 footer > p {
   font-size: 1.15em;
+}
+
+/* Home, Lavori, Contatti, Curriculum: footer in Funnel Display (19px a 1512px) */
+body:is(.home-page, .about-page, .contact-page, .lavori-page:not(.project-page)) footer,
+body:is(.home-page, .about-page, .contact-page, .lavori-page:not(.project-page)) footer * {
+  font-family: "Funnel Display", sans-serif !important;
+}
+
+@media (min-width: 901px) {
+  body:is(.home-page, .about-page, .contact-page, .lavori-page:not(.project-page)) .landing-canvas > footer {
+    font-size: clamp(0.85rem, 1.28vw, 1.7rem);
+  }
+
+  body:is(.home-page, .about-page, .contact-page, .lavori-page:not(.project-page)) footer > p {
+    font-size: 1em;
+  }
 }
