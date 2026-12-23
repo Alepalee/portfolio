@@ -66,14 +66,43 @@
   const INTERACT = SETTINGS.interact;
 
   /* --- Rumore morbido (value noise) --- */
+  // Da una pagina all'altra la nebbia continua da dove era (stesso disegno, stesso istante) invece di ripartire diversa:
+  // seme e tempo restano in sessionStorage, quindi a ogni nuova visita il disegno cambia
+  const MEMORY = "site-fog";
+  let seed = Math.floor(Math.random() * 2 ** 32);
+  let clock = Math.random() * 1000; // punto di partenza diverso a ogni visita
+  let resumed = false;
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(MEMORY));
+    if (saved && Number.isFinite(saved.seed) && Number.isFinite(saved.clock)) {
+      ({ seed, clock } = saved);
+      resumed = true;
+    }
+  } catch (error) {
+    // senza sessionStorage la nebbia riparte da un disegno nuovo
+  }
+  window.addEventListener("pagehide", () => {
+    try {
+      window.sessionStorage.setItem(MEMORY, JSON.stringify({ seed, clock }));
+    } catch (error) {
+      // non si ricorda
+    }
+  });
+  let randomState = seed;
+  const random = () => {
+    randomState = (randomState + 0x6d2b79f5) | 0;
+    let t = Math.imul(randomState ^ (randomState >>> 15), 1 | randomState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
   const perm = new Uint8Array(512);
   const values = new Float32Array(256);
   for (let i = 0; i < 256; i += 1) {
     perm[i] = i;
-    values[i] = Math.random();
+    values[i] = random();
   }
   for (let i = 255; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     const tmp = perm[i];
     perm[i] = perm[j];
     perm[j] = tmp;
@@ -476,7 +505,6 @@
   /* --- Ciclo: pochi aggiornamenti al secondo, fermo quando la scheda è nascosta --- */
   let frameId = 0;
   let lastFrame = 0;
-  let clock = Math.random() * 1000; // punto di partenza diverso a ogni visita
   let cost = 0; // tempo medio di disegno (ms)
   let interval = 1000 / SETTINGS.fps;
 
@@ -612,6 +640,10 @@
   body.prepend(canvas);
   root.classList.add("has-site-ambient");
   // compare con una dissolvenza lenta (vedi .site-ambient in style.css)
-  requestAnimationFrame(() => canvas.classList.add("is-visible"));
+  // (prima il browser deve registrare l'opacità 0, altrimenti comparirebbe di colpo); se arriva da un'altra pagina
+  // del sito è già presente, senza dissolvenza
+  if (resumed) canvas.style.transition = "none";
+  void canvas.offsetWidth;
+  canvas.classList.add("is-visible");
   refresh();
 })();

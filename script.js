@@ -23,9 +23,15 @@ const SFONDO_ANIMATO = true;
   if (!body) return;
   const lavori = body.classList.contains("lavori-page") && !body.classList.contains("project-page");
   if (!lavori && !document.documentElement.classList.contains("is-sheet")) return;
-  const script = document.createElement("script");
-  script.src = "js/project-sheet.js";
-  document.head.appendChild(script);
+  const load = (src) => {
+    const script = document.createElement("script");
+    script.src = src;
+    document.head.appendChild(script);
+  };
+  load("js/project-sheet.js");
+  // Libreria Motion: solo in Lavori, per le animazioni che si possono interrompere a metà (schede e vista
+  // Lista/Griglia). Le altre restano in CSS. Se non arriva, schede e viste cambiano senza animazione.
+  if (lavori) load("js/vendor/motion.js");
 })();
 
 // PULSANTE TEMA — pulsante quadrato in alto a destra, sulla riga della navigazione, grande come i suoi riquadri:
@@ -63,16 +69,6 @@ const PULSANTE_TEMA = false;
 // Redirect per compatibilità con i vecchi link a index.html#lavori
 if (window.location.hash === "#lavori") {
   window.location.replace("lavori.html");
-}
-
-// Il caricamento iniziale (conteggio 0–100) si vede alla prima pagina aperta ogni volta che si apre il sito:
-// sessionStorage si svuota chiudendo la scheda o il browser, quindi riaprendo il sito ricompare
-try {
-  if (window.sessionStorage.getItem("site-loader-seen") === "true") {
-    document.documentElement.classList.add("skip-home-loader");
-  }
-} catch (error) {
-  // Il loader funziona anche se sessionStorage non è disponibile
 }
 
 /* ==========================================================================
@@ -722,317 +718,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-});
-
-/* ==========================================================================
-   SWIPE VERDE DELLE COPERTINE — usato dalla home
-   Il pannello verde (.home-cover-wipe) entra dal basso e copre la finestra, poi esce verso l'alto:
-   a metà, quando il verde copre tutto, l'immagine compare (show = true) o sparisce (show = false).
-   Stessa curva e durata del riempimento dei pulsanti.
-   ========================================================================== */
-const COVER_SWIPE = { half: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
-
-// half: durata di ciascuna metà dello swipe (ms), di norma quella dei pulsanti
-// down: true = movimento verso il basso (il verde entra dall'alto ed esce in basso)
-const coverSwipe = (wipe, img, show = true, { delay = 0, half = COVER_SWIPE.half, down = false } = {}) => {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    wipe.style.transform = "scaleY(0)";
-    img.style.opacity = show ? "" : "0";
-    return { finished: Promise.resolve(), cancel() {} };
-  }
-  const timing = { duration: half * 2, delay, fill: "both" };
-  const swipe = wipe.animate(
-    [
-      { transform: "scaleY(0)", transformOrigin: down ? "top center" : "bottom center", easing: COVER_SWIPE.easing },
-      { transform: "scaleY(1)", transformOrigin: down ? "top center" : "bottom center", offset: 0.5 },
-      { transform: "scaleY(1)", transformOrigin: down ? "bottom center" : "top center", offset: 0.5001, easing: COVER_SWIPE.easing },
-      { transform: "scaleY(0)", transformOrigin: down ? "bottom center" : "top center" },
-    ],
-    timing,
-  );
-  const [from, to] = show ? [0, 1] : [1, 0];
-  const image = img.animate(
-    [{ opacity: from }, { opacity: from, offset: 0.4999 }, { opacity: to, offset: 0.5 }, { opacity: to }],
-    timing,
-  );
-  const finished = swipe.finished
-    .then(() => {
-      wipe.style.transform = "scaleY(0)";
-      img.style.opacity = show ? "" : "0";
-      swipe.cancel();
-      image.cancel();
-    })
-    .catch(() => {}); // interrotto da un nuovo swipe
-  return {
-    finished,
-    cancel() {
-      swipe.cancel();
-      image.cancel();
-    },
-  };
-};
-
-/* ==========================================================================
-   HOME — IMMAGINI DEI PROGETTI (index.html)
-   Tra "Portfolio," e "Io sono" una finestra mostra un'immagine per progetto, scelta dal CMS.
-   - L'immagine di ogni progetto è nell'attributo data-home della sua voce in lavori.html
-     (pannello del CMS → "Immagine nella home"). I progetti senza data-home non compaiono qui.
-   - L'immagine riempie tutta la finestra (object-fit: cover), ritagliata al centro.
-   - Ordine casuale "a sacchetto" per progetto, ricordato tra un caricamento e l'altro: nessun progetto
-     si ripete finché non sono stati mostrati tutti, mai due uguali di seguito.
-   - Ogni COVERS.interval ms cambia con lo swipe verde dei pulsanti (entra dal basso, esce in alto),
-     anche con il mouse sopra. Un solo timer alla volta, mai due cambi sovrapposti.
-   - Con il mouse sopra: si scurisce e compaiono nome del progetto e "Vai al progetto".
-     Link, nome ed etichetta cambiano nell'istante in cui il verde copre tutto: corrispondono
-     sempre all'immagine visibile.
-   - L'inquadratura (zoom e posizione) scelta nel CMS arriva da data-home-style.
-   ========================================================================== */
-// INTERRUTTORE: true = immagini dei progetti nella home attive, false = disattivate (lo spazio tra le parole resta vuoto)
-const IMMAGINI_HOME = false;
-
-document.addEventListener("DOMContentLoaded", () => {
-  const cover = document.querySelector(".home-cover");
-  if (!cover || !IMMAGINI_HOME) return;
-  const img = cover.querySelector(".home-cover-img");
-  const wipe = cover.querySelector(".home-cover-wipe");
-
-  const COVERS = {
-    interval: 3500, // ms tra l'inizio di un cambio e l'inizio del successivo
-    wipe: COVER_SWIPE.half, // durata di ciascuna metà dello swipe (come il riempimento dei pulsanti)
-    easing: COVER_SWIPE.easing,
-    revealDelay: 900, // dopo la comparsa della home, prima della prima comparsa (uguale al ritardo della foto in style.css)
-    labelOffset: 26, // distanza dell'etichetta (nome + "Vai al progetto") dal puntatore
-    storage: "home-covers",
-  };
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-  let projects = [];
-  let current = null;
-  let timer = 0;
-  let busy = false;
-  let hovering = false;
-  let started = false;
-
-  /* --- Progetti e immagini scelte (da lavori.html) --- */
-  const loadProjects = async () => {
-    const response = await fetch("lavori.html", { cache: "no-cache" });
-    if (!response.ok) throw new Error(`lavori.html: ${response.status}`);
-    const list = new DOMParser().parseFromString(await response.text(), "text/html");
-    const seen = new Set();
-    return [...list.querySelectorAll(".unified-project-link[data-home]")]
-      .map((link) => ({
-        href: link.getAttribute("href") || "",
-        image: link.getAttribute("data-home") || "",
-        style: link.getAttribute("data-home-style") || "", // inquadratura scelta nel CMS
-        name: (link.querySelector(".unified-project-name")?.textContent || "").replace(/\s+/g, " ").trim(),
-      }))
-      .filter((project) => project.href && project.image && !seen.has(project.href) && seen.add(project.href));
-  };
-
-  /* --- Scelta casuale senza ripetizioni --- */
-  const readMemory = () => {
-    try {
-      return JSON.parse(window.localStorage.getItem(COVERS.storage)) || {};
-    } catch (error) {
-      return {};
-    }
-  };
-  const saveMemory = (memory) => {
-    try {
-      window.localStorage.setItem(COVERS.storage, JSON.stringify(memory));
-    } catch (error) {
-      // senza localStorage la scelta resta casuale, solo non ricordata tra i caricamenti
-    }
-  };
-  const shuffle = (list) => {
-    for (let i = list.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-    return list;
-  };
-
-  const pickNext = () => {
-    const hrefs = projects.map((project) => project.href);
-    const memory = readMemory();
-    const last = current ? current.href : memory.last;
-    // il sacchetto contiene le copertine non ancora mostrate in questo giro (solo progetti ancora esistenti)
-    let bag = (Array.isArray(memory.bag) ? memory.bag : []).filter((href) => hrefs.includes(href) && href !== last);
-    if (!bag.length) {
-      bag = shuffle(hrefs.filter((href) => href !== last));
-      if (!bag.length) bag = hrefs.slice();
-    }
-    const href = bag.shift();
-    saveMemory({ bag, last: href });
-    return projects.find((project) => project.href === href);
-  };
-
-  /* --- Immagini --- */
-  // Carica e decodifica prima del cambio: sotto al verde la nuova immagine è già pronta, niente vuoti o lampi
-  const preload = (src) =>
-    new Promise((resolve) => {
-      const probe = new Image();
-      probe.onload = () => (probe.decode ? probe.decode().catch(() => {}) : Promise.resolve()).then(() => resolve(true));
-      probe.onerror = () => resolve(false);
-      probe.src = src;
-    });
-
-  // Prossimo progetto con un'immagine che si carica (un file mancante fa solo saltare quel progetto)
-  const nextReady = async () => {
-    while (projects.length) {
-      const project = pickNext();
-      if (await preload(project.image)) return { project, src: project.image };
-      projects = projects.filter((item) => item !== project);
-    }
-    return null;
-  };
-
-  const show = async ({ project, src }) => {
-    current = project;
-    img.src = src;
-    if (project.style) img.setAttribute("style", project.style);
-    else img.removeAttribute("style");
-    cover.href = project.href;
-    cover.setAttribute("aria-label", project.name ? `Vai al progetto: ${project.name}` : "Vai al progetto");
-    labelName.textContent = project.name;
-    if (img.decode) await img.decode().catch(() => {});
-  };
-
-  /* --- Swipe verde (stessa curva del riempimento dei pulsanti) --- */
-  const sweep = (from, to, origin) => {
-    wipe.style.transformOrigin = origin;
-    const animation = wipe.animate([{ transform: `scaleY(${from})` }, { transform: `scaleY(${to})` }], {
-      duration: COVERS.wipe,
-      easing: COVERS.easing,
-      fill: "forwards",
-    });
-    return animation.finished.then(() => {
-      wipe.style.transform = `scaleY(${to})`;
-      animation.cancel();
-    });
-  };
-
-  // Svela la copertina: il verde esce verso l'alto
-  const reveal = () => (reducedMotion.matches ? (wipe.style.transform = "scaleY(0)", Promise.resolve()) : sweep(1, 0, "top center"));
-
-  // Prima comparsa: lo stesso swipe di un cambio d'immagine, in un'unica animazione identica a quella
-  // della foto (.home-portrait in style.css: stesso ritardo e stessa durata), così compaiono insieme
-  const entrance = () => {
-    if (reducedMotion.matches) {
-      wipe.style.transform = "scaleY(0)";
-      return Promise.resolve();
-    }
-    // il ritardo si conta dalla comparsa della home (come per la foto), non dall'arrivo dei dati
-    const delay = Math.max(0, COVERS.revealDelay - (performance.now() - homeReadyAt));
-    return coverSwipe(wipe, img, true, { delay }).finished;
-  };
-
-  /* --- Ciclo automatico: un solo timer, mai due cambi sovrapposti --- */
-  // wait: ms da attendere prima del prossimo cambio (di norma l'intervallo pieno)
-  const schedule = (wait = COVERS.interval) => {
-    window.clearTimeout(timer);
-    timer = 0;
-    if (!started || busy || document.hidden || projects.length < 2) return;
-    timer = window.setTimeout(change, wait);
-  };
-
-  const change = async () => {
-    timer = 0;
-    if (busy || document.hidden) return;
-    busy = true;
-    const begun = performance.now();
-    const next = await nextReady();
-    if (next) {
-      if (reducedMotion.matches) {
-        await show(next);
-      } else {
-        await sweep(0, 1, "bottom center"); // il verde entra dal basso e copre l'immagine attuale
-        await show(next); // sotto il verde: immagine, link e nome passano al nuovo progetto
-        await reveal();
-      }
-    }
-    busy = false;
-    // i cambi partono ogni COVERS.interval ms (la durata dello swipe è compresa)
-    schedule(Math.max(0, COVERS.interval - (performance.now() - begun)));
-  };
-
-  /* --- Mouse: scurisce, nome del progetto + "Vai al progetto" vicino al puntatore (il ciclo continua) --- */
-  const label = document.createElement("span");
-  label.className = "home-cover-label";
-  label.setAttribute("aria-hidden", "true");
-  const labelName = document.createElement("span");
-  labelName.className = "home-cover-label-name";
-  const labelAction = document.createElement("span");
-  labelAction.className = "home-cover-label-action";
-  labelAction.textContent = "Vai al progetto";
-  label.append(labelName, labelAction);
-
-  const placeLabel = (event) => {
-    const offset = COVERS.labelOffset;
-    const width = label.offsetWidth;
-    const height = label.offsetHeight;
-    let x = event.clientX + offset;
-    if (x + width > window.innerWidth - 8) x = event.clientX - offset - width; // vicino al bordo passa a sinistra
-    const y = Math.min(event.clientY + offset - height / 2, window.innerHeight - height - 8);
-    label.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
-  };
-
-  cover.addEventListener("pointerenter", (event) => {
-    if (event.pointerType === "touch") return; // sul touch niente hover: il ciclo continua e il link resta attivo
-    hovering = true;
-    if (!label.isConnected) document.body.appendChild(label);
-    placeLabel(event);
-    label.classList.add("is-visible");
-  });
-  cover.addEventListener("pointermove", (event) => {
-    if (hovering) placeLabel(event);
-  });
-  cover.addEventListener("pointerleave", () => {
-    if (!hovering) return;
-    hovering = false;
-    label.classList.remove("is-visible");
-  });
-
-  // Scheda in secondo piano: niente cambi accumulati, si riparte al ritorno
-  document.addEventListener("visibilitychange", () => schedule());
-
-  /* --- Avvio: la prima immagine compare insieme alla home --- */
-  // momento in cui la home compare (body.home-ready): da lì partono sia la foto sia la finestra
-  let homeReadyAt = performance.now();
-  const homeReady = new Promise((resolve) => {
-    if (document.body.classList.contains("home-ready")) {
-      resolve();
-      return;
-    }
-    const observer = new MutationObserver(() => {
-      if (!document.body.classList.contains("home-ready")) return;
-      observer.disconnect();
-      homeReadyAt = performance.now();
-      resolve();
-    });
-    observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-  });
-
-  loadProjects()
-    .then(async (list) => {
-      projects = list;
-      const first = await nextReady();
-      if (!first) return;
-      wipe.style.transform = "scaleY(0)";
-      await show(first);
-      // prima del via la finestra resta vuota (l'animazione d'ingresso la tiene così durante l'attesa)
-      const waiting = reducedMotion.matches ? null : img.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: "forwards" });
-      cover.hidden = false;
-      homeReady.then(async () => {
-        if (waiting) waiting.cancel();
-        await entrance();
-        started = true;
-        schedule();
-      });
-    })
-    .catch(() => {
-      // lavori.html non raggiungibile (es. file aperto senza server): la finestra resta nascosta, la home non cambia
-    });
 });
 
 /* ==========================================================================
@@ -2422,10 +2107,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (src) {
       const img = document.createElement("img");
       img.className = "works-grid-img";
-      img.src = src;
       img.alt = "";
-      img.loading = "lazy";
+      img.loading = "lazy"; // prima di src: altrimenti Firefox e Safari la scaricano comunque subito
       img.decoding = "async";
+      img.src = src;
       frame.append(img);
     } else {
       frame.classList.add("is-empty");
@@ -2471,43 +2156,47 @@ document.addEventListener("DOMContentLoaded", () => {
   const sync = () => toggle.setAttribute("aria-checked", String(isGrid()));
   sync();
 
-  // Passaggio morbido: la vista attuale svanisce, poi la nuova compare (le copertine una dopo l'altra)
-  let switching = null;
-  const views = () => [content.querySelector(".unified-sort"), list, grid];
-  toggle.addEventListener("click", () => {
-    const next = isGrid() ? "list" : "grid";
+  // Passaggio morbido (Motion): la vista attuale svanisce, poi la nuova compare (le copertine una dopo l'altra).
+  // Si può cambiare idea a metà: ogni clic riparte da come si vede la pagina in quel momento.
+  let target = isGrid() ? "grid" : "list";
+  let turn = 0; // passaggio in corso: quelli superati da un nuovo clic non fanno più nulla
+  const views = () => [content.querySelector(".unified-sort"), list, grid].filter(Boolean);
+  const shown = () => views().filter((el) => el.offsetParent !== null);
+  const apply = () => {
+    if (target === "grid") root.dataset.worksView = "grid";
+    else delete root.dataset.worksView;
+    sync();
+  };
+  toggle.addEventListener("click", async () => {
+    target = target === "grid" ? "list" : "grid";
     try {
-      window.localStorage.setItem(KEY, next);
+      window.localStorage.setItem(KEY, target);
     } catch (error) {
       // la scelta vale solo per questa pagina
     }
-    if (switching) switching.forEach((animation) => animation.cancel());
-    const apply = () => {
-      if (next === "grid") root.dataset.worksView = "grid";
-      else delete root.dataset.worksView;
-      sync();
-    };
-    if (reduced) {
+    if (reduced || !window.Motion) {
       apply();
       return;
     }
-    const outgoing = views().filter((el) => el && el.offsetParent !== null);
-    const out = outgoing.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease", fill: "forwards" }));
-    switching = out;
-    toggle.setAttribute("aria-checked", String(next === "grid")); // il quadratino si sposta subito
-    Promise.all(out.map((a) => a.finished)).then(() => {
-      if (switching !== out) return;
-      switching = null;
-      apply();
-      out.forEach((a) => a.cancel());
-      const incoming = next === "grid" ? [...grid.children] : views().slice(0, 2).filter(Boolean);
-      incoming.forEach((el, i) =>
-        el.animate(
-          [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }],
-          { duration: 320, delay: Math.min(i, 12) * 30, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
-        ),
-      );
-    }).catch(() => {});
+    const { animate, stagger } = window.Motion;
+    turn += 1;
+    const mine = turn;
+    toggle.setAttribute("aria-checked", String(target === "grid")); // il quadratino si sposta subito
+    if (isGrid() === (target === "grid")) {
+      animate(shown(), { opacity: 1 }, { duration: 0.16, ease: "easeOut" }); // ripensamento: la vista torna piena
+      return;
+    }
+    await animate(shown(), { opacity: 0 }, { duration: 0.16, ease: "easeOut" });
+    if (mine !== turn) return;
+    apply();
+    views().forEach((el) => animate(el, { opacity: 1 }, { duration: 0 }));
+    const incoming = target === "grid" ? [...grid.children] : shown();
+    if (!incoming.length) return;
+    animate(
+      incoming,
+      { opacity: [0, 1], y: [12, 0] },
+      { duration: 0.32, delay: (i, total) => stagger(0.03)(Math.min(i, 12), total), ease: [0.22, 1, 0.36, 1] },
+    );
   });
 
 });
@@ -2559,4 +2248,17 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("resize", fitBoxes);
     if (document.fonts) document.fonts.ready.then(fitBoxes);
   }
+});
+
+/* ==========================================================================
+   PRIMA COMPARSA
+   Il contenuto resta nascosto (html.is-preparing, messa da js/theme.js) finché tutte le sezioni qui sopra non hanno
+   diviso i testi in lettere e misurato i titoli con il font giusto: così si vede solo l'animazione di comparsa.
+   Deve restare l'ultimo blocco del file. Al massimo 600ms, come l'attesa dei font delle animazioni.
+   ========================================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+  Promise.race([fontsReady, new Promise((resolve) => window.setTimeout(resolve, 600))]).then(() =>
+    window.requestAnimationFrame(() => document.documentElement.classList.remove("is-preparing")),
+  );
 });

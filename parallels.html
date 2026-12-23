@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Parallels — progetto di Alessio Palermo.">
   <title>Parallels — Alessio Palermo</title>
-  <!-- Font principale scaricato subito: i titoli animati aspettano che sia pronto -->
-  <link rel="preload" href="fonts/FunnelDisplay.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- Font scaricati subito: i titoli animati aspettano che siano pronti -->
+  <link rel="preload" href="fonts/FunnelDisplay.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/FunnelSans.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Sfondo animato: scaricato insieme al resto, così è pronto appena compare la pagina -->
+  <link rel="preload" href="js/background.js" as="script">
   <!-- Tema chiaro/scuro scelto dal visitatore: applicato prima di disegnare la pagina (niente lampi) -->
   <script src="js/theme.js"></script>
   <!-- Icona del sito nella scheda del browser (il personaggio della home): SVG, PNG di riserva e icona per iPhone -->
@@ -35,7 +38,7 @@
           <!-- Titolo e immagine di copertina -->
           <header class="project-header">
             <h1 class="works-title">Parallels</h1>
-            <img class="project-cover" src="images/parallels/Copertina/Banner%20sito-01.svg" alt="Copertina del progetto Parallels" style="object-position: 50% 50%; scale: 1.3; transform-origin: 50% 50%; clip-path: inset(11.538% 11.538% 11.538% 11.538%)">
+            <img class="project-cover" src="images/parallels/Copertina/Banner%20sito-01.svg" alt="Copertina del progetto Parallels" width="2000" height="1000" style="object-position: 50% 50%; scale: 1.3; transform-origin: 50% 50%; clip-path: inset(11.538% 11.538% 11.538% 11.538%)">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -67,14 +70,14 @@
         <!-- Immagini segnaposto (le stesse della tesi): sostituire i percorsi con le immagini del progetto -->
         <section class="project-gallery" aria-label="Immagini del progetto">
           <div class="project-gallery-row project-gallery-row--pair" style="--row-width: 70%">
-            <img src="images/parallels/Galleria/img-1256.webp" alt="Parallels" loading="lazy">
-            <img src="images/parallels/Galleria/img-1257.webp" alt="Parallels" loading="lazy" style="object-fit: contain">
+            <img src="images/parallels/Galleria/img-1256.webp" alt="Parallels" width="1300" height="1733" loading="lazy">
+            <img src="images/parallels/Galleria/img-1257.webp" alt="Parallels" width="1300" height="1733" loading="lazy" style="object-fit: contain">
           </div>
           <div class="project-gallery-row project-gallery-row--full" style="--row-width: 70%">
-            <img src="images/parallels/Galleria/screenshot-2026-11-10-10-36-50-137-com-google-android-youtub.webp" alt="Parallels" loading="lazy" style="object-position: 50% 50%; scale: 1.4; transform-origin: 50% 50%; clip-path: inset(14.286% 14.286% 14.286% 14.286%)">
+            <img src="images/parallels/Galleria/screenshot-2026-11-10-10-36-50-137-com-google-android-youtub.webp" alt="Parallels" width="2048" height="1147" loading="lazy" style="object-position: 50% 50%; scale: 1.4; transform-origin: 50% 50%; clip-path: inset(14.286% 14.286% 14.286% 14.286%)">
           </div>
           <div class="project-gallery-row project-gallery-row--full" style="--row-width: 50%">
-            <img src="images/parallels/Galleria/img-1268.webp" alt="Parallels" loading="lazy" style="aspect-ratio: 1 / 1; object-position: 45% 45%">
+            <img src="images/parallels/Galleria/img-1268.webp" alt="Parallels" width="1921" height="2400" loading="lazy" style="aspect-ratio: 1 / 1; object-position: 45% 45%">
           </div>
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->

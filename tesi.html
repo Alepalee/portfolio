@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Il mondo a larghezza fissa — progetto di Alessio Palermo.">
   <title>Il mondo a larghezza fissa — Alessio Palermo</title>
-  <!-- Font principale scaricato subito: i titoli animati aspettano che sia pronto -->
-  <link rel="preload" href="fonts/FunnelDisplay.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- Font scaricati subito: i titoli animati aspettano che siano pronti -->
+  <link rel="preload" href="fonts/FunnelDisplay.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/FunnelSans.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Sfondo animato: scaricato insieme al resto, così è pronto appena compare la pagina -->
+  <link rel="preload" href="js/background.js" as="script">
   <!-- Tema chiaro/scuro scelto dal visitatore: applicato prima di disegnare la pagina (niente lampi) -->
   <script src="js/theme.js"></script>
   <!-- Icona del sito nella scheda del browser (il personaggio della home): SVG, PNG di riserva e icona per iPhone -->
@@ -35,7 +38,7 @@
           <!-- Titolo e immagine di copertina -->
           <header class="project-header">
             <h1 class="works-title">Il mondo a larghezza fissa</h1>
-            <img class="project-cover" src="images/tesi1/Galleria/CopertinaPagina.webp" alt="Copertina del progetto Il mondo a larghezza fissa">
+            <img class="project-cover" src="images/tesi1/Galleria/CopertinaPagina.webp" alt="Copertina del progetto Il mondo a larghezza fissa" width="900" height="963">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -109,25 +112,25 @@
              --center (1 immagine centrata, più stretta), --grid (griglia 2 colonne di tavole) -->
         <section class="project-gallery" aria-label="Immagini del progetto">
           <div class="project-gallery-row project-gallery-row--full" style="--row-width: 70%">
-            <img src="images/tesi1/Galleria/Group%2010.webp" alt="Tesi aperta: dorso, copertina e quarta di copertina" loading="lazy">
+            <img src="images/tesi1/Galleria/Group%2010.webp" alt="Tesi aperta: dorso, copertina e quarta di copertina" width="1107" height="798" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--full">
-            <img src="images/tesi1/Galleria/IMG_0041.webp" alt="Pagine della tesi sfogliate con i caratteri monospaziati" loading="lazy">
+            <img src="images/tesi1/Galleria/IMG_0041.webp" alt="Pagine della tesi sfogliate con i caratteri monospaziati" width="3024" height="4032" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--pair">
-            <img src="images/tesi1/Galleria/IMG_0044.webp" alt="Pagine interne della tesi" loading="lazy" style="aspect-ratio: 2 / 3; object-position: 52% 52%">
-            <img src="images/tesi1/Galleria/IMG_0045.webp" alt="Indice e capitoli della tesi" loading="lazy" style="aspect-ratio: 3 / 4">
+            <img src="images/tesi1/Galleria/IMG_0044.webp" alt="Pagine interne della tesi" width="2400" height="1800" loading="lazy" style="aspect-ratio: 2 / 3; object-position: 52% 52%">
+            <img src="images/tesi1/Galleria/IMG_0045.webp" alt="Indice e capitoli della tesi" width="1800" height="2400" loading="lazy" style="aspect-ratio: 3 / 4">
           </div>
           <div class="project-gallery-row project-gallery-row--center">
-            <img src="images/tesi1/Galleria/Animazione%20tesi.gif" alt="Animazione della copertina della tesi" loading="lazy">
+            <img src="images/tesi1/Galleria/Animazione%20tesi.avif" alt="Animazione della copertina della tesi" width="1600" height="1059" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--grid">
-            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-3.webp" alt="Tavola della tesi 1" loading="lazy">
-            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-4.webp" alt="Tavola della tesi 2" loading="lazy">
-            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-1.webp" alt="Tavola della tesi 3" loading="lazy">
-            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-2.webp" alt="Tavola della tesi 4" loading="lazy">
-            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-5.webp" alt="Tavola della tesi 5" loading="lazy">
-            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-6.webp" alt="Tavola della tesi 6" loading="lazy">
+            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-3.webp" alt="Tavola della tesi 1" width="1200" height="864" loading="lazy">
+            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-4.webp" alt="Tavola della tesi 2" width="1200" height="864" loading="lazy">
+            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-1.webp" alt="Tavola della tesi 3" width="1200" height="864" loading="lazy">
+            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-2.webp" alt="Tavola della tesi 4" width="1200" height="864" loading="lazy">
+            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-5.webp" alt="Tavola della tesi 5" width="1200" height="864" loading="lazy">
+            <img src="images/tesi1/Galleria/Doppie%20+%20Sfumatura-6.webp" alt="Tavola della tesi 6" width="1200" height="864" loading="lazy">
           </div>
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->

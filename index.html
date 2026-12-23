@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Portfolio di Alessio Palermo, editorial e graphic designer.">
   <title>Alessio Palermo — Portfolio</title>
-  <!-- Font principale scaricato subito: i titoli animati aspettano che sia pronto -->
-  <link rel="preload" href="fonts/FunnelDisplay.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- Font scaricati subito: i titoli animati aspettano che siano pronti -->
+  <link rel="preload" href="fonts/FunnelDisplay.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/FunnelSans.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Sfondo animato: scaricato insieme al resto, così è pronto appena compare la pagina -->
+  <link rel="preload" href="js/background.js" as="script">
   <!-- Tema chiaro/scuro scelto dal visitatore: applicato prima di disegnare la pagina (niente lampi) -->
   <script src="js/theme.js"></script>
   <!-- Icona del sito nella scheda del browser (il personaggio della home): SVG, PNG di riserva e icona per iPhone -->

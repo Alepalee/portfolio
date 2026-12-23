@@ -32,8 +32,7 @@
     collapse: 260, // chiusura: il verde si richiude verso la riga (come la fase 1, al contrario)
     waitMax: 4000, // attesa massima del caricamento del progetto prima di rivelarlo comunque
   };
-  const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
-  const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const EASE_IN_OUT = [0.65, 0, 0.35, 1];
   // Pagine principali: dentro la scheda i loro link aprono la pagina vera (non dentro la scheda)
   const MAIN_PAGES = ["", "index.html", "lavori.html", "contatti.html", "curriculum.html", "chisono.html", "admin.html"];
 
@@ -209,16 +208,28 @@
   let frameReady = null; // il progetto è pronto per essere rivelato
   let resolveReady = null;
   let historyPushed = false;
+  let revealing = false; // fase 2 iniziata: la superficie del progetto è (anche in parte) visibile
   let running = []; // animazioni in corso (si fermano se si chiude durante l'apertura)
+  let turn = 0; // apertura in corso: le attese di un'apertura già chiusa non fanno più nulla
 
-  const duration = (ms) => (reducedMotion.matches ? 0 : ms);
-  const animate = (element, keyframes, ms, easing) => {
-    const animation = element.animate(keyframes, { duration: duration(ms), easing, fill: "forwards" });
+  const HIDDEN = "inset(0% 0% 100% 0%)";
+  const FULL = "inset(0% 0% 0% 0%)";
+  const FULL_PX = "inset(0px 0px 0px 0px)";
+
+  // Animazioni con Motion (js/vendor/motion.js). Un fotogramma null = il valore che si vede in quel momento: così
+  // chiudendo a metà apertura il movimento si inverte da lì, senza salti. Senza Motion o con "riduci movimento"
+  // si passa subito al valore finale.
+  const animate = (element, property, keyframes, ms, ease = "linear") => {
+    if (reducedMotion.matches || !window.Motion) {
+      element.style[property] = keyframes[keyframes.length - 1];
+      return Promise.resolve();
+    }
+    const animation = window.Motion.animate(element, { [property]: keyframes }, { duration: ms / 1000, ease });
     running.push(animation);
-    return animation.finished.catch(() => {});
+    return new Promise((resolve) => animation.then(resolve, resolve));
   };
   const stopAll = () => {
-    running.forEach((animation) => animation.cancel());
+    running.forEach((animation) => animation.stop());
     running = [];
   };
 
@@ -250,6 +261,9 @@
   const open = (link) => {
     if (state !== "closed") return;
     state = "opening";
+    revealing = false;
+    turn += 1;
+    const mine = turn;
     origin = link.closest(".unified-project-item, .works-grid-item") || link;
     const url = new URL(link.href, window.location.href);
     url.searchParams.set(SHEET_PARAM, "1");
@@ -268,7 +282,7 @@
     lockScroll(true);
     sheet.hidden = false;
     green.style.clipPath = band();
-    surface.style.clipPath = "inset(0 0 100% 0)";
+    surface.style.clipPath = HIDDEN;
     closeButton.style.opacity = "0";
     if (!historyPushed) {
       history.pushState({ projectSheet: true }, "");
@@ -276,29 +290,27 @@
     }
 
     // Fase 1: il verde sale dalla riga a tutta la scheda
-    animate(scrim, [{ opacity: 0 }, { opacity: 1 }], TEMPI.green, "linear");
-    greenDone = animate(green, [{ clipPath: band() }, { clipPath: "inset(0px 0px 0px 0px)" }], TEMPI.green, EASE_IN_OUT);
+    scrim.style.opacity = "0";
+    animate(scrim, "opacity", [0, 1], TEMPI.green);
+    greenDone = animate(green, "clipPath", [band(), FULL_PX], TEMPI.green, EASE_IN_OUT);
 
     // Fase 2 appena il verde è completo e il progetto è pronto: il nero scende e lo rivela
     const wait = new Promise((resolve) => setTimeout(resolve, TEMPI.waitMax));
     Promise.all([greenDone, Promise.race([frameReady, wait])]).then(() => {
-      if (state !== "opening") return;
+      if (state !== "opening" || mine !== turn) return;
+      revealing = true;
       send("reveal");
-      animate(surface, [{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)" }], TEMPI.reveal, EASE_IN_OUT).then(() => {
-        if (state !== "opening") return;
+      animate(surface, "clipPath", [HIDDEN, FULL], TEMPI.reveal, EASE_IN_OUT).then(() => {
+        if (state !== "opening" || mine !== turn) return;
         state = "open";
-        // valori finali fissati prima di fermare le animazioni (altrimenti tornerebbero a quelli di partenza)
-        surface.style.clipPath = "none";
-        green.style.clipPath = "inset(0px 0px 0px 0px)";
-        closeButton.style.opacity = "1";
-        stopAll();
+        running = [];
         try {
           frame.contentWindow.focus(); // tastiera e rotella scorrono subito il progetto
         } catch (error) {
           closeButton.focus();
         }
       });
-      animate(closeButton, [{ opacity: 0 }, { opacity: 1 }], TEMPI.reveal * 0.5, "linear");
+      animate(closeButton, "opacity", [0, 1], TEMPI.reveal * 0.5);
     });
   };
 
@@ -309,6 +321,7 @@
     sheet.hidden = true;
     green.style.clipPath = "";
     surface.style.clipPath = "";
+    scrim.style.opacity = "";
     closeButton.style.opacity = "";
     root.classList.remove("sheet-pointer-in");
     lockScroll(false);
@@ -320,18 +333,18 @@
 
   const close = () => {
     if (state === "closed" || state === "closing") return;
+    const from = state === "open" ? FULL : null;
     state = "closing";
-    const from = getComputedStyle(surface).clipPath;
     stopAll();
-    surface.style.clipPath = from === "none" ? "inset(0 0 0% 0)" : from;
-    green.style.clipPath = "inset(0px 0px 0px 0px)";
-    animate(closeButton, [{ opacity: 1 }, { opacity: 0 }], TEMPI.hide * 0.5, "linear");
-    // il nero risale e lascia il verde, che si richiude verso la riga
-    animate(surface, [{ clipPath: surface.style.clipPath }, { clipPath: "inset(0 0 100% 0)" }], TEMPI.hide, EASE_IN_OUT)
+    if (revealing) animate(closeButton, "opacity", [null, 0], TEMPI.hide * 0.5);
+    // il nero risale e lascia il verde, che si richiude verso la riga (chiudendo prima che il progetto compaia
+    // non c'è nulla da far risalire: il verde torna subito indietro)
+    const hidden = revealing ? animate(surface, "clipPath", [from, HIDDEN], TEMPI.hide, EASE_IN_OUT) : Promise.resolve();
+    hidden
       .then(() => {
         if (frame) frame.style.visibility = "hidden";
-        animate(scrim, [{ opacity: 1 }, { opacity: 0 }], TEMPI.collapse, "linear");
-        return animate(green, [{ clipPath: "inset(0px 0px 0px 0px)" }, { clipPath: band() }], TEMPI.collapse, EASE_IN_OUT);
+        animate(scrim, "opacity", [null, 0], TEMPI.collapse);
+        return animate(green, "clipPath", [null, band()], TEMPI.collapse, EASE_IN_OUT);
       })
       .then(finishClose);
   };

@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="POV – Points of View — progetto di Alessio Palermo.">
   <title>POV – Points of View — Alessio Palermo</title>
-  <!-- Font principale scaricato subito: i titoli animati aspettano che sia pronto -->
-  <link rel="preload" href="fonts/FunnelDisplay.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- Font scaricati subito: i titoli animati aspettano che siano pronti -->
+  <link rel="preload" href="fonts/FunnelDisplay.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/FunnelSans.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Sfondo animato: scaricato insieme al resto, così è pronto appena compare la pagina -->
+  <link rel="preload" href="js/background.js" as="script">
   <!-- Tema chiaro/scuro scelto dal visitatore: applicato prima di disegnare la pagina (niente lampi) -->
   <script src="js/theme.js"></script>
   <!-- Icona del sito nella scheda del browser (il personaggio della home): SVG, PNG di riserva e icona per iPhone -->
@@ -35,7 +38,7 @@
           <!-- Titolo e immagine di copertina -->
           <header class="project-header">
             <h1 class="works-title">POV –<br>Points of View</h1>
-            <img class="project-cover" src="images/pov/Galleria/pov_marchio_w.png" alt="Copertina del progetto POV – Points of View">
+            <img class="project-cover" src="images/pov/Galleria/pov_marchio_w.webp" alt="Copertina del progetto POV – Points of View" width="1000" height="500">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -86,14 +89,14 @@
         <!-- Immagini segnaposto (le stesse della tesi): sostituire i percorsi con le immagini del progetto -->
         <section class="project-gallery" aria-label="Immagini del progetto">
           <div class="project-gallery-row project-gallery-row--pair">
-            <img src="images/pov/Galleria/pov-01.webp" alt="POV – Points of View" loading="lazy">
-            <img src="images/pov/Galleria/pov-02.webp" alt="POV – Points of View" loading="lazy">
+            <img src="images/pov/Galleria/pov-01.webp" alt="POV – Points of View" width="1800" height="900" loading="lazy">
+            <img src="images/pov/Galleria/pov-02.webp" alt="POV – Points of View" width="1800" height="900" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--grid grid-cols-2" style="--row-width: 100%">
-            <img src="images/pov/Galleria/img-9097-2.webp" alt="POV – Points of View" loading="lazy">
+            <img src="images/pov/Galleria/img-9097-2.webp" alt="POV – Points of View" width="1800" height="1286" loading="lazy">
             <span class="project-gallery-empty" aria-hidden="true"></span>
             <span class="project-gallery-empty" aria-hidden="true"></span>
-            <img src="images/pov/Galleria/img-9098-2.webp" alt="POV – Points of View" loading="lazy">
+            <img src="images/pov/Galleria/img-9098-2.webp" alt="POV – Points of View" width="1800" height="1286" loading="lazy">
           </div>
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->

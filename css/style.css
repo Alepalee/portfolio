@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Funnel Display";
-  src: url("../fonts/FunnelDisplay.ttf") format("truetype");
+  src: url("../fonts/FunnelDisplay.woff2") format("woff2");
   font-style: normal;
   font-weight: 300 800;
   font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
 font-family: "Funnel Sans";
-src: url("../fonts/FunnelSans.ttf") format("truetype");
+src: url("../fonts/FunnelSans.woff2") format("woff2");
 font-style: normal;
 font-weight: 300 800;
 font-display: swap;
@@ -16,25 +16,9 @@ font-display: swap;
 
 @font-face {
 font-family: "Funnel Sans";
-src: url("../fonts/FunnelSans-Italic.ttf") format("truetype");
+src: url("../fonts/FunnelSans-Italic.woff2") format("woff2");
 font-style: italic;
 font-weight: 300 800;
-font-display: swap;
-}
-
-@font-face {
-font-family: "Crimson Text";
-src: url("../fonts/CrimsonText-Regular.ttf") format("truetype");
-font-style: normal;
-font-weight: 400;
-font-display: swap;
-}
-
-@font-face {
-font-family: "Crimson Text";
-src: url("../fonts/CrimsonText-Italic.ttf") format("truetype");
-font-style: italic;
-font-weight: 400;
 font-display: swap;
 }
 
@@ -164,43 +148,8 @@ margin-top: clamp(2rem, 4.9vw, 4.5rem);
 }
 
 /* ==========================================================================
-4. Designer Meta Header (Home / index.html)
-========================================================================== */
-.designer-meta {
-position: absolute;
-inset: 0 0 auto;
-display: flex;
-align-items: center;
-justify-content: center;
-gap: clamp(3rem, 10.55vw, 12rem);
-height: 6.63%;
-font-size: clamp(0.95rem, 1.28vw, 1.5rem);
-font-weight: 400;
-line-height: normal;
-white-space: nowrap;
-}
-
-.designer-meta p {
-margin: 0;
-}
-
-.graphic-role {
-display: flex;
-align-items: center;
-justify-content: center;
-}
-
-.graphic-role sup {
-color: var(--primary-bg-color);
-font-size: 60%;
-font-weight: 400;
-line-height: 0;
-}
-
-/* ==========================================================================
 5. Navigation Bars & Revealed Links (Shared Patterns)
 ========================================================================== */
-.primary-nav,
 .works-mode-header {
 display: flex;
 align-items: center;
@@ -209,7 +158,6 @@ width: 100%;
 height: clamp(4.6rem, 7.04vw, 8rem);
 }
 
-.primary-nav a,
 .works-mode-header a {
 position: relative;
 display: inline-flex;
@@ -229,11 +177,6 @@ opacity: 0;
 transform: scaleX(0);
 }
 
-.primary-nav a {
-transform-origin: left center;
-}
-
-.primary-nav a:last-child,
 .works-mode-header a {
 transform-origin: right center;
 }
@@ -242,12 +185,10 @@ transform-origin: right center;
 transform-origin: left center;
 }
 
-body.home-ready .primary-nav a,
 body.works-content-ready .works-mode-header a {
 animation: box-reveal 300ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
 }
 
-.primary-nav a::before,
 .works-mode-header a::before {
 content: "";
 position: absolute;
@@ -259,36 +200,21 @@ transform-origin: bottom center;
 transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.primary-nav a:hover::before,
-.primary-nav a:focus-visible::before,
 .works-mode-header a:hover::before,
 .works-mode-header a:focus-visible::before {
 transform: scaleY(1);
 }
 
-.primary-nav a:hover,
-.primary-nav a:focus-visible,
 .works-mode-header a:hover,
 .works-mode-header a:focus-visible {
 outline: none;
 }
 
-.primary-nav .works-reveal-copy,
-.primary-nav .animated-copy,
 .works-mode-header .works-reveal-copy {
 position: relative;
 z-index: 1;
 color: var(--secondary-color);
 /*mix-blend-mode: multiply;*/
-}
-
-.primary-nav .about-link {
-max-width: 50%;
-}
-
-.primary-nav .works-trigger {
-width: max-content;
-margin-left: auto;
 }
 
 /* ==========================================================================
@@ -299,7 +225,6 @@ width: 100%;
 /* Immagini nella home (finestra dei progetti e foto): stessa altezza, centrate sul testo della riga.
    Con interlinea 1 le maiuscole vanno da 0.19em (sommità) a 0.875em (linea di base) dall'alto della riga:
    il loro centro, 0.5325em, coincide con il centro dell'immagine. */
---home-image-height: 0.8em;
 --home-image-center: 0.5325em;
 }
 
@@ -315,116 +240,6 @@ font-size: clamp(4.6rem, 7.04vw, 8rem);
 font-weight: 600;
 line-height: 1;
 text-transform: uppercase;
-}
-
-.intro-line,
-.name-line {
-display: flex;
-justify-content: space-between;
-align-items: baseline;
-gap: 0 1em;
-width: 100%;
-}
-
-.intro-line > span:last-child,
-.name-line > span:last-child {
-text-align: right;
-}
-
-.name-line {
-position: relative;
-color: var(--accent);
-}
-
-/* Prima e ultima riga allineate a sinistra (come nel riferimento); la foto chiude l'ultima riga a destra */
-.intro-line--start,
-.name-line {
-justify-content: flex-start;
-gap: 0 0.3em;
-}
-
-/* Stessa altezza e stessa posizione verticale della finestra dei progetti (.home-cover):
-   alta --home-image-height, centrata sul testo della riga */
-.name-line .home-portrait {
-position: relative;
-align-self: flex-start;
-width: var(--home-image-height);
-height: var(--home-image-height);
-margin: calc(var(--home-image-center) - var(--home-image-height) / 2) 0 0 auto;
-}
-
-/* Comparsa della foto: lo stesso swipe verde del cambio immagine nella finestra dei progetti
-   (il verde entra dal basso e copre, la foto appare sotto, il verde esce verso l'alto).
-   Ritardo e durate coincidono con la prima comparsa della finestra (COVERS in script.js):
-   le due immagini compaiono insieme. */
-.name-line .home-portrait::after {
-content: "";
-position: absolute;
-inset: 0;
-background: var(--primary-bg-color);
-transform: scaleY(0);
-transform-origin: bottom center;
-pointer-events: none;
-}
-
-.name-line .home-portrait img {
-opacity: 0;
-}
-
-body.home-ready .name-line .home-portrait::after {
-animation: home-swipe 640ms linear 900ms both;
-}
-
-body.home-ready .name-line .home-portrait img {
-animation: home-swipe-show 640ms linear 900ms both;
-}
-
-@keyframes home-swipe {
-0% {
-transform: scaleY(0);
-transform-origin: bottom center;
-animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-50% {
-transform: scaleY(1);
-transform-origin: bottom center;
-}
-
-50.01% {
-transform: scaleY(1);
-transform-origin: top center;
-animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-100% {
-transform: scaleY(0);
-transform-origin: top center;
-}
-}
-
-/* L'immagine compare solo quando il verde la copre del tutto */
-@keyframes home-swipe-show {
-0%,
-49.99% {
-opacity: 0;
-}
-
-50%,
-100% {
-opacity: 1;
-}
-}
-
-@media (prefers-reduced-motion: reduce) {
-body.home-ready .name-line .home-portrait::after {
-animation: none;
-}
-
-body.home-ready .name-line .home-portrait img {
-opacity: 1;
-animation: none;
-}
 }
 
 /* ---------- Personaggio guida della Home (index.html, animato da script.js) ----------
@@ -511,47 +326,6 @@ cursor: grabbing;
 .introduction {
 position: relative;
 z-index: 1;
-}
-
-.portrait-slot {
-position: absolute;
-top: 0;
-left: 0;
-width: clamp(4.6rem, 9.04vw, 8rem);
-height: clamp(4.6rem, 7.04vw, 8rem);
-overflow: hidden;
-background: var(--secondary-color);
-padding-left: 8px;
-}
-
-.portrait-slot::after {
-content: "";
-position: absolute;
-inset: 0;
-background: var(--primary-bg-color);
-mix-blend-mode: color;
-opacity: 1;
-pointer-events: none;
-transition: opacity 320ms ease;
-}
-
-.portrait-image {
-display: block;
-width: 100%;
-height: 100%;
-object-fit: cover;
-filter: grayscale(1) contrast(1.35);
-transform: scale(1.01);
-transition: filter 320ms ease, transform 320ms ease;
-}
-
-.portrait-slot:hover .portrait-image {
-filter: none;
-transform: scale(1);
-}
-
-.portrait-slot:hover::after {
-opacity: 0;
 }
 
 /* ==========================================================================
@@ -641,7 +415,6 @@ background: var(--accent);
 transition: height 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.unified-project-number,
 .unified-project-meta {
 color: var(--primary-bg-color);
 }
@@ -676,9 +449,7 @@ color: var(--secondary-color);
 height: 100%;
 }
 
-.unified-project-link:hover .unified-project-number,
 .unified-project-link:hover .unified-project-meta,
-.unified-project-link:focus-visible .unified-project-number,
 .unified-project-link:focus-visible .unified-project-meta {
 color: var(--secondary-color);
 }
@@ -780,23 +551,6 @@ transform: translateY(110%);
 
 .letter-space {
 width: 0.28em;
-}
-
-/* Home delays */
-.primary-nav .animated-copy {
---sequence-delay: 390ms;
-}
-
-.intro-line .animated-copy {
---sequence-delay: 650ms;
-}
-
-.intro-line + .intro-line .animated-copy {
---sequence-delay: 765ms;
-}
-
-.name-line .animated-copy {
---sequence-delay: 880ms;
 }
 
 /* Lavori delays */
@@ -940,17 +694,10 @@ body.works-content-exit .works-reveal-letter {
 animation: unified-letter-out 180ms ease forwards;
 }
 
-body.motion-loaded .primary-nav .letter,
 body.works-animation-complete .works-reveal-letter {
 opacity: 1;
 transform: none;
 animation: none;
-}
-
-body.motion-loaded .primary-nav a:hover .letter,
-body.motion-loaded .primary-nav a:focus-visible .letter {
-animation: interactive-letter-reveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-animation-delay: calc(var(--letter-index) * 22ms);
 }
 
 body.works-animation-complete .works-mode-header a:hover .works-reveal-letter,
@@ -1008,21 +755,9 @@ display: flex;
 flex-direction: column;
 }
 
-.designer-meta,
 body:not(.lavori-page) .landing-content,
 body:not(.lavori-page) footer {
 position: static;
-}
-
-.designer-meta {
-justify-content: space-between;
-gap: 1rem;
-height: auto;
-font-size: 0.95rem;
-}
-
-.designer-meta > p:nth-child(2) {
-display: none;
 }
 
 body:not(.lavori-page) .landing-content {
@@ -1036,7 +771,6 @@ flex: 1;
 margin-top: 2rem;
 }
 
-.primary-nav,
 .works-mode-header {
 height: auto;
 }
@@ -1045,7 +779,6 @@ height: auto;
 gap: 16px;
 }
 
-.primary-nav a,
 .works-mode-header a {
 height: auto;
 font-size: clamp(2.5rem, 10vw, 5rem);
@@ -1067,22 +800,6 @@ font-size: clamp(2.7rem, 8.2vw, 5.5rem);
 }
 
 /* "About me" non deve essere tagliato quando la navigazione è più stretta */
-.primary-nav {
-gap: 1rem;
-}
-
-.primary-nav .about-link {
-max-width: none;
-}
-
-.primary-nav a {
-font-size: clamp(2.5rem, 8.6vw, 5rem);
-}
-
-.portrait-slot {
-width: 0.85em;
-height: 0.85em;
-}
 
 .works-title {
 font-size: clamp(2.5rem, 10vw, 5rem);
@@ -1116,28 +833,7 @@ font-size: 0.68rem;
 font-size: clamp(2.5rem, 11vw, 4rem);
 }
 
-.intro-line,
-.name-line {
-flex-direction: column;
-gap: 0;
-}
-
-.intro-line > span:last-child,
-.name-line > span:last-child {
-align-self: flex-end;
-}
-
 /* Prima e ultima riga: le parole vanno a capo restando a sinistra, la foto resta in fondo a destra */
-.intro-line--start,
-.name-line {
-flex-direction: row;
-flex-wrap: wrap;
-gap: 0 0.3em;
-}
-
-.name-line > span.home-portrait {
-align-self: flex-start;
-}
 
 .works-mode-header a {
 font-size: clamp(2rem, 10.5vw, 3.2rem);
@@ -1186,21 +882,7 @@ justify-self: start;
 }
 
 @media (max-width: 520px) {
-.designer-meta {
-align-items: flex-start;
-}
 
-.graphic-role {
-text-align: right;
-}
-
-.primary-nav {
-align-items: flex-start;
-flex-direction: column;
-gap: 0.35rem;
-}
-
-.primary-nav a,
 body.about-page .works-title {
 font-size: clamp(2.75rem, 15.5vw, 4.75rem);
 }
@@ -1211,8 +893,6 @@ font-size: clamp(2.75rem, 15.5vw, 4.75rem);
 11. Prefers Reduced Motion & Fallbacks
 ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-.primary-nav a,
-body.home-ready .primary-nav a,
 .works-mode-header a,
 body.works-content-ready .works-mode-header a {
 animation: none;
@@ -1234,13 +914,6 @@ opacity: 1;
 transform: none;
 }
 
-.portrait-image,
-.portrait-slot::after {
-transition: none;
-}
-
-body.motion-loaded .primary-nav a:hover .letter,
-body.motion-loaded .primary-nav a:focus-visible .letter,
 body.works-animation-complete .works-mode-header a:hover .works-reveal-letter,
 body.works-animation-complete .works-mode-header a:focus-visible .works-reveal-letter,
 body.works-animation-complete .unified-project-link:hover .works-reveal-letter,
@@ -1253,70 +926,6 @@ animation: none;
 UTILITIES & CLASSI CONDIVISE (DRY)
 ========================================================================== */
 
-/* Colore verde primario unico per evidenziature, link e accenti */
-.green-text {
-color: var(--primary-bg-color);
-}
-
-.green-text.is-underlined {
-text-decoration: underline;
-text-underline-offset: -1px;
-text-decoration-thickness: 4px;
-transition: opacity 0.2s ease;
-}
-
-.green-text.is-underlined:hover {
-opacity: 0.8;
-}
-
-/* Badge / Etichette rettangolari verdi condivise */
-.badge-tag {
-display: inline-block;
-background: var(--primary-bg-color);
-color: var(--secondary-color);
-font-family: "Funnel Display", sans-serif;
-font-size: 2.2rem;
-font-weight: 800;
-padding: 0.3rem 0.8rem;
-margin: 0;
-letter-spacing: 0.02em;
-text-transform: uppercase;
-line-height: 1.1;
-}
-
-/* Griglia generica a 2 colonne utilizzata nelle sezioni di testo */
-.two-col-row {
-display: grid;
-grid-template-columns: 320px 1fr;
-gap: 3rem;
-align-items: start;
-}
-
-.col-body {
-font-family: 'Funnel Sans', sans-serif;
-font-size: 1.15rem;
-line-height: 1.6;
-color: var(--tertiary-color);
-}
-
-.col-body p {
-margin: 0 0 1.5rem 0;
-}
-
-.col-body p:last-child {
-margin-bottom: 0;
-}
-
-/* Footer unico del sito */
-.site-footer {
-font-family: 'Funnel Sans', sans-serif;
-font-size: 0.85rem;
-color: rgba(255, 255, 255, 0.6);
-text-align: center;
-padding-top: 2rem;
-}
-
-
 /* ==========================================================================
 PAGINA ABOUT ME
 ========================================================================== */
@@ -1324,15 +933,6 @@ PAGINA ABOUT ME
 body.about-page {
 background-color: var(--secondary-color);
 color: var(--tertiary-color);
-}
-
-.about-canvas {
-min-height: 100vh;
-padding: 2.5rem 4rem;
-display: flex;
-flex-direction: column;
-justify-content: space-between;
-box-sizing: border-box;
 }
 
 .about-header {
@@ -1343,75 +943,11 @@ margin-top: 2rem;
 margin-bottom: 4rem;
 }
 
-.about-title {
-font-family: "Funnel Display", sans-serif;
-font-size: clamp(3.5rem, 8vw, 7.5rem);
-font-weight: 800;
-line-height: 0.9;
-letter-spacing: -0.02em;
-color: var(--tertiary-color);
-margin: 0;
-text-transform: uppercase;
-}
-
-.about-portrait {
-width: 110px;
-height: 110px;
-border-radius: 0;
-overflow: hidden;
-flex-shrink: 0;
-}
-
-.about-portrait img {
-width: 100%;
-height: 100%;
-object-fit: cover;
-filter: grayscale(100%);
-transition: filter 0.4s ease, transform 0.4s ease;
-}
-
-.about-portrait:hover img {
-filter: grayscale(0%);
-transform: scale(1.05);
-}
-
 .about-content {
 display: flex;
 flex-direction: column;
 gap: 3.5rem;
 margin-bottom: 5rem;
-}
-
-.about-lead {
-font-size: 1.65rem;
-font-weight: 700;
-line-height: 1.35;
-letter-spacing: 0.01em;
-text-transform: uppercase;
-}
-
-
-/* ==========================================================================
-MEDIA QUERIES CONDIVISE
-========================================================================== */
-
-@media (max-width: 900px) {
-.about-canvas {
-    padding: 1.5rem 2rem;
-}
-
-.two-col-row {
-    grid-template-columns: 1fr;
-    gap: 1.2rem;
-}
-
-.about-lead {
-    font-size: 1.3rem;
-}
-
-.badge-tag {
-    font-size: 1.8rem;
-}
 }
 
 /* =========================================
@@ -1440,21 +976,6 @@ position: static;
 display: block;
 height: auto;
 padding: 0;
-}
-
-/* Navigazione a blocchi (dimensioni e animazioni ereditate da .primary-nav) */
-.about-nav {
-display: flex;
-justify-content: space-between;
-margin-bottom: 5rem;
-}
-
-.nav-block {
-background-color: var(--tertiary-color);
-color: var(--secondary-color);
-text-transform: uppercase;
-text-decoration: none;
-line-height: 1;
 }
 
 /* Header con titolo e foto */
@@ -1604,10 +1125,6 @@ text-indent: 0;
 @media (max-width: 768px) {
 body.about-page .landing-canvas {
 padding: 24px 0 18px;
-}
-
-.about-nav {
-margin-bottom: 3rem;
 }
 
 .about-hero {
@@ -1834,10 +1351,6 @@ padding-top: 0;
 font-weight: 400;
 }
 
-.project-footer-social {
-position: static;
-}
-
 /* Comparsa allo scroll (classi aggiunte da script.js) */
 .project-reveal {
 opacity: 0;
@@ -1950,9 +1463,7 @@ body.project-page {
 body.lavori-page .works-title,
 body.about-page .works-title,
 body.project-page .works-title,
-body .works-mode-header a,
-body .about-nav a,
-body .about-nav .nav-block {
+body .works-mode-header a {
 font-size: var(--size-title);
 }
 
@@ -2013,7 +1524,6 @@ margin-bottom: 2rem;
 /* =========================================
 TESTI IN VERDE (colore pieno, nessuna sfumatura)
 ========================================= */
-.graphic-role sup,
 .unified-sort-button {
 color: var(--accent);
 }
@@ -2027,7 +1537,6 @@ color: var(--secondary-color);
 .unified-sort-button[aria-sort] {
 color: var(--tertiary-color);
 }
-
 
 /* =========================================
 ANIMAZIONE ELENCO: righe e lettere oltre quelle gia' definite
@@ -2304,12 +1813,10 @@ text-align: left;
 /* Dispositivi touch: niente effetti pensati solo per il mouse.
    Lo stato "premuto" (:active) sostituisce l'hover come feedback al tocco. */
 @media (hover: none) {
-.primary-nav a:hover:not(:focus-visible)::before,
 .works-mode-header a:hover:not(:focus-visible)::before {
 transform: scaleY(0);
 }
 
-.primary-nav a:active::before,
 .works-mode-header a:active::before {
 transform: scaleY(1);
 transition-duration: 80ms;
@@ -2338,7 +1845,6 @@ color: var(--secondary-color);
 }
 
 /* Le lettere non si rianimano al tocco */
-body.motion-loaded .primary-nav a:hover .letter,
 body.works-animation-complete .works-mode-header a:hover .works-reveal-letter,
 body.works-animation-complete .unified-project-link:hover .works-reveal-letter {
 animation: none;
@@ -2479,139 +1985,6 @@ display: none;
 }
 }
 
-/* ==========================================================================
-   HOME — IMMAGINI DEI PROGETTI tra "Portfolio," e "Io sono" (script.js)
-   Lo spazio tra le due parole è occupato da .home-covers (non sposta nulla);
-   la finestra ha proporzioni fisse (--home-image-ratio, come l'anteprima del CMS), è alta
-   --home-image-height (come la foto) ed è centrata nello spazio e sul testo della riga.
-   ========================================================================== */
-.intro-line--covers .home-covers {
-position: relative;
-flex: 1 1 0;
-align-self: stretch;
-min-width: 0;
-margin: 0 -1em; /* annulla lo spazio tra le parole: la misura è quella dello spazio vuoto reale */
-}
-
-/* Proporzioni fisse (--home-image-ratio): il ritaglio è lo stesso su ogni schermo e nell'anteprima del CMS.
-   Alta come la foto; se lo spazio tra le parole è stretto (tablet) si rimpicciolisce mantenendo le proporzioni. */
-.home-cover {
-position: absolute;
-top: var(--home-image-center); /* centrata sul testo della riga e nello spazio tra le parole */
-left: 50%;
-display: block;
-width: min(calc(var(--home-image-height) * var(--home-image-ratio)), 90%);
-aspect-ratio: var(--home-image-ratio);
-transform: translate(-50%, -50%);
-overflow: hidden;
-background: var(--secondary-color);
-}
-
-.home-cover[hidden] {
-display: none;
-}
-
-/* L'immagine riempie sempre tutta la finestra, ritagliata al centro */
-.home-cover-img {
-display: block;
-width: 100%;
-height: 100%;
-object-fit: cover;
-object-position: center;
-}
-
-/* Al passaggio del mouse l'immagine si scurisce appena */
-.home-cover::after {
-content: "";
-position: absolute;
-inset: 0;
-background: var(--secondary-color);
-opacity: 0;
-pointer-events: none;
-transition: opacity 300ms ease;
-}
-
-@media (hover: hover) {
-.home-cover:hover::after {
-opacity: 0.4;
-}
-}
-
-.home-cover:focus-visible {
-outline: 2px solid var(--accent);
-outline-offset: 2px;
-}
-
-.home-cover:focus-visible::after {
-opacity: 0.4;
-}
-
-/* Il pannello verde del cambio: stesso colore e curva del riempimento dei pulsanti */
-.home-cover-wipe {
-position: absolute;
-inset: 0;
-z-index: 1;
-background: var(--primary-bg-color);
-transform: scaleY(0);
-transform-origin: bottom center;
-pointer-events: none;
-}
-
-/* Nome del progetto + "Vai al progetto": segue il puntatore, a lato del cursore personalizzato */
-.home-cover-label {
-position: fixed;
-top: 0;
-left: 0;
-z-index: 2147483000;
-display: flex;
-flex-direction: column;
-gap: 3px;
-padding: 6px 8px 5px;
-color: var(--secondary-color);
-background: var(--accent);
-font-family: "Funnel Sans", sans-serif;
-line-height: 1;
-text-transform: uppercase;
-white-space: nowrap;
-pointer-events: none;
-opacity: 0;
-transition: opacity 160ms ease;
-}
-
-.home-cover-label-name {
-font-family: "Funnel Display", sans-serif;
-font-size: 15px;
-font-weight: 600;
-}
-
-.home-cover-label-action {
-font-size: 10px;
-font-weight: 600;
-letter-spacing: 0.04em;
-}
-
-.home-cover-label.is-visible {
-opacity: 1;
-}
-
-/* Mobile: "Io sono" va a capo a destra; la finestra sta nello spazio libero alla sua sinistra */
-@media (max-width: 620px) {
-.intro-line--covers {
-flex-direction: row;
-flex-wrap: wrap;
-}
-
-.intro-line--covers > span:first-child {
-flex-basis: 100%;
-}
-
-/* base minima: così va a capo insieme a "Io sono" invece di restare (larga zero) dopo "Portfolio," */
-.intro-line--covers .home-covers {
-flex: 1 1 1em;
-margin: 0;
-}
-}
-
 /* =========================================
 NAVIGAZIONE GLOBALE, DECORAZIONE E DIMENSIONI DEL TESTO (tutte le pagine)
 Riferimento: progetto Figma a 1512 × 982 px.
@@ -2672,29 +2045,10 @@ position: relative;
 isolation: isolate;
 }
 
-.site-decoration {
-position: absolute;
-top: 0;
-right: 0;
-z-index: -1;
-display: block;
-/* larga come nel riferimento (812 px su 1512), ma mai più dell'80% dell'altezza della finestra:
-   su schermi più bassi o più larghi del riferimento il testo della home sale, e la decorazione
-   si rimpicciolisce per non toccarlo */
-width: min(calc(812 / 1512 * 100%), 80dvh);
-height: auto;
-aspect-ratio: 812 / 620; /* proporzioni del disegno (viewBox dell'SVG) */
-pointer-events: none;
-user-select: none;
-/* Colore del contorno = colore di accento del sito (il contorno usa stroke="currentColor") */
-color: var(--accent);
-}
-
 /* Testo della home: 120pt nel riferimento (1512px), interlinea invariata (quella di prima, --intro-line).
    Le immagini della riga restano alte e centrate come prima rispetto alla riga. */
 .introduction {
 --intro-line: var(--title-line); /* stessa dimensione dei titoli delle pagine interne */
---home-image-height: calc(var(--intro-line) * 0.8);
 /* centro delle maiuscole: con interlinea più bassa del corpo il testo sale di metà della differenza */
 --home-image-center: calc(0.5325em - (1em - var(--intro-line)) / 2);
 }
@@ -2702,11 +2056,6 @@ color: var(--accent);
 .introduction h1 {
 font-size: calc(var(--intro-line) * var(--display-scale));
 line-height: var(--intro-line);
-}
-
-/* L'asterisco di "Benvenut*" è verde, come nel riferimento (ultima lettera della parola, divisa da script.js) */
-.intro-line--start > span:first-child .letter:last-child {
-color: var(--accent);
 }
 
 /* Titoli delle pagine interne: stessa dimensione del testo della home, interlinea di prima */
@@ -2788,21 +2137,6 @@ body.home-page .landing-content {
 padding-top: 0;
 }
 
-/* "Portfolio," su una riga, finestra delle immagini e "Io sono" sotto (come su smartphone):
-   con il testo più grande non c'è spazio per la finestra sulla stessa riga */
-.intro-line--covers {
-flex-direction: row;
-flex-wrap: wrap;
-}
-
-.intro-line--covers > span:first-child {
-flex-basis: 100%;
-}
-
-.intro-line--covers .home-covers {
-flex: 1 1 1em;
-margin: 0;
-}
 }
 
 /* Footer: testo al 75% della dimensione originale (a metà strada tra l'originale e la metà) */
@@ -2844,15 +2178,6 @@ margin-bottom: -0.2em;
    (0.675em = altezza delle maiuscole di Funnel Display) e centrata su "Alessio Palermo".
    Per cambiarla modifica 1.15. Il margine inferiore negativo tiene la riga alta come prima, così il testo non si sposta. */
 .introduction {
---home-portrait-size: calc(0.675em * 1.15);
---home-portrait-top: calc(var(--home-image-center) - var(--home-portrait-size) / 2);
-}
-
-.name-line .home-portrait {
-width: var(--home-portrait-size);
-height: var(--home-portrait-size);
-margin-top: var(--home-portrait-top);
-margin-bottom: calc(var(--intro-line) - var(--home-portrait-top) - var(--home-portrait-size));
 }
 
 /* Foto di Chi sono: il doppio di prima */
@@ -2872,9 +2197,6 @@ titoli delle pagine (.works-title, .about-title) ed elenco della pagina Lavori
 i testi si vedono come sono scritti nell'HTML / nel CMS (frase normale: prima lettera maiuscola,
 nomi propri e sigle come scritti). Per tornare al tutto maiuscolo cancella questa sezione.
 ========================================= */
-.badge-tag,
-.about-lead,
-.nav-block,
 .about-intro,
 .bg-green,
 .project-intro,
@@ -3055,7 +2377,6 @@ margin-bottom: -0.2em;
 padding-bottom: 0.18em;
 margin-bottom: -0.18em;
 }
-
 
 /* =========================================
 TITOLI GRANDI E COPERTINA ACCANTO AL TITOLO (pagine interne, non la home)
@@ -3426,14 +2747,6 @@ transition: none;
 }
 
 /* =========================================
-HOME — FOTO NASCOSTA (per ora)
-La foto accanto a "Alessio Palermo" non si vede. Per rimetterla: togliere questa regola.
-========================================= */
-body.home-page .home-portrait {
-display: none;
-}
-
-/* =========================================
 PAGINE PROGETTO — RIGA DEI TAG E PRIMA SCHERMATA
 Dati del progetto (<dl class="project-meta">, modificabili dal CMS in "Dati del progetto") come righe orizzontali
 separate da filetti: etichetta piccola + valore verde. Anno e Progetto mostrano solo il valore (.is-value-only,
@@ -3559,26 +2872,6 @@ body.project-page .project-details--specs .project-specs {
 grid-column: 1 / -1;
 justify-self: stretch;
 margin: 0;
-}
-
-/* =========================================
-HOME — "PORTFOLIO," ACCANTO A "IO SONO", ENTRAMBE A DESTRA
-Lo spazio vuoto (.home-covers, la finestra delle immagini, ora spenta) passa a sinistra delle due parole.
-Sotto i 900px "portfolio," è su una riga da sola: va a destra, sopra "io sono".
-========================================= */
-.intro-line--covers > span:first-child {
-text-align: right;
-}
-
-@media (min-width: 901px) {
-.intro-line--covers {
-gap: 0 0.3em;
-}
-
-.intro-line--covers .home-covers {
-order: -1;
-margin: 0;
-}
 }
 
 /* =========================================
@@ -4560,7 +3853,6 @@ body.contact-page .project-specs .text-link:focus-visible {
 outline: none;
 }
 
-
 /* =========================================
 HOME — PRIMA SCHERMATA
 Riga in alto (vi andrebbe il pulsante del tema, per ora spento nella home); "Alessio Palermo" grande su due righe,
@@ -5449,4 +4741,22 @@ flex-direction: column;
 align-items: center;
 text-align: center;
 }
+}
+
+/* =========================================
+PRIMA COMPARSA (js/theme.js e script.js: "PRIMA COMPARSA")
+Finché script.js non ha preparato i testi il contenuto è nascosto (le misure restano valide) e le animazioni sono
+ferme all'inizio. Il pannello del conteggio (.page-loader) sta fuori da .landing-page e resta visibile.
+========================================= */
+html.is-preparing .landing-page,
+html.is-preparing .landing-page * {
+visibility: hidden !important;
+}
+
+html.is-preparing .landing-page,
+html.is-preparing .landing-page::before,
+html.is-preparing .landing-page *,
+html.is-preparing .landing-page *::before,
+html.is-preparing .landing-page *::after {
+animation-play-state: paused !important;
 }

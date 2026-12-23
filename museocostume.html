@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Museo del costume — progetto di Alessio Palermo.">
   <title>Museo del costume — Alessio Palermo</title>
-  <!-- Font principale scaricato subito: i titoli animati aspettano che sia pronto -->
-  <link rel="preload" href="fonts/FunnelDisplay.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- Font scaricati subito: i titoli animati aspettano che siano pronti -->
+  <link rel="preload" href="fonts/FunnelDisplay.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/FunnelSans.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Sfondo animato: scaricato insieme al resto, così è pronto appena compare la pagina -->
+  <link rel="preload" href="js/background.js" as="script">
   <!-- Tema chiaro/scuro scelto dal visitatore: applicato prima di disegnare la pagina (niente lampi) -->
   <script src="js/theme.js"></script>
   <!-- Icona del sito nella scheda del browser (il personaggio della home): SVG, PNG di riserva e icona per iPhone -->
@@ -35,7 +38,7 @@
           <!-- Titolo e immagine di copertina -->
           <header class="project-header">
             <h1 class="works-title">Museo del costume</h1>
-            <img class="project-cover" src="images/museodelcostume/Galleria/museodelcostume-marchio-06.svg" alt="Copertina del progetto Museo del costume">
+            <img class="project-cover" src="images/museodelcostume/Galleria/museodelcostume-marchio-06.svg" alt="Copertina del progetto Museo del costume" width="1191" height="471">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -76,20 +79,20 @@
         <!-- Immagini segnaposto (le stesse della tesi): sostituire i percorsi con le immagini del progetto -->
         <section class="project-gallery" aria-label="Immagini del progetto">
           <div class="project-gallery-row project-gallery-row--center" style="--row-width: 50%">
-            <img src="images/museodelcostume/Galleria/museocostumecover.webp" alt="Immagine segnaposto del progetto" loading="lazy">
+            <img src="images/museodelcostume/Galleria/museocostumecover.webp" alt="Immagine segnaposto del progetto" width="1920" height="1632" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--full" style="--row-width: 50%">
-            <img src="images/museodelcostume/Galleria/mcst2.webp" alt="Immagine segnaposto del progetto" loading="lazy">
+            <img src="images/museodelcostume/Galleria/mcst2.webp" alt="Immagine segnaposto del progetto" width="1920" height="1280" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--full">
-            <img src="images/museodelcostume/Galleria/mcst4.webp" alt="Immagine segnaposto del progetto" loading="lazy">
+            <img src="images/museodelcostume/Galleria/mcst4.webp" alt="Immagine segnaposto del progetto" width="2880" height="1920" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--center" style="--row-width: 40%">
-            <img src="images/museodelcostume/Galleria/applicazioni-marchio-27-27.webp" alt="Museo del costume" loading="lazy">
+            <img src="images/museodelcostume/Galleria/applicazioni-marchio-27-27.webp" alt="Museo del costume" width="1500" height="1445" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--pair" style="--row-width: 56%">
-            <img src="images/museodelcostume/Galleria/manifesto-museo-definitivo.webp" alt="Museo del costume" loading="lazy">
-            <img src="images/museodelcostume/Galleria/manifesto-museo-definitivo2.webp" alt="Museo del costume" loading="lazy">
+            <img src="images/museodelcostume/Galleria/manifesto-museo-definitivo.webp" alt="Museo del costume" width="1200" height="1714" loading="lazy">
+            <img src="images/museodelcostume/Galleria/manifesto-museo-definitivo2.webp" alt="Museo del costume" width="1200" height="1714" loading="lazy">
           </div>
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->

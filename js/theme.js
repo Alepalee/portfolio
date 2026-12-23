@@ -42,6 +42,27 @@
   }
   apply(SCELTA_TEMA && (saved === "light" || saved === "dark") ? saved : DEFAULT);
 
+  // PRIMA COMPARSA SENZA SFARFALLIO: script.js arriva dopo l'HTML e prepara titoli, righe e testi per le animazioni.
+  // Finché non ha finito, il contenuto resta nascosto (html.is-preparing, fine di style.css): altrimenti la pagina si
+  // vedrebbe già completa, sparirebbe e ricomparirebbe animata. Lo mostra script.js ("PRIMA COMPARSA"), o comunque
+  // questo limite di tempo, se script.js non dovesse arrivare.
+  root.classList.add("is-preparing");
+  window.setTimeout(() => root.classList.remove("is-preparing"), 4000);
+
+  // Caricamento iniziale (conteggio 0–100): solo alla prima pagina aperta ogni volta che si apre il sito
+  // (sessionStorage si svuota chiudendo la scheda o il browser) e mai con "riduci movimento". Si decide qui, prima
+  // di disegnare la pagina: più tardi il pannello verde comparirebbe per un istante anche quando va saltato
+  try {
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.sessionStorage.getItem("site-loader-seen") === "true"
+    ) {
+      root.classList.add("skip-home-loader");
+    }
+  } catch (error) {
+    // Il loader funziona anche se sessionStorage non è disponibile
+  }
+
   window.siteTheme = {
     get: () => (root.dataset.theme === "dark" ? "dark" : "light"),
     set(theme) {

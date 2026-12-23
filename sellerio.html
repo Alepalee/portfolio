@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Infografica Sellerio — progetto di Alessio Palermo.">
   <title>Infografica Sellerio — Alessio Palermo</title>
-  <!-- Font principale scaricato subito: i titoli animati aspettano che sia pronto -->
-  <link rel="preload" href="fonts/FunnelDisplay.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- Font scaricati subito: i titoli animati aspettano che siano pronti -->
+  <link rel="preload" href="fonts/FunnelDisplay.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/FunnelSans.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Sfondo animato: scaricato insieme al resto, così è pronto appena compare la pagina -->
+  <link rel="preload" href="js/background.js" as="script">
   <!-- Tema chiaro/scuro scelto dal visitatore: applicato prima di disegnare la pagina (niente lampi) -->
   <script src="js/theme.js"></script>
   <!-- Icona del sito nella scheda del browser (il personaggio della home): SVG, PNG di riserva e icona per iPhone -->
@@ -35,7 +38,7 @@
           <!-- Titolo e immagine di copertina -->
           <header class="project-header">
             <h1 class="works-title">Infografica Sellerio</h1>
-            <img class="project-cover" src="images/sellerio/Galleria/Sellerio_gd3.png" alt="Copertina del progetto Infografica Sellerio">
+            <img class="project-cover" src="images/sellerio/Galleria/Sellerio_gd3.webp" alt="Copertina del progetto Infografica Sellerio" width="1000" height="746">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->

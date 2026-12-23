@@ -267,6 +267,14 @@
   };
 
   /* ---------- Lettura del sorgente HTML ---------- */
+  // Misure dell'immagine (width/height nell'HTML): il browser le riserva lo spazio prima di averla scaricata e la
+  // pagina non salta. Per i file caricati dal CMS le calcola prepareFile.
+  const parseSize = (img) => ({
+    w: parseInt(img.getAttribute("width"), 10) || 0,
+    h: parseInt(img.getAttribute("height"), 10) || 0,
+  });
+  const sizeAttrs = (img) => (img.w && img.h ? ` width="${img.w}" height="${img.h}"` : "");
+
   const parseSource = (html) => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const rows = [...doc.querySelectorAll(".project-gallery > .project-gallery-row")].map((row) => ({
@@ -283,6 +291,7 @@
               alt: img.getAttribute("alt") || "",
               ratio: img.style.aspectRatio || "",
               fit: img.style.objectFit || "",
+              ...parseSize(img),
               ...parseFraming(img.getAttribute("style")), // pos e zoom
             },
       ),
@@ -297,6 +306,7 @@
         ? {
             src: cover.getAttribute("src") || "",
             fit: cover.style.objectFit === "cover" ? "cover" : "", // "" = intera (come da style.css)
+            ...parseSize(cover),
             ...parseFraming(cover.getAttribute("style")),
           }
         : null,
@@ -398,7 +408,7 @@
           .map((img) => {
             if (img.empty) return `${indent}  <span class="project-gallery-empty" aria-hidden="true"></span>`;
             const style = imageStyle(img);
-            return `${indent}  <img src="${escAttr(img.src)}" alt="${escAttr(img.alt)}" loading="lazy"${style ? ` style="${escAttr(style)}"` : ""}>`;
+            return `${indent}  <img src="${escAttr(img.src)}" alt="${escAttr(img.alt)}"${sizeAttrs(img)} loading="lazy"${style ? ` style="${escAttr(style)}"` : ""}>`;
           })
           .join("\n");
         return `${indent}<div class="${rowClass(row)}"${rowStyle}>\n${images}\n${indent}</div>`;
@@ -499,7 +509,8 @@
       if (state.cover) {
         updated = updated.replace(/\bsrc="[^"]*"/, `src="${escAttr(state.cover.src)}"`);
         const style = coverStyle();
-        updated = updated.replace(/\s+style="[^"]*"/, "");
+        updated = updated.replace(/\s+style="[^"]*"/, "").replace(/\s+(?:width|height)="\d+"/g, "");
+        updated = updated.replace(/\s*>$/, `${sizeAttrs(state.cover)}>`);
         if (style) updated = updated.replace(/\s*>$/, ` style="${escAttr(style)}">`);
       }
       return updated;
@@ -1771,6 +1782,19 @@
   };
 
   /* ---------- Preparazione file caricati ---------- */
+  const measureFile = (file) =>
+    new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      const done = () => {
+        URL.revokeObjectURL(url);
+        resolve({ w: image.naturalWidth || 0, h: image.naturalHeight || 0 });
+      };
+      image.onload = done;
+      image.onerror = done;
+      image.src = url;
+    });
+
   const prepareFile = async (file) => {
     const optimizable = /^image\/(jpeg|png|webp)$/.test(file.type);
     const original = new Uint8Array(await file.arrayBuffer());
@@ -1788,13 +1812,13 @@
         bitmap.close();
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
         if (blob && blob.type === "image/webp" && (blob.size < original.length || scale < 1)) {
-          return { bytes: new Uint8Array(await blob.arrayBuffer()), baseName, ext: "webp" };
+          return { bytes: new Uint8Array(await blob.arrayBuffer()), baseName, ext: "webp", w: canvas.width, h: canvas.height };
         }
       } catch (error) {
         /* se la conversione non riesce si carica il file originale */
       }
     }
-    return { bytes: original, baseName, ext: originalExt };
+    return { bytes: original, baseName, ext: originalExt, ...(await measureFile(file)) };
   };
 
   /* ---------- Salvataggio (un unico commit) ---------- */
@@ -1875,6 +1899,8 @@
             shaToPath.set(sha, path);
           }
           item.pendingSrc = encodePath(path);
+          item.w = prepared.w;
+          item.h = prepared.h;
         }
         pending.forEach((item) => {
           item.previousSrc = item.src;

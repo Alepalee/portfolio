@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Teatro Duemila — Ragusa — progetto di Alessio Palermo.">
   <title>Teatro Duemila — Ragusa — Alessio Palermo</title>
-  <!-- Font principale scaricato subito: i titoli animati aspettano che sia pronto -->
-  <link rel="preload" href="fonts/FunnelDisplay.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- Font scaricati subito: i titoli animati aspettano che siano pronti -->
+  <link rel="preload" href="fonts/FunnelDisplay.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/FunnelSans.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Sfondo animato: scaricato insieme al resto, così è pronto appena compare la pagina -->
+  <link rel="preload" href="js/background.js" as="script">
   <!-- Tema chiaro/scuro scelto dal visitatore: applicato prima di disegnare la pagina (niente lampi) -->
   <script src="js/theme.js"></script>
   <!-- Icona del sito nella scheda del browser (il personaggio della home): SVG, PNG di riserva e icona per iPhone -->
@@ -35,7 +38,7 @@
           <!-- Titolo e immagine di copertina -->
           <header class="project-header">
             <h1 class="works-title">Teatro Duemila<br>— Ragusa</h1>
-            <img class="project-cover" src="images/teatro/Galleria/2000-white.svg" alt="Copertina del progetto Teatro Duemila — Ragusa" style="object-position: 50% 50%; scale: 1.18; transform-origin: 50% 50%; clip-path: inset(7.627% 7.627% 7.627% 7.627%)">
+            <img class="project-cover" src="images/teatro/Galleria/2000-white.svg" alt="Copertina del progetto Teatro Duemila — Ragusa" width="1080" height="1080" style="object-position: 50% 50%; scale: 1.18; transform-origin: 50% 50%; clip-path: inset(7.627% 7.627% 7.627% 7.627%)">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -76,16 +79,16 @@
         <!-- Immagini segnaposto (le stesse della tesi): sostituire i percorsi con le immagini del progetto -->
         <section class="project-gallery" aria-label="Immagini del progetto">
           <div class="project-gallery-row project-gallery-row--full" style="--row-width: 50%">
-            <img src="images/teatro/Galleria/locandina-2000.webp" alt="Teatro Duemila — Ragusa" loading="lazy">
+            <img src="images/teatro/Galleria/locandina-2000.webp" alt="Teatro Duemila — Ragusa" width="1684" height="2400" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--grid grid-cols-2" style="--row-width: 50%">
-            <img src="images/teatro/Galleria/1.webp" alt="Teatro Duemila — Ragusa" loading="lazy">
+            <img src="images/teatro/Galleria/1.webp" alt="Teatro Duemila — Ragusa" width="1200" height="1200" loading="lazy">
             <span class="project-gallery-empty" aria-hidden="true"></span>
             <span class="project-gallery-empty" aria-hidden="true"></span>
-            <img src="images/teatro/Galleria/3.webp" alt="Teatro Duemila — Ragusa" loading="lazy">
+            <img src="images/teatro/Galleria/3.webp" alt="Teatro Duemila — Ragusa" width="1200" height="1200" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--full" style="--row-width: 50%">
-            <img src="images/teatro/Galleria/2000.webp" alt="Teatro Duemila — Ragusa" loading="lazy">
+            <img src="images/teatro/Galleria/2000.webp" alt="Teatro Duemila — Ragusa" width="1830" height="2217" loading="lazy">
           </div>
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->
