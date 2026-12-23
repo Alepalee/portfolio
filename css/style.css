@@ -1509,7 +1509,7 @@ margin: 0;
 font-size: clamp(1.4rem, 2.99vw, 3.4rem);
 font-weight: 500;
 line-height: 1;
-text-indent: 20%;
+text-indent: 0; /* senza rientro di paragrafo, come tutti i testi principali */
 text-transform: uppercase;
 }
 
@@ -1747,7 +1747,7 @@ margin: clamp(2.5rem, 7vw, 8rem) 0;
 font-size: clamp(1.1rem, 2.1vw, 2.4rem);
 font-weight: 500;
 line-height: 1;
-text-indent: 4.5vw;
+text-indent: 0; /* senza rientro di paragrafo */
 text-transform: uppercase;
 }
 
@@ -2740,10 +2740,10 @@ body.contact-page .project-hero + .project-intro {
 margin-top: 0;
 }
 
-/* Testo principale di Contatti e Lavori: come quello di Chi sono (rientro della prima riga) */
+/* Testo principale di Contatti e Lavori: come quello di Chi sono (senza rientro) */
 body.contact-page .project-intro,
 body.lavori-page:not(.project-page) .project-intro {
-text-indent: 20%;
+text-indent: 0;
 }
 
 /* Lavori: testo principale (dal CMS) tra il titolo e l'elenco; dal titolo la stessa distanza dell'elenco */
@@ -3621,7 +3621,22 @@ Colonne assegnate in modo esplicito, così anche senza titolo (nessun riquadro v
 Predefinito: titolo a sinistra, testo a destra. "project-details--left": testo a sinistra, titolo a destra.
 Su smartphone (una colonna sola) titolo e testo restano uno sotto l'altro come prima.
 ========================================= */
+/* Titoli verdi dei blocchi di testo: un po' più piccoli dei box verdi (75%) e staccati dal testo accanto */
+body .project-details:not(.project-details--specs) > h2.project-tag {
+font-size: calc(var(--size-label) * 0.75);
+width: fit-content; /* il riquadro verde finisce con la riga più lunga, senza spazio vuoto a destra */
+}
+
+/* Blocchi di testo uno dopo l'altro: più vicini tra loro */
+.project-details:not(.project-details--specs):has(+ .project-details:not(.project-details--specs)) {
+margin-bottom: clamp(2rem, 5vw, 5rem);
+}
+
 @media (min-width: 769px) {
+.project-details:not(.project-details--specs) {
+column-gap: clamp(1.5rem, 3vw, 3.5rem);
+}
+
 .project-details:not(.project-details--specs) > h2 {
 grid-column: 1;
 grid-row: 1;
@@ -4980,7 +4995,7 @@ margin: 0;
 font-size: var(--size-intro);
 font-weight: 500;
 line-height: 1;
-text-indent: 20%;
+text-indent: 0; /* senza rientro di paragrafo */
 text-transform: none;
 overflow-wrap: break-word;
 }

@@ -555,6 +555,27 @@ document.addEventListener("DOMContentLoaded", () => {
           element.closest(".project-intro, .project-details")?.classList.add("has-text-swipe");
         });
 
+      // Titoli verdi dei blocchi di testo: se una riga va a capo da sola il riquadro prenderebbe tutta la colonna;
+      // qui si stringe sulla riga più lunga, così a destra del titolo non resta spazio verde vuoto.
+      // Misure di layout (offset): funzionano anche prima che il titolo compaia.
+      const detailTitles = [...document.querySelectorAll(".project-details:not(.project-details--specs) > h2.project-tag")];
+      const fitDetailTitles = () =>
+        detailTitles.forEach((title) => {
+          title.style.removeProperty("width");
+          const words = [...title.querySelectorAll(".animated-word")];
+          if (!words.length) return;
+          const left = Math.min(...words.map((word) => word.offsetLeft));
+          const right = Math.max(...words.map((word) => word.offsetLeft + word.offsetWidth));
+          const style = getComputedStyle(title);
+          const padding = style.boxSizing === "border-box" ? (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) : 0;
+          if (right > left) title.style.width = `${Math.ceil(right - left + padding)}px`;
+        });
+      if (detailTitles.length) {
+        fitDetailTitles();
+        window.addEventListener("resize", fitDetailTitles);
+        if (document.fonts) document.fonts.ready.then(fitDetailTitles);
+      }
+
       // Righe di dati (riga dei tag sotto il titolo, blocchi di dati tecnici dei progetti, curriculum di Chi sono):
       // come le righe di Contatti, quando entrano nello schermo i filetti si disegnano da sinistra una riga dopo
       // l'altra e, appena tracciato il filetto, le parole della riga salgono dal basso.

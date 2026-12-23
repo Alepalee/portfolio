@@ -67,6 +67,25 @@
     : null;
 
   /* ---------- Utilità DOM ---------- */
+  // Titolo dei blocchi di testo: un "a capo" nel CMS diventa <br> nella pagina (e viceversa)
+  const blockTitleText = (h2) => {
+    if (!h2) return "";
+    const copy = h2.cloneNode(true);
+    copy.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+    return copy.textContent.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+  };
+  const blockTitleLines = (title) => title.split("\n").map((line) => line.trim()).filter(Boolean);
+  const blockTitleHtml = (title) => blockTitleLines(title).map((line) => escHtml(line)).join("<br>");
+  const blockTitleEl = (title) => {
+    const h2 = document.createElement("h2");
+    h2.className = "project-tag";
+    blockTitleLines(title).forEach((line, i) => {
+      if (i) h2.append(document.createElement("br"));
+      h2.append(line);
+    });
+    return h2;
+  };
+
   const $ = (tag, attrs = {}, children = []) => {
     const el = document.createElement(tag);
     Object.entries(attrs).forEach(([key, value]) => {
@@ -304,7 +323,7 @@
             }
           : {
               type: "text",
-              title: (block.querySelector("h2")?.textContent || "").trim(),
+              title: blockTitleText(block.querySelector("h2")),
               text: [...block.querySelectorAll(".project-details-text p")].map(htmlToRich).join("\n\n"),
               // posizione del testo nella pagina: colonna destra (predefinita) o sinistra
               align: block.classList.contains("project-details--left") ? "left" : "right",
@@ -449,7 +468,7 @@
         // senza titolo niente riquadro verde; "--left" = testo nella colonna di sinistra
         return [
           `${indent}<div class="project-details${block.align === "left" ? " project-details--left" : ""}">`,
-          block.title.trim() ? `${indent}  <h2 class="project-tag">${escHtml(block.title.trim())}</h2>` : "",
+          block.title.trim() ? `${indent}  <h2 class="project-tag">${blockTitleHtml(block.title)}</h2>` : "",
           `${indent}  <div class="project-details-text">`,
           paragraphs,
           `${indent}  </div>`,
@@ -641,7 +660,7 @@
               )),
             ])
           : $("div", { class: `project-details${block.align === "left" ? " project-details--left" : ""}` }, [
-          block.title.trim() ? $("h2", { class: "project-tag", text: block.title }) : null,
+          block.title.trim() ? blockTitleEl(block.title) : null,
           $(
             "div",
             { class: "project-details-text" },
@@ -1438,7 +1457,7 @@
             renderContent();
           }, { class: "cms-btn cms-btn--danger" }),
         ]),
-        field("Titolo del blocco", input(block.title, (v) => { block.title = v; }), "Facoltativo: se lo lasci vuoto il blocco non ha il riquadro verde."),
+        field("Titolo del blocco", textarea(block.title, (v) => { block.title = v; }, 2), "Facoltativo: se lo lasci vuoto il blocco non ha il riquadro verde. Vai a capo per spezzare il titolo su più righe."),
         block.type === "specs"
           ? field(
               "Colore dei valori",
