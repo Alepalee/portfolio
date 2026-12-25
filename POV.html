@@ -32,12 +32,13 @@
       </nav>
 
       <section class="landing-content">
-        <!-- Prima schermata: titolo, copertina e dati del progetto (il resto appare scrollando) -->
+        <!-- Colonna sinistra: titolo, dati e descrizione, con le stesse misure in tutti i progetti
+             (style.css, sezione "PAGINE PROGETTO — DUE COLONNE") -->
+        <div class="project-info">
         <div class="project-hero">
-          <!-- Titolo e immagine di copertina -->
+          <!-- Titolo -->
           <header class="project-header">
             <h1 class="works-title">POV –<br>Points of View</h1>
-            <img class="project-cover" src="images/pov/Galleria/pov_marchio_w.webp" alt="Copertina del progetto POV – Points of View" width="1000" height="500">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -63,43 +64,31 @@
 
         <!-- Testo introduttivo (le parti in evidenza vanno in <span class="text-accent">) -->
         <p class="project-intro">
-          Identità visiva per il <span class="text-accent">PRIN</span> (Progetti di Rilevante Interesse Nazionale) vinto dall'Accademia di Belle Arti di Catania come soggetto capofila. <br>In collaborazione con ABACT all'interno del progetto di ricerca si sono collocati come soggetti attuatori il Conservatorio di Musica "Vincenzo Bellini" di Catania e l'Accademia di Belle Arti di URBINO.
+          Identità visiva per il <span class="text-accent">PRIN</span> (Progetti di Rilevante Interesse Nazionale) vinto dall'Accademia di Belle Arti di Catania come capofila, con il Conservatorio "Vincenzo Bellini" di Catania e l'Accademia di Belle Arti di Urbino come soggetti attuatori.<br>La ricerca indaga il rapporto tra pratiche artistiche, autorappresentazione e benessere psicologico nella popolazione studentesca AFAM, aprendo spazi sicuri in cui raccontarsi e collaborare attraverso linguaggi artistici e multimediali.<br>L'identità si fonda sul carattere <span class="text-accent">Scatterplot VF</span>, usato come metafora: ogni punto è un individuo che si disperde e si aggrega nello spazio accademico. La dispersione rappresenta la molteplicità di prospettive e discipline, l'aggregazione il sistema interconnesso della comunità, in cui l'apporto di ciascuno resta riconoscibile.
         </p>
 
-        <!-- Approfondimento: etichetta a sinistra, testo a destra. Duplica il blocco per altre sezioni -->
-        <div class="project-details">
-          <h2 class="project-tag">Altro</h2>
-          <div class="project-details-text">
-            <p>Il progetto si colloca nell’area dell’innovazione sociale e indaga il rapporto tra pratiche artistiche, autorappresentazione e benessere psicologico nella popolazione studentesca AFAM.</p>
-            <p>Gli obiettivi principali del progetto sono: aprire spazi sicuri di autorappresentazione attraverso linguaggi artistici e multimediali, favorire dinamiche collaborative tra studentesse e studenti e generare valore culturale diffuso attraverso la disseminazione dei risultati.</p>
-          </div>
+        <!-- Approfondimento: qui vanno i dati tecnici, se ci sono (.project-details--specs). La descrizione è una sola, sopra -->
+        <!-- Fine delle informazioni -->
         </div>
 
-        <div class="project-details">
-          <h2 class="project-tag">Sull'identità</h2>
-          <div class="project-details-text">
-            <p>Il carattere Scatterplot VF fonda l’identità visiva del<br>progetto attraverso una metafora strutturale: il punto<br>singolo come individuo che si disperde e si aggrega<br>nello spazio accademico.</p>
-            <p>La dispersione dei punti rappresenta la molteplicità di<br>prospettive e discipline; la loro aggregazione restituisce<br>il sistema interconnesso della comunità. Il font, con la<br>sua natura variabile e frammentata, traduce visivamente questo passaggio dalla singolarità alla collettività, mantenendo riconoscibile l’apporto individuale all’interno della dimensione corale.</p>
-          </div>
-        </div>
-
+        <!-- Colonna destra: le immagini, con uno scorrimento separato -->
+        <div class="project-media">
         <!-- Galleria. Classi riga: --full (1 immagine a tutta larghezza), --pair (2 affiancate),
-             --center (1 immagine centrata, più stretta), --grid (griglia 2 colonne di tavole) -->
+             --center (1 immagine centrata, più stretta), --grid (griglia di 2, 3 o 4 colonne) -->
         <!-- Immagini segnaposto (le stesse della tesi): sostituire i percorsi con le immagini del progetto -->
         <section class="project-gallery" aria-label="Immagini del progetto">
           <div class="project-gallery-row project-gallery-row--pair">
             <img src="images/pov/Galleria/pov-01.webp" alt="POV – Points of View" width="1800" height="900" loading="lazy">
             <img src="images/pov/Galleria/pov-02.webp" alt="POV – Points of View" width="1800" height="900" loading="lazy">
           </div>
-          <div class="project-gallery-row project-gallery-row--grid grid-cols-2" style="--row-width: 100%">
+          <div class="project-gallery-row project-gallery-row--pair">
             <img src="images/pov/Galleria/img-9097-2.webp" alt="POV – Points of View" width="1800" height="1286" loading="lazy">
-            <span class="project-gallery-empty" aria-hidden="true"></span>
-            <span class="project-gallery-empty" aria-hidden="true"></span>
             <img src="images/pov/Galleria/img-9098-2.webp" alt="POV – Points of View" width="1800" height="1286" loading="lazy">
           </div>
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->
         <a class="more-works" href="lavori.html">Guarda altri lavori</a>
+        </div>
       </section>
 
       <footer>

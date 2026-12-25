@@ -527,22 +527,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Misura quanto spazio c'è sopra la prima schermata, così occupa esattamente l'altezza della finestra
-    const hero = document.querySelector(".project-hero, .about-hero");
+    const hero = document.querySelector(".contact-page .project-hero, .about-hero");
     if (hero) {
-      // Pagine progetto: la riga dei tag chiude la prima schermata. --hero-bottom = distanza della riga dal fondo
-      // della finestra (uguale a quella della navigazione dal bordo alto), --hero-lead = spazio già presente tra
-      // navigazione e titolo, ripetuto sopra i tag: titolo e copertina restano a metà tra navigazione e tag.
-      // Stile in style.css, sezione "PAGINE PROGETTO — RIGA DEI TAG E PRIMA SCHERMATA".
-      const nav = document.querySelector(".site-nav");
       const measureHero = () => {
         hero.style.removeProperty("--hero-top");
         const top = hero.getBoundingClientRect().top + window.scrollY;
         hero.style.setProperty("--hero-top", `${top}px`);
-        if (nav && document.body.classList.contains("project-page")) {
-          const navBox = nav.getBoundingClientRect();
-          hero.style.setProperty("--hero-bottom", `${Math.max(0, navBox.top + window.scrollY)}px`);
-          hero.style.setProperty("--hero-lead", `${Math.max(0, top - (navBox.bottom + window.scrollY))}px`);
-        }
       };
       measureHero();
       window.addEventListener("resize", measureHero);
@@ -607,6 +597,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (detailTitles.length) {
         fitDetailTitles();
         window.addEventListener("resize", fitDetailTitles);
+        document.addEventListener("project-info-fit", fitDetailTitles); // testi della colonna ridimensionati
         if (document.fonts) document.fonts.ready.then(fitDetailTitles);
       }
 
@@ -656,6 +647,7 @@ document.addEventListener("DOMContentLoaded", () => {
         };
         window.addEventListener("resize", relayoutMeta);
         window.addEventListener("load", relayoutMeta);
+        document.addEventListener("project-info-fit", relayoutMeta);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayoutMeta);
       }
 
@@ -1793,10 +1785,9 @@ document.addEventListener("DOMContentLoaded", () => {
 /* ==========================================================================
    TITOLI A TUTTA LARGHEZZA E COPERTINA ACCANTO AL TITOLO (pagine interne, non la home)
    Progetti: tutti i titoli hanno la stessa dimensione (--title-fit in style.css), ridotta solo se una parola
-   non starebbe nella riga; allineati a sinistra.
-   La larghezza del titolo è divisa in 4 colonne: il titolo nelle prime 3, la copertina nella quarta (alta quanto il titolo).
-   Lavori, Contatti, Curriculum: dimensione --header-fit, a sinistra tra due filetti (style.css).
-   Stile in style.css, sezione "TITOLI GRANDI E COPERTINA ACCANTO AL TITOLO".
+   non starebbe nella riga; al centro della loro colonna.
+   Lavori, Contatti, Curriculum: dimensione --header-fit, tra due filetti (style.css).
+   Stile in style.css, sezione "TITOLI GRANDI".
    L'HTML non cambia (solo classi e stili aggiunti dallo script). Anche nel CMS il layout resta questo:
    quando il CMS riscrive il titolo, le misure si rifanno sul testo nuovo.
    ========================================================================== */
@@ -1808,9 +1799,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const isWord = (el) => /[\p{L}\p{N}]/u.test(el.textContent);
   const header = title.closest(".project-header");
-  const onProjectPage = body.classList.contains("project-page");
-  // riletta ogni volta: il CMS può sostituire l'immagine
-  const getCover = () => (header && onProjectPage ? header.querySelector(".project-cover") : null);
 
   // Riquadri delle parole del titolo: le parole animate (.works-reveal-word) oppure, se il CMS ha riscritto
   // il titolo con testo semplice, le parole misurate direttamente nel testo
@@ -1878,13 +1866,11 @@ document.addEventListener("DOMContentLoaded", () => {
       keep.append(prev, gap, dash);
       space.remove();
     });
-    // Copertina nella 4ª colonna accanto al titolo (posizione e misure solo in style.css)
-    if (getCover()) header.classList.add("has-side-cover");
   };
 
   // Progetti: dimensione --title-fit (style.css) × larghezza della pagina, uguale per tutti i titoli;
   // si riduce solo se una parola da sola non starebbe nella larghezza del titolo.
-  const page = title.closest(".landing-content") || title.parentElement;
+  const page = title.closest(".project-info") || title.closest(".landing-content") || title.parentElement;
   const isProject = body.classList.contains("project-page") && !body.classList.contains("contact-page");
 
   // Lavori, Contatti, Chi sono: stessa dimensione per tutti (--header-fit in style.css × larghezza della
@@ -1907,35 +1893,6 @@ document.addEventListener("DOMContentLoaded", () => {
     title.style.lineHeight = "0.88";
   };
 
-  // Allineamento ottico: ogni lettera ha un piccolo margine vuoto prima del tratto (a 150px circa 10px per la "P"),
-  // quindi il titolo sembrava rientrato rispetto ai riquadri della navigazione e ai tag. La prima lettera di ogni riga
-  // si sposta a sinistra di quel margine, così il tratto parte esattamente dal bordo sinistro del contenuto.
-  const inkCanvas = document.createElement("canvas").getContext("2d");
-  const alignInk = (retried = false) => {
-    const letters = [...title.querySelectorAll(".works-reveal-word")].map((word) => word.querySelector(".works-reveal-letter"));
-    letters.forEach((letter) => letter && letter.style.removeProperty("margin-left"));
-    const style = getComputedStyle(title);
-    const size = parseFloat(style.fontSize) || 0;
-    if (!size || !letters.length) return;
-    const font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
-    // come per la crenatura: si misura solo quando il font è pronto
-    if (document.fonts && !document.fonts.check(font)) {
-      if (retried !== true) document.fonts.load(font).then(() => alignInk(true), () => {});
-      return;
-    }
-    inkCanvas.font = font;
-    const left = title.getBoundingClientRect().left;
-    const scale = zoom();
-    letters.forEach((letter) => {
-      if (!letter) return;
-      // solo le parole che iniziano una riga (attaccate al bordo sinistro del titolo)
-      if (Math.abs(letter.getBoundingClientRect().left - left) > 1 * scale) return;
-      const char = style.textTransform === "uppercase" ? letter.textContent.toUpperCase() : letter.textContent;
-      const bearing = -inkCanvas.measureText(char).actualBoundingBoxLeft; // margine vuoto prima del tratto (px)
-      if (bearing > 0) letter.style.marginLeft = `${(-bearing / size).toFixed(4)}em`;
-    });
-  };
-
   const fit = () => {
     if (!title.classList.contains("is-fitted")) return;
     glueDashes();
@@ -1945,20 +1902,18 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     title.style.removeProperty("font-size");
-    const width = title.clientWidth;
-    if (!width) return;
-    const titleStyle = getComputedStyle(title);
-    const ratio = parseFloat(titleStyle.getPropertyValue("--title-fit")) || 0.079;
-    // --title-fill (schede su telefono): dimensione in proporzione alla larghezza del titolo stesso,
-    // tarata sulla parola più larga di tutti i titoli, così sono tutti uguali e il più lungo riempie la riga
-    const fill = parseFloat(titleStyle.getPropertyValue("--title-fill")) || 0;
-    const target = fill > 0 ? width * fill : page.clientWidth * ratio;
+    if (!title.clientWidth) return;
+    const ratio = parseFloat(getComputedStyle(title).getPropertyValue("--title-fit")) || 0.073;
+    const target = page.clientWidth * ratio;
     title.style.lineHeight = getComputedStyle(title).getPropertyValue("--title-leading").trim() || "0.78";
 
     const overflows = (size) => {
       title.style.fontSize = `${size}px`;
-      const right = title.getBoundingClientRect().right + 0.5;
-      return wordBoxes().some((box) => box.right > right);
+      // spazio disponibile per una parola: la larghezza del titolo senza i margini interni
+      const style = getComputedStyle(title);
+      const inner = title.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+      const limit = inner * zoom() + 0.5;
+      return wordBoxes().some((box) => box.width > limit);
     };
     let size = target;
     if (overflows(size)) {
@@ -1973,7 +1928,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     size = Math.floor(size * 0.995 * 100) / 100;
     title.style.fontSize = `${size}px`;
-    alignInk();
   };
 
   if (!isProject) title.classList.add("is-full-width");
@@ -2061,8 +2015,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ==========================================================================
    LAVORI — VISTA A GRIGLIA (lavori.html)
-   - Selettore Lista / Griglia (stesso linguaggio dell'interruttore del tema, ma orizzontale) al centro della
-     fascia tra titolo ed elenco; su smartphone in alto a destra, sulla riga della navigazione. La scelta resta salvata nel browser (localStorage "works-view"); js/theme.js la applica
+   - Selettore Lista / Griglia (stesso linguaggio dell'interruttore del tema, ma orizzontale) in alto a
+     destra, sulla riga della navigazione. La scelta resta salvata nel browser (localStorage "works-view"); js/theme.js la applica
      subito all'apertura (html[data-works-view="grid"]), così la pagina non mostra prima la lista.
    - La griglia si costruisce dall'elenco esistente (nessun dato duplicato): stesso ordine della lista (anche
      dopo un riordino), stessi link. Immagine: data-grid (immagine alternativa scelta nel CMS) oppure, se manca,
@@ -2148,11 +2102,8 @@ document.addEventListener("DOMContentLoaded", () => {
     '<span class="works-view-text works-view-list" aria-hidden="true">Lista</span>' +
     '<span class="theme-toggle-track works-view-track" aria-hidden="true"><span class="theme-toggle-knob works-view-knob"></span></span>' +
     '<span class="works-view-text works-view-grid" aria-hidden="true">Griglia</span>';
-  // Sopra i 620px sta nella fascia tra titolo ed elenco (o griglia), al centro; su smartphone in alto a destra
-  const wide = window.matchMedia("(min-width: 621px)");
-  const place = () => (wide.matches ? content.prepend(toggle) : page.append(toggle));
-  place();
-  wide.addEventListener("change", place);
+  // In alto a destra, sulla riga della navigazione
+  page.append(toggle);
 
   const isGrid = () => root.dataset.worksView === "grid";
   const sync = () => toggle.setAttribute("aria-checked", String(isGrid()));
@@ -2263,4 +2214,64 @@ document.addEventListener("DOMContentLoaded", () => {
   Promise.race([fontsReady, new Promise((resolve) => window.setTimeout(resolve, 2000))]).then(() =>
     window.requestAnimationFrame(() => document.documentElement.classList.remove("is-preparing")),
   );
+});
+
+/* ==========================================================================
+   PAGINE PROGETTO — CONTROLLO DELLA COLONNA DELLE INFORMAZIONI E COPPIE DI IMMAGINI
+   - Colonna sinistra (.project-info): le misure dei testi sono uguali in tutti i progetti (style.css). Qui si controlla
+     solo se si vede tutta senza scorrere: data-fit sulla colonna ("full" | "scroll"), letto dal CMS.
+   - Coppie: --ratio = proporzioni di ogni immagine, così le due sono alte uguali e lo spazio attorno è sempre lo stesso.
+   Stile in style.css, sezione "PAGINE PROGETTO — DUE COLONNE".
+   ========================================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  const info = document.querySelector(".project-info");
+  const media = document.querySelector(".project-media");
+  if (!info || !media) return;
+  const editing = () => document.body.classList.contains("cms-active");
+
+  const columns = window.matchMedia("(min-width: 769px)"); // sotto c'è una colonna sola, che scorre con la pagina
+
+  const fitInfo = () => {
+    // nel CMS la colonna è alta quanto il testo: si confronta con l'altezza che ha nella scheda (662px su 655px)
+    const room = editing() ? info.clientWidth * (662 / 655) : info.clientHeight;
+    info.dataset.fit = !columns.matches || info.scrollHeight <= room ? "full" : "scroll";
+    document.dispatchEvent(new CustomEvent("project-info-fit"));
+  };
+
+  const setRatios = () =>
+    media.querySelectorAll(".project-gallery-row--pair > *").forEach((item) => {
+      const img = item.matches("img") ? item : item.querySelector("img");
+      if (!img) return;
+      const [w, h = 1] = (img.style.aspectRatio || "").split("/").map(parseFloat);
+      const ratio = w > 0 && h > 0
+        ? w / h
+        : (Number(img.getAttribute("width")) || img.naturalWidth) / (Number(img.getAttribute("height")) || img.naturalHeight);
+      if (ratio > 0 && Number.isFinite(ratio)) item.style.setProperty("--ratio", ratio.toFixed(4));
+    });
+
+  // dopo i ridimensionamenti del titolo (due fotogrammi), che cambia l'altezza della colonna
+  let frame = 0;
+  const schedule = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(fitInfo);
+    });
+  };
+
+  // colonne raggiungibili da tastiera: si scorrono con le frecce
+  media.tabIndex = 0;
+  media.setAttribute("role", "region");
+  media.setAttribute("aria-label", "Immagini del progetto");
+
+  setRatios();
+  fitInfo();
+  schedule();
+  window.addEventListener("load", schedule);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(info);
+  else window.addEventListener("resize", schedule);
+  // CMS: testi riscritti nell'anteprima, immagini aggiunte o spostate
+  new MutationObserver(schedule).observe(info, { childList: true, characterData: true, subtree: true });
+  new MutationObserver(setRatios).observe(media, { childList: true, subtree: true });
+  media.addEventListener("load", setRatios, true); // immagini nuove senza misure nell'HTML
 });

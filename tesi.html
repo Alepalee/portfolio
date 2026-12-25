@@ -32,12 +32,13 @@
       </nav>
 
       <section class="landing-content">
-        <!-- Prima schermata: titolo, copertina e dati del progetto (il resto appare scrollando) -->
+        <!-- Colonna sinistra: titolo, dati e descrizione, con le stesse misure in tutti i progetti
+             (style.css, sezione "PAGINE PROGETTO — DUE COLONNE") -->
+        <div class="project-info">
         <div class="project-hero">
-          <!-- Titolo e immagine di copertina -->
+          <!-- Titolo -->
           <header class="project-header">
             <h1 class="works-title">Il mondo a larghezza fissa</h1>
-            <img class="project-cover" src="images/tesi1/Galleria/CopertinaPagina.webp" alt="Copertina del progetto Il mondo a larghezza fissa" width="900" height="963">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -63,10 +64,10 @@
 
         <!-- Testo introduttivo (le parti in evidenza vanno in <span class="text-accent">) -->
         <p class="project-intro">
-          La tesi esplora l’evoluzione e la progettazione dei <span class="text-accent">caratteri monospaziati</span>, analizzandone lo sviluppo storico e tecnico. Dalle prime forme di scrittura fino all’era digitale, il lavoro indaga come la relazione tra forma, mezzo e tecnologia abbia influenzato la nascita e la diffusione dei caratteri a larghezza fissa.
+          La tesi esplora l'evoluzione e la progettazione dei <span class="text-accent">caratteri monospaziati</span>, analizzandone lo sviluppo storico e tecnico. Dalle prime forme di scrittura fino all'era digitale, il lavoro indaga come la relazione tra forma, mezzo e tecnologia abbia influenzato la nascita e la diffusione dei caratteri a larghezza fissa.<br>La ricerca mette in evidenza le sfide progettuali legate al loro sviluppo, dall'equilibrio visivo alla leggibilità, e osserva come vengono utilizzati nella progettazione grafica contemporanea. Il risultato è una riflessione sul valore dei font monospaziati come <span class="text-accent">sintesi tra funzione ed estetica</span>.
         </p>
 
-        <!-- Approfondimento: etichetta a sinistra, testo a destra. Duplica il blocco per altre sezioni -->
+        <!-- Approfondimento: qui vanno i dati tecnici, se ci sono (.project-details--specs). La descrizione è una sola, sopra -->
         <div class="project-details project-details--specs">
           <dl class="project-meta project-specs">
             <div class="project-meta-item">
@@ -100,17 +101,15 @@
           </dl>
         </div>
 
-        <div class="project-details">
-          <div class="project-details-text">
-            <p>Attraverso l’analisi delle principali tappe storiche e delle caratteristiche tecniche dei monospaziati, la ricerca evidenzia le sfide progettuali legate allo sviluppo di questi caratteri, dal mantenimento dell’equilibrio visivo all’ottenimento di una leggibilità ottimale.</p>
-            <p>Inoltre viene fatta un’analisi su come essi vengano utilizzati nella progettazione grafica contemporanea. Il risultato è una riflessione sul valore dei font monospaziati, come sintesi tra funzione ed estetica.</p>
-          </div>
+        <!-- Fine delle informazioni -->
         </div>
 
+        <!-- Colonna destra: le immagini, con uno scorrimento separato -->
+        <div class="project-media">
         <!-- Galleria. Classi riga: --full (1 immagine a tutta larghezza), --pair (2 affiancate),
-             --center (1 immagine centrata, più stretta), --grid (griglia 2 colonne di tavole) -->
+             --center (1 immagine centrata, più stretta), --grid (griglia di 2, 3 o 4 colonne) -->
         <section class="project-gallery" aria-label="Immagini del progetto">
-          <div class="project-gallery-row project-gallery-row--full" style="--row-width: 70%">
+          <div class="project-gallery-row project-gallery-row--full">
             <img src="images/tesi1/Galleria/Group%2010.webp" alt="Tesi aperta: dorso, copertina e quarta di copertina" width="1107" height="798" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--full">
@@ -120,7 +119,7 @@
             <img src="images/tesi1/Galleria/IMG_0044.webp" alt="Pagine interne della tesi" width="2400" height="1800" loading="lazy" style="aspect-ratio: 2 / 3; object-position: 52% 52%">
             <img src="images/tesi1/Galleria/IMG_0045.webp" alt="Indice e capitoli della tesi" width="1800" height="2400" loading="lazy" style="aspect-ratio: 3 / 4">
           </div>
-          <div class="project-gallery-row project-gallery-row--center">
+          <div class="project-gallery-row project-gallery-row--full">
             <img src="images/tesi1/Galleria/Animazione%20tesi.avif" alt="Animazione della copertina della tesi" width="1600" height="1059" loading="lazy">
           </div>
           <div class="project-gallery-row project-gallery-row--grid">
@@ -134,6 +133,7 @@
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->
         <a class="more-works" href="lavori.html">Guarda altri lavori</a>
+        </div>
       </section>
 
       <footer>

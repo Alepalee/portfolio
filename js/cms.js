@@ -6,7 +6,7 @@
 
    Si possono modificare: nome nell'elenco lavori, anno e tipologia (usati
    dall'ordinamento della pagina Lavori), titolo, dati del progetto, testo introduttivo,
-   blocchi di testo con titolo, copertina e galleria di immagini.
+   dati tecnici e galleria di immagini. Nei progetti la descrizione è una sola.
    Ogni salvataggio è un unico commit nel repository (verificato lato server da GitHub).
 
    Pagine del sito (<body data-cms="page">: Curriculum Vitae, Lavori, Contatti; data-cms="home": Home):
@@ -47,7 +47,6 @@
   const isHome = page.dataset.cms === "home";
   const noun = isProject ? "progetto" : "pagina";
   const gallery = document.querySelector(".project-gallery"); // assente in Home, Chi sono e Lavori
-  const coverEl = document.querySelector(".project-cover");
   // Curriculum Vitae e Home: i blocchi sono righe .about-row dentro .about-grid (nel Curriculum Formazione,
   // Competenze…; nella Home i testi brevi della presentazione), modificabili come i blocchi di testo e di dati
   // tecnici dei progetti (stesso editor)
@@ -65,7 +64,7 @@
     : page.classList.contains("about-page")
     ? { cls: "about-intro", attrs: " data-animate-text", after: /\n([ \t]*)<header class="about-header">[\s\S]*?<\/header>/, previewAfter: ".about-header" }
     : page.classList.contains("project-page")
-    ? { cls: "project-intro", attrs: "", before: /\n([ \t]*)(<!-- Approfondimento|<div class="project-details">|<!-- Galleria|<section\b[^>]*class="project-gallery")/, previewAfter: ".project-hero" }
+    ? { cls: "project-intro", attrs: "", before: /\n([ \t]*)(<!-- Approfondimento|<div class="project-details[ "]|<!-- Fine delle informazioni|<!-- Galleria|<section\b[^>]*class="project-gallery")/, previewAfter: ".project-hero" }
     : page.classList.contains("lavori-page")
     ? { cls: "project-intro", attrs: "", after: /\n([ \t]*)<h1 class="works-title">[\s\S]*?<\/h1>/, previewAfter: ".works-title" }
     : null;
@@ -154,7 +153,6 @@
     categories: [],
     // immagini
     rows: [],
-    cover: null, // { src, file?, blobUrl? }
     // immagine per la home (data-home in lavori.html): un'immagine della galleria (stesso oggetto)
     // oppure un'immagine solo per la home { src, file?, blobUrl? }; null = il progetto non compare nella home
     home: null,
@@ -306,20 +304,11 @@
             },
       ),
     }));
-    const cover = doc.querySelector(".project-cover");
     const title = doc.querySelector(".works-title");
     const intro = INTRO ? doc.querySelector(`.${INTRO.cls}`) : null;
     const homeLines = [...doc.querySelectorAll(".introduction h1 [data-animate-text]")].map((el) => el.textContent.trim());
     return {
       rows,
-      cover: cover
-        ? {
-            src: cover.getAttribute("src") || "",
-            fit: cover.style.objectFit === "cover" ? "cover" : "", // "" = intera (come da style.css)
-            ...parseSize(cover),
-            ...parseFraming(cover.getAttribute("style")),
-          }
-        : null,
       title: title ? htmlToRich(title) : "",
       hasMeta: Boolean(doc.querySelector(".project-meta:not(.project-specs)")),
       meta: [...doc.querySelectorAll(".project-meta:not(.project-specs) .project-meta-item")].map((item) => ({
@@ -355,7 +344,6 @@
   const collectSrcs = () => {
     const srcs = new Set();
     state.rows.forEach((row) => row.images.forEach((img) => img.src && !img.file && srcs.add(img.src)));
-    if (state.cover && state.cover.src && !state.cover.file) srcs.add(state.cover.src);
     if (state.home && state.home.src && !state.home.file) srcs.add(state.home.src);
     if (state.grid && state.grid.src && !state.grid.file) srcs.add(state.grid.src);
     return srcs;
@@ -365,12 +353,12 @@
   // sotto il titolo nella scheda, cioè l'"Immagine nella home") e Galleria (le immagini della pagina, logo accanto al
   // titolo compreso). Le immagini della vista a griglia di Lavori stanno tutte in images/griglia.
   // Le nuove immagini vanno da sole al posto giusto.
-  const ROLE_FOLDERS = { home: "Copertina", gallery: "Galleria", cover: "Galleria" };
+  const ROLE_FOLDERS = { home: "Copertina", gallery: "Galleria" };
   const GRID_FOLDER = "images/griglia";
   const ROLE_NAMES = new Set(["Copertina", "Galleria"]);
   const uploadFolder = (base, role) => (role === "grid" ? GRID_FOLDER : `${base}/${ROLE_FOLDERS[role] || ROLE_FOLDERS.gallery}`);
 
-  // Cartella del progetto proposta per le nuove immagini: quella più usata dalla pagina (copertina inclusa),
+  // Cartella del progetto proposta per le nuove immagini: quella più usata dalla pagina,
   // senza la sottocartella di utilizzo (es. images/tesi1/Galleria → images/tesi1)
   const guessFolder = () => {
     const counts = new Map();
@@ -382,7 +370,6 @@
       const folder = parts.join("/");
       counts.set(folder, (counts.get(folder) || 0) + weight);
     };
-    if (state.cover) add(state.cover.src, 2);
     state.rows.forEach((row) => row.images.forEach((img) => add(img.src)));
     const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
     return best && best[0] !== "images" ? best[0] : `images/${slugify(pageFile.replace(/\.html$/, ""))}`;
@@ -426,9 +413,10 @@
       .join("\n");
 
   // Valori di un dato: separati da virgola nel CMS, un <dd> ciascuno nella pagina.
-  // Un valore può essere un link: [Nome](indirizzo) (la virgola dentro il link non separa i valori).
+  // Un valore può essere un link: [Nome](indirizzo) (la virgola dentro il link non separa i valori,
+  // né quella dei decimali: 148,5x210).
   const metaValues = (value) =>
-    (value.match(/(?:\[[^\]\n]*\]\([^()\s]*\)|[^,])+/g) || []).map((part) => part.trim()).filter(Boolean);
+    (value.match(/(?:\[[^\]\n]*\]\([^()\s]*\)|\d,(?=\d)|[^,])+/g) || []).map((part) => part.trim()).filter(Boolean);
   const tagHtml = (value) => richToHtml(value, { accent: false });
   const tagDd = (value) => {
     const dd = $("dd", { class: "project-tag" });
@@ -513,19 +501,6 @@
       );
     }
 
-    // Copertina (percorso e testo alternativo)
-    next = next.replace(/<img\b[^>]*class="project-cover"[^>]*>/, (tag) => {
-      let updated = tag.replace(/\balt="[^"]*"/, `alt="Copertina del progetto ${escAttr(title)}"`);
-      if (state.cover) {
-        updated = updated.replace(/\bsrc="[^"]*"/, `src="${escAttr(state.cover.src)}"`);
-        const style = coverStyle();
-        updated = updated.replace(/\s+style="[^"]*"/, "").replace(/\s+(?:width|height)="\d+"/g, "");
-        updated = updated.replace(/\s*>$/, `${sizeAttrs(state.cover)}>`);
-        if (style) updated = updated.replace(/\s*>$/, ` style="${escAttr(style)}">`);
-      }
-      return updated;
-    });
-
     // Dati del progetto
     next = next.replace(/(<dl class="project-meta">)([\s\S]*?)(\n([ \t]*)<\/dl>)/, (all, open, inner, close, indent) => {
       const markup = metaMarkup(`${indent}  `);
@@ -568,7 +543,7 @@
       const tail = markup ? end : end + (next.slice(end).match(/^\n[ \t]*\n/) || [""])[0].length - 1;
       next = next.slice(0, start) + markup + next.slice(Math.max(end, tail));
     } else if (state.details.some(blockFilled)) {
-      const anchor = next.match(/\n([ \t]*)(<!-- Galleria|<section\b[^>]*class="project-gallery")/);
+      const anchor = next.match(/\n([ \t]*)(<!-- Fine delle informazioni|<!-- Galleria|<section\b[^>]*class="project-gallery")/);
       if (anchor) {
         const pos = anchor.index + 1;
         next = `${next.slice(0, pos)}${detailsMarkup(anchor[1])}\n\n${anchor[1]}${next.slice(pos + anchor[1].length)}`;
@@ -664,7 +639,7 @@
     }
     if (!gallery) return;
 
-    document.querySelectorAll(".landing-content > .project-details").forEach((el) => el.remove());
+    document.querySelectorAll(".landing-content .project-details").forEach((el) => el.remove());
     const anchor = intro || document.querySelector(".project-hero");
     let after = anchor;
     state.details
@@ -698,34 +673,6 @@
         after.after(el);
         after = el;
       });
-  };
-
-  /* ---------- Copertina: visualizzazione e inquadratura ---------- */
-  const coverStyle = () => {
-    if (!state.cover) return "";
-    const parts = [];
-    if (state.cover.fit === "cover") parts.push("object-fit: cover");
-    const framing = framingStyle(state.cover);
-    if (framing) parts.push(framing);
-    return parts.join("; ");
-  };
-
-  // Posizione predefinita della copertina nel foglio di stile (cambia tra desktop e mobile)
-  let coverDefaultPos = "50% 50%";
-  const readCoverDefault = () => {
-    if (!coverEl) return;
-    const saved = coverEl.getAttribute("style");
-    coverEl.removeAttribute("style");
-    const point = framingPoint(getComputedStyle(coverEl).objectPosition.replace(/\b(left|top)\b/g, "0%").replace(/\b(right|bottom)\b/g, "100%").replace(/\bcenter\b/g, "50%"));
-    coverDefaultPos = `${point.x}% ${point.y}%`;
-    if (saved !== null) coverEl.setAttribute("style", saved);
-  };
-
-  const showCover = () => {
-    if (!coverEl || !state.cover) return;
-    coverEl.src = state.cover.blobUrl || state.cover.src;
-    coverEl.style.objectFit = state.cover.fit === "cover" ? "cover" : "";
-    applyFraming(coverEl, state.cover);
   };
 
   /* ---------- Inquadratura: un solo strumento per tutte le immagini ----------
@@ -1228,7 +1175,7 @@
         sectionTitle("Dimensioni e posizione"),
         $("div", { class: "cms-two" }, [
           field("Disposizione riga", select(Object.entries(LAYOUTS), row.layout, (value) => { setLayout(row, value); refresh(); }, "Disposizione della riga")),
-          field("Larghezza riga", select(WIDTHS.map((w) => [w, w || "Standard"]), row.width, (value) => { row.width = value; refresh(); }, "Larghezza della riga")),
+          field(isProject ? "Larghezza (nella colonna)" : "Larghezza riga", select(WIDTHS.map((w) => [w, w || "Standard"]), row.width, (value) => { row.width = value; refresh(); }, "Larghezza della riga")),
         ]),
         $("div", { class: "cms-move" }, [
           $("span", { text: "Sposta" }),
@@ -1279,6 +1226,25 @@
 
   // Sincronizza l'anno tra l'elenco lavori e il dato "Anno" della pagina
   const yearMetaIndex = () => state.meta.findIndex((item) => /^anno$/i.test(item.label.trim()));
+
+  // Progetti: righe della descrizione nella scheda (al massimo INTRO_MAX_LINES) e colonna visibile senza scorrere
+  const INTRO_MAX_LINES = 14;
+  const showInfoFit = () => {
+    const info = document.querySelector(".project-info");
+    if (!ui.infoFit || !info) return;
+    const intro = info.querySelector(".project-intro");
+    const lines = intro ? Math.ceil(intro.offsetHeight / parseFloat(getComputedStyle(intro).lineHeight)) || 0 : 0;
+    const tooLong = lines > INTRO_MAX_LINES;
+    const scrolls = info.dataset.fit === "scroll";
+    const count = `${lines} ${lines === 1 ? "riga" : "righe"} su ${INTRO_MAX_LINES}`;
+    ui.infoFit.textContent = tooLong
+      ? `⚠ Descrizione: ${count}. Accorciala.`
+      : scrolls
+      ? `⚠ Descrizione: ${count}, ma con questi dati la colonna non si vede tutta: nella scheda bisogna scorrere. Accorcia il testo o togli qualche dato.`
+      : `✓ Descrizione: ${count}. La colonna si vede tutta senza scorrere.`;
+    ui.infoFit.dataset.fit = tooLong || scrolls ? "scroll" : "full";
+  };
+  document.addEventListener("project-info-fit", showInfoFit);
 
   const renderContentPanel = (panel) => {
     const textChanged = () => {
@@ -1424,11 +1390,17 @@
       button("+ Aggiungi dato", () => { state.meta.push({ label: "", value: "" }); textChanged(); renderContent(); }),
     ]);
 
+    // Progetti: una sola descrizione, con le righe contate sotto il campo (misura fatta sull'anteprima)
+    ui.infoFit = isProject ? $("p", { class: "cms-hint cms-fit", role: "status" }) : null;
+    showInfoFit();
+    const introName = isProject ? "Descrizione del progetto" : "Testo principale";
+
     // Testo principale: indipendente dal titolo, si aggiunge, si modifica e si elimina
     const introSection = !INTRO
       ? null
       : state.hasIntro
-      ? section("Testo principale", [
+      ? section(introName, [
+          ui.infoFit,
           field("Testo", richTextarea(state.intro, (v) => { state.intro = v; }, 6), "Metti tra *asterischi* le parti da evidenziare in verde. Vai a capo per una nuova riga. Link: seleziona le parole e premi \"Aggiungi link alla selezione\" (nel testo diventano [parole](indirizzo))."),
           button("Elimina testo principale", () => {
             if (state.intro.trim() && !confirm("Eliminare il testo principale? Il titolo resta com'è.")) return;
@@ -1437,7 +1409,7 @@
             renderContent();
           }, { class: "cms-btn cms-btn--danger" }),
         ])
-      : section("Testo principale", [
+      : section(introName, [
           $("p", { class: "cms-hint", text: isHome ? "Il testo grande con cui inizia la presentazione, sotto la prima schermata." : "Il testo grande sotto il titolo, con lo stesso stile delle altre pagine." }),
           button("+ Aggiungi testo principale", () => {
             state.hasIntro = true;
@@ -1487,6 +1459,8 @@
                 textChanged();
               }, "Colore dei valori"),
             )
+          : isProject
+          ? null // progetti: titolo sopra e testo sotto, i blocchi si affiancano da soli
           : field(
               "Posizione del testo",
               select([["right", "Colonna di destra"], ["left", "Colonna di sinistra"]], block.align === "left" ? "left" : "right", (value) => {
@@ -1501,41 +1475,11 @@
           : [field("Testo", richTextarea(block.text, (v) => { block.text = v; }, 7), "Lascia una riga vuota tra un paragrafo e l'altro. *Asterischi* = verde. Link: seleziona le parole e premi \"Aggiungi link alla selezione\" (nel testo diventano [parole](indirizzo)).")]),
       ]),
     );
-    const detailsSection = !hasBlocks ? null : section(isHome ? "Testi brevi della presentazione" : isAbout ? "Sezioni (Formazione, Competenze…) e dati tecnici" : "Blocchi di testo e dati tecnici", [
+    const detailsSection = !hasBlocks ? null : section(isHome ? "Testi brevi della presentazione" : isAbout ? "Sezioni (Formazione, Competenze…) e dati tecnici" : "Dati tecnici", [
       ...blocks,
-      button("+ Aggiungi blocco di testo", () => { state.details.push({ type: "text", title: "", text: "", align: "right" }); textChanged(); renderContent(); }),
-      button("+ Aggiungi blocco di dati tecnici", () => { state.details.push({ type: "specs", title: "Info", plain: false, items: [{ label: "", value: "" }] }); textChanged(); renderContent(); }),
+      isProject ? null : button("+ Aggiungi blocco di testo", () => { state.details.push({ type: "text", title: "", text: "", align: "right" }); textChanged(); renderContent(); }),
+      button("+ Aggiungi blocco di dati tecnici", () => { state.details.push({ type: "specs", title: isProject ? "" : "Info", plain: false, items: [{ label: "", value: "" }] }); textChanged(); renderContent(); }),
     ]);
-
-    // Copertina
-    const coverSection = coverEl
-      ? section("Copertina", [
-          $("p", { class: "cms-panel-path", text: state.cover && state.cover.file ? `Nuova: ${state.cover.file.name}` : repoPath(state.cover && state.cover.src) || "Nessuna copertina" }),
-          button("Sostituisci copertina…", pickCover),
-          state.cover
-            ? field(
-                "Visualizzazione",
-                select([["", "Intera (adatta)"], ["cover", "Ritaglia (riempi)"]], state.cover.fit === "cover" ? "cover" : "", (value) => {
-                  state.cover.fit = value;
-                  showCover();
-                  markDirty();
-                  renderContent();
-                }, "Visualizzazione della copertina"),
-              )
-            : null,
-          state.cover
-            ? framingEditor({
-                target: state.cover,
-                src: state.cover.blobUrl || state.cover.src,
-                fit: state.cover.fit === "cover" ? "cover" : "contain",
-                ratio: coverEl.clientWidth && coverEl.clientHeight ? `${coverEl.clientWidth} / ${coverEl.clientHeight}` : "",
-                basePos: coverDefaultPos,
-                live: showCover,
-                commit: markDirty,
-              })
-            : null,
-        ])
-      : null;
 
     // Eliminazione del progetto
     const dangerSection = !isProject ? null : section("Elimina progetto", [
@@ -1546,7 +1490,7 @@
     panel.append(
       $("div", { class: "cms-panel-head" }, [$("strong", { text: isProject ? "Testi e dati del progetto" : "Testi della pagina" }), button("Chiudi", closePanel, { class: "cms-btn cms-only-narrow" })]),
       // le sezioni assenti in questa pagina sono null: append() le scriverebbe come testo "null"
-      ...[listingSection, homeSection, gridSection, titleSection, coverSection, metaSection, introSection, detailsSection, dangerSection].filter(Boolean),
+      ...[listingSection, homeSection, gridSection, titleSection, metaSection, introSection, detailsSection, dangerSection].filter(Boolean),
     );
   };
 
@@ -1690,16 +1634,6 @@
       $("p", { class: "cms-hint", text: "Il riquadro tratteggiato è lo spazio di una copertina nella griglia: sotto il 100% l'immagine si rimpicciolisce, sopra il 100% si ingrandisce e può uscire dal riquadro." }),
     ]);
   };
-
-  const pickCover = () =>
-    filePicker(false, ([file]) => {
-      if (state.cover && state.cover.blobUrl) URL.revokeObjectURL(state.cover.blobUrl);
-      // nuova immagine: stessa visualizzazione, inquadratura da capo
-      state.cover = { src: state.cover ? state.cover.src : "", fit: state.cover ? state.cover.fit : "", pos: "", zoom: 1, file, blobUrl: URL.createObjectURL(file) };
-      showCover();
-      markDirty();
-      renderContent();
-    });
 
   /* ---------- Barra degli strumenti ---------- */
   const setStatus = (text, kind = "") => {
@@ -1874,7 +1808,6 @@
       //    utilizzo (uploadFolder); un'immagine della galleria scelta anche per la home resta nella galleria
       const roles = new Map();
       state.rows.forEach((row) => row.images.forEach((img) => img.file && roles.set(img, "gallery")));
-      if (state.cover && state.cover.file) roles.set(state.cover, "cover");
       if (state.home && state.home.file && !roles.has(state.home)) roles.set(state.home, "home");
       if (state.grid && state.grid.file && !roles.has(state.grid)) roles.set(state.grid, "grid");
       pending.push(...roles.keys());
@@ -1935,7 +1868,6 @@
           entry.name = state.listing.name.trim();
           entry.year = state.listing.year.trim();
           entry.category = state.listing.category.trim();
-          if (state.cover && repoPath(state.cover.src)) entry.preview = state.cover.src;
           entry.home = state.home && state.home.src ? state.home.src : "";
           entry.homeStyle = entry.home ? framingStyle(state.homeFraming) : "";
           entry.grid = state.grid && state.grid.src ? state.grid.src : "";
@@ -2038,7 +1970,6 @@
         source: file.text,
         sha: file.sha,
         rows: parsed.rows,
-        cover: parsed.cover,
         title: parsed.title,
         meta: parsed.meta,
         hasMeta: parsed.hasMeta,
@@ -2063,8 +1994,6 @@
       const gridScale = parseInt(entry && entry.gridScale, 10);
       state.gridScale = gridScale >= GRID_SCALE_MIN && gridScale <= GRID_SCALE_MAX ? gridScale : 100;
       state.originalSrcs = collectSrcs();
-      readCoverDefault();
-      showCover();
 
       // Mostra tutto subito (senza le comparse allo scroll) e con i testi del file salvato
       document.querySelectorAll(".project-reveal").forEach((el) => el.classList.add("is-visible"));

@@ -47,19 +47,25 @@ size-adjust: 93.75%;
 --accent: #ffffff; /* verde acido: unico colore di accento del sito */
 --primary-bg-color: var(--accent);
 --primary-solid: var(--accent);
---secondary-color: #31dba0;
+--secondary-color: #0fd791;
 --tertiary-color: #000000;
 /* Impaginazione a filetti (Home, Lavori, Contatti, Curriculum): misure del progetto a 1512px, in proporzione alla larghezza */
 --line: clamp(2px, 0.2646vw, 6px); /* spessore dei filetti: 4px a 1512px */
 --page-top: clamp(1.25rem, 2.58vw, 3.5rem); /* margine sopra la pagina */
 --band-gap: clamp(2rem, 6.61vw, 8.5rem); /* navigazione → titolo e titolo → contenuti: 100px a 1512px */
---row-size: clamp(min(2.2rem, 9.2vw), 5.5556vw, 7.25rem); /* voci grandi (navigazione della home, contatti): 84px a 1512px */
+--row-size: clamp(1.5rem, 3.1746vw, 4.2rem); /* voci grandi (elenco dei Lavori, navigazione della home, contatti): 48px a 1512px; su smartphone più sotto */
 --data-size: clamp(0.95rem, 1.3228vw, 1.75rem); /* righe del curriculum e intestazioni di Lavori: 20px a 1512px */
 color: var(--tertiary-color);
 background: var(--secondary-color);
 font-family: var(--font);
 font-synthesis: none;
 text-rendering: geometricPrecision;
+}
+
+@media (max-width: 620px) {
+:root {
+--row-size: clamp(1.35rem, 6.4vw, 1.9rem);
+}
 }
 
 /* filetti di spessore intero, così sono tutti uguali anche alle larghezze intermedie */
@@ -526,7 +532,7 @@ outline: 2px solid var(--primary-solid);
 outline-offset: 4px;
 }
 
-/* Freccia: prima del testo in "Progetto" (allineato a destra), dopo il testo in "Anno" e "Tipologia" */
+/* Freccia: prima del testo in "Tipologia" (allineata a destra), dopo il testo in "Anno" e "Progetto" */
 .unified-sort-button::before,
 .unified-sort-button::after {
 position: absolute;
@@ -544,13 +550,13 @@ right: 100%;
 margin-right: 0.4em;
 }
 
-.unified-sort-button[data-sort="name"][aria-sort="ascending"]::before,
-.unified-sort-button:not([data-sort="name"])[aria-sort="ascending"]::after {
+.unified-sort-category[aria-sort="ascending"]::before,
+.unified-sort-button:not(.unified-sort-category)[aria-sort="ascending"]::after {
 content: "\2191";
 }
 
-.unified-sort-button[data-sort="name"][aria-sort="descending"]::before,
-.unified-sort-button:not([data-sort="name"])[aria-sort="descending"]::after {
+.unified-sort-category[aria-sort="descending"]::before,
+.unified-sort-button:not(.unified-sort-category)[aria-sort="descending"]::after {
 content: "\2193";
 }
 
@@ -1231,18 +1237,6 @@ text-align: left;
 white-space: normal;
 }
 
-.project-cover {
-/* Box fisso del banner: l'immagine (logo o foto, di qualsiasi proporzione)
-   viene adattata per intero dentro il box, sia in altezza che in larghezza.
-   Per cambiare la dimensione modifica width (larghezza) e height (altezza). */
-flex: 0 0 auto;
-display: block;
-width: 28%;
-height: calc(var(--project-title-size) * 2.8);
-margin-top: 0;
-object-fit: contain;
-object-position: right center;
-}
 
 body.project-page .project-header .works-title {
 flex: 0 1 auto;
@@ -1407,11 +1401,6 @@ body.project-page .works-title {
 max-width: 100%;
 }
 
-.project-cover {
-width: 100%;
-height: clamp(9rem, 45vw, 20rem);
-object-position: left center;
-}
 
 .project-hero {
 min-height: calc(95.8dvh - 9.5rem);
@@ -2437,22 +2426,24 @@ margin-bottom: -0.18em;
 }
 
 /* =========================================
-TITOLI GRANDI E COPERTINA ACCANTO AL TITOLO (pagine interne, non la home)
+TITOLI GRANDI (pagine interne, non la home)
 script.js (sezione "TITOLI A TUTTA LARGHEZZA") aggiunge .is-fitted.
 Lavori, Contatti, Curriculum (.is-full-width): stessa dimensione per tutti (--header-fit), a sinistra tra due filetti.
-Progetti: tutti i titoli hanno la stessa dimensione (--title-fit), allineati a sinistra.
-Pagine progetto: titolo nelle prime 3 colonne su 4, copertina nella quarta, alta quanto il titolo.
+Progetti: tutti i titoli hanno la stessa dimensione (--title-fit), al centro della colonna delle
+informazioni (sezione "PAGINE PROGETTO — DUE COLONNE").
 Con il CMS in modifica (body.cms-active) tutto torna alla disposizione normale.
 ========================================= */
-/* --title-fit: dimensione dei titoli dei progetti in proporzione alla larghezza del contenuto (0.079 = 7,9%):
-   113px con uno schermo largo 1512px (contenuto 1436px), circa 28px su mobile (390px), in proporzione sugli altri.
-   È la più grande con cui la parola più larga ("Monogramma") sta accanto alla copertina.
-   Uguale per tutti; script.js la riduce solo se una parola non starebbe nella riga. */
+/* --title-fit: dimensione dei titoli dei progetti in proporzione alla larghezza della loro colonna (0.0803 = 53px su
+   655px). Uguale per tutti; script.js la riduce solo se una parola non starebbe nella riga. */
 .works-title {
---title-fit: 0.079;
-/* interlinea dei titoli dei progetti: le maiuscole sono alte 0.706 em (80px a 113px), quindi con 0.773
-   tra la base di una riga e la cima delle maiuscole della riga sotto restano 7,5px a 113px (in proporzione sugli altri schermi) */
---title-leading: 0.773;
+--title-fit: 0.0803;
+--title-leading: 0.86; /* interlinea dei titoli su più righe */
+}
+
+@media (max-width: 768px) {
+.works-title {
+--title-fit: 0.078; /* la più grande con cui anche "Monogramma" sta nella riga: così i titoli sono tutti uguali */
+}
 }
 
 body .landing-content .works-title.is-fitted {
@@ -2476,10 +2467,15 @@ body.project-page .project-header.has-fitted-title .works-title {
 max-width: none;
 }
 
-/* Progetti: titolo allineato a sinistra, spazi normali tra le parole */
+/* Progetti: titolo al centro della colonna, spazi normali tra le parole */
 body.project-page .landing-content .works-title.is-fitted {
-text-align: left;
-text-align-last: auto;
+text-align: center;
+text-align-last: center;
+}
+
+/* le parole non si spezzano tra una lettera e l'altra: se una non ci sta, script.js riduce il titolo */
+body.project-page .works-title.is-fitted .works-reveal-word {
+white-space: nowrap;
 }
 
 /* Lavori, Contatti, Curriculum: tutti alla stessa dimensione, --header-fit × larghezza della pagina (181px a 1512px),
@@ -2498,6 +2494,11 @@ color: var(--tertiary-color);
 white-space: normal;
 text-align: left;
 text-align-last: auto;
+}
+
+/* Lavori e Contatti: titolo al centro (il Curriculum resta a sinistra) */
+body.lavori-page .landing-content .works-title.is-full-width {
+text-align: center;
 }
 
 body .works-title.is-full-width::before,
@@ -2546,35 +2547,6 @@ white-space: nowrap;
 .title-gap {
 display: inline-block;
 width: 0.25em;
-}
-
-/* Pagine progetto: la larghezza del titolo è divisa in 4 colonne (separate da --cover-gap).
-   Il titolo occupa al massimo le prime 3; la copertina sta nella quarta: riquadro largo quanto la colonna
-   e alto quanto il titolo, immagine intera dentro il riquadro (o a riempimento, se scelto nel CMS).
-   Il titolo è l'unico elemento nel flusso: l'altezza del riquadro è quella del testo. */
-body.project-page .project-header.has-side-cover {
---cover-gap: clamp(0.75rem, 1.5vw, 1.5rem);
-position: relative;
-}
-
-/* fine della 3ª colonna: 3 colonne + 2 spazi = 75% - 0,25 × spazio */
-body.project-page .landing-content .project-header.has-side-cover .works-title.is-fitted {
-flex: none;
-width: calc(75% - var(--cover-gap) * 0.25);
-}
-
-/* 4ª colonna: larga (100% - 3 spazi) / 4, alta quanto il titolo */
-body.project-page .project-header.has-side-cover .project-cover {
-position: absolute;
-top: 0;
-right: 0;
-width: calc(25% - var(--cover-gap) * 0.75);
-height: 100%;
-max-width: none;
-max-height: none;
-margin: 0;
-object-fit: contain; /* immagine intera (loghi compresi); "riempi" scelto nel CMS la ritaglia (stile sull'immagine) */
-object-position: center;
 }
 
 /* =========================================
@@ -2770,29 +2742,14 @@ transition: none;
 }
 
 /* =========================================
-PAGINE PROGETTO — RIGA DEI TAG E PRIMA SCHERMATA
+PAGINE PROGETTO — RIGA DEI TAG
 Dati del progetto (<dl class="project-meta">, modificabili dal CMS in "Dati del progetto") come righe orizzontali
 separate da filetti: etichetta piccola + valore verde. Anno e Progetto mostrano solo il valore (.is-value-only,
 script.js). Un dato con più valori (più <dd>, es. Gruppo di lavoro) occupa una riga a sé: etichetta a sinistra,
 valori a destra.
-Prima schermata: la riga dei tag finisce sul fondo della finestra, distante dal bordo quanto la navigazione
-dal bordo alto (--hero-bottom); titolo e copertina stanno a metà tra navigazione e tag (--hero-lead).
-Misure da script.js (sezione PAGINE PROGETTO); 100svh = finestra con le barre del browser visibili (mobile).
 ========================================= */
-body.project-page:not(.contact-page) .project-hero {
-justify-content: flex-start;
-min-height: calc(100vh - var(--hero-top, 14vw) - var(--hero-bottom, 2.5vw));
-min-height: calc(100svh - var(--hero-top, 14vw) - var(--hero-bottom, 2.5vw));
-padding-bottom: 0;
-}
-
-body.project-page:not(.contact-page) .project-hero > .project-header {
-margin-top: auto;
-margin-bottom: auto;
-}
-
 body:is(.project-page, .about-page) .project-meta {
---meta-rule: var(--line); /* come tutti i filetti del sito */
+--meta-rule: 2px;
 --meta-size: clamp(0.95rem, 1.45vw, 1.6rem);
 position: relative;
 display: flex;
@@ -2800,7 +2757,7 @@ flex-wrap: wrap;
 justify-content: space-between;
 align-items: stretch;
 gap: 0 clamp(1.25rem, 2.5vw, 3rem);
-margin: var(--hero-lead, 2rem) 0 0;
+margin: 0;
 overflow: hidden; /* taglia i filetti delle righe alla larghezza del contenuto */
 border-bottom: var(--meta-rule) solid var(--tertiary-color);
 font-size: var(--meta-size);
@@ -3003,22 +2960,23 @@ padding-bottom: var(--line);
 border-bottom: 0;
 }
 
-/* parole in Bold come gli altri testi grandi */
+/* stesso peso dei nomi nell'elenco dei Lavori */
 body.contact-page .project-specs .project-tag,
 body.contact-page .project-specs .project-tag * {
 font-family: var(--font) !important; /* !important: vince su css/font.css */
-font-weight: 700;
+font-weight: 600;
 }
 
 body.contact-page .project-specs .project-meta-item {
 flex-basis: 100%;
 flex-wrap: nowrap;
 justify-content: flex-end;
-padding: 0.202em 0 0.048em;
+padding: 0.408em 0 0.197em; /* come le righe dell'elenco dei Lavori */
 }
 
 body.contact-page .project-specs .project-tag {
-margin: 0 0.155em 0 0;
+margin: 0 0.1em 0 0;
+line-height: 1.02;
 text-align: right;
 }
 
@@ -3107,8 +3065,7 @@ in vista Griglia (html[data-works-view="grid"]) intestazioni e lista sono nascos
 ========================================= */
 
 /* --- Selettore Lista / Griglia: come l'interruttore del tema, ma orizzontale ---
-   Smartphone: in alto a destra, sulla riga della navigazione. Schermi più larghi: al centro della fascia tra titolo ed
-   elenco o griglia, la stessa delle intestazioni (più sotto, "Fascia tra titolo ed elenco") */
+   In alto a destra, sulla riga della navigazione */
 .works-view-toggle {
 position: absolute;
 top: calc(var(--page-top) + var(--nav-size) * 0.67); /* centro dei riquadri della navigazione */
@@ -3394,15 +3351,222 @@ margin-top: var(--gallery-stagger);
 }
 
 /* =========================================
-PAGINE PROGETTO — TESTO PRINCIPALE PIÙ GRANDE
-Bandiera a sinistra, il 20% più grande di --size-intro (carattere: css/font.css).
-Per cambiare la dimensione modifica solo il moltiplicatore.
+PAGINE PROGETTO — DUE COLONNE
+A sinistra (.project-info) titolo, dati, dati tecnici e testi; a destra (.project-media) tutte le immagini. Da 769px in
+su ogni colonna scorre per conto suo; sotto, una colonna sola: prima i testi, poi le immagini.
+- Descrizione, dati tecnici e titoli hanno le stesse misure in tutti i progetti: dipendono solo dalla scheda (--info-unit:
+  un centesimo della larghezza della colonna, meno se la finestra è bassa), mai dalla lunghezza dei testi.
+  La descrizione è una sola, al massimo 14 righe: script.js controlla che la colonna si veda senza scorrere.
+- --col-gap: spazio tra le colonne e tra tutte le immagini, qualunque sia il loro formato.
 ========================================= */
-body.project-page:not(.contact-page) .project-intro {
-font-size: calc(var(--size-intro) * 1.2);
-/* il riquadro del testo parte dall'altezza delle maiuscole e finisce sulla linea di base dell'ultima riga:
-   i margini uguali sopra e sotto diventano spazi visivamente uguali (browser senza supporto: come prima) */
+body.project-page:not(.contact-page) {
+--col-gap: 24px;
+}
+
+body.project-page:not(.contact-page) .landing-content {
+display: grid;
+grid-template-columns: minmax(0, 1fr);
+gap: 40px var(--col-gap);
+}
+
+.project-info {
+container-type: inline-size;
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+grid-auto-rows: max-content; /* le righe non si comprimono mai: se il testo è troppo la colonna scorre */
+align-content: start;
+column-gap: var(--col-gap);
+min-width: 0;
+}
+
+.project-info > * {
+--info-unit: 1cqi;
+--info-text: 1.15rem; /* descrizione */
+--info-meta: 0.95rem; /* dati tecnici */
+--info-space: 1.75rem; /* spazio tra titolo, dati e descrizione */
+grid-column: 1 / -1;
+order: 3; /* titolo e dati, dati tecnici, testo principale, altri testi */
+min-width: 0;
+}
+
+.project-media {
+min-width: 0;
+outline: none;
+}
+
+body.project-page:not(.contact-page) .project-hero {
+display: block;
+order: 0;
+min-height: auto;
+padding: 0;
+}
+
+body.project-page:not(.contact-page) .project-info .project-header {
+display: block;
+margin: 0 0 var(--info-space);
+}
+
+body.project-page:not(.contact-page) .project-info .works-title {
+color: var(--accent);
 text-box: trim-both cap alphabetic;
+text-wrap: balance; /* nessuna parola corta da sola sull'ultima riga */
+}
+
+body.project-page:not(.contact-page) .project-info .project-meta {
+--meta-size: var(--info-meta);
+column-gap: 1.25em;
+}
+
+/* più valori su più righe: tutti allineati a destra */
+body.project-page:not(.contact-page) .project-info .project-meta-item:has(dd + dd) {
+justify-content: flex-end;
+}
+
+/* dati tecnici: continuano le righe dei dati (il primo filetto coincide con l'ultimo); con un titolo restano staccati */
+body.project-page:not(.contact-page) .project-info > .project-details--specs {
+order: 1;
+display: block;
+margin: -2px 0 0;
+}
+
+body.project-page:not(.contact-page) .project-info > .project-details--specs:has(> h2) {
+margin-top: calc(var(--info-space) * 0.6);
+}
+
+body.project-page:not(.contact-page) .project-info > .project-intro {
+order: 2;
+margin: var(--info-space) 0 0;
+color: var(--accent);
+font-size: var(--info-text);
+line-height: 1.16;
+text-box: trim-both cap alphabetic;
+}
+
+/* parti in evidenza: nel testo principale, bianco, sono nel colore del testo */
+.project-info > .project-intro .text-accent,
+.project-info > .project-intro .text-link:is(:hover, :focus-visible) {
+color: var(--tertiary-color);
+}
+
+/* blocchi di testo: titolo sopra e testo sotto; due o più blocchi stanno affiancati a coppie */
+body.project-page:not(.contact-page) .project-info > .project-details:not(.project-details--specs) {
+display: block;
+margin: calc(var(--info-space) * 0.75) 0 0;
+}
+
+.project-info:has(> .project-details:not(.project-details--specs) ~ .project-details:not(.project-details--specs))
+> .project-details:not(.project-details--specs) {
+grid-column: span 1;
+}
+
+body.project-page:not(.contact-page) .project-info > .project-details > h2.project-tag {
+margin: 0 0 0.45em;
+font-size: calc(var(--info-text) * 0.88);
+}
+
+body.project-page:not(.contact-page) .project-info .project-details-text {
+padding: 0;
+font-size: calc(var(--info-text) * 0.8);
+line-height: 1.14;
+}
+
+.project-info .project-details-text p {
+margin: 0;
+}
+
+.project-info .project-details-text p + p {
+margin-top: 0.6em;
+}
+
+/* --- immagini: stesso spazio ovunque --- */
+body.project-page:not(.contact-page) .project-gallery,
+body.project-page:not(.contact-page) .project-gallery-row {
+gap: var(--col-gap);
+}
+
+body.project-page:not(.contact-page) .project-gallery-row--grid:not([style*="--row-width"]) {
+width: 100%;
+}
+
+body.project-page:not(.contact-page) .project-gallery-row--center:not([style*="--row-width"]) > * {
+width: 70%;
+}
+
+body.project-page:not(.contact-page) .more-works {
+margin-top: var(--col-gap);
+}
+
+@media (min-width: 621px) {
+/* coppie: larghezze in proporzione al formato (--ratio, script.js), così le due immagini sono alte uguali */
+body.project-page:not(.contact-page) .project-gallery-row--pair {
+display: flex;
+align-items: flex-start;
+}
+
+body.project-page:not(.contact-page) .project-gallery-row--pair > * {
+flex: var(--ratio, 1) 1 0;
+width: 0;
+min-width: 0;
+}
+}
+
+@media (max-width: 768px) {
+body.project-page:not(.contact-page) {
+--col-gap: 16px;
+}
+}
+
+/* --- due scorrimenti separati (non mentre si modifica con il CMS: lì la pagina si vede tutta) --- */
+@media (min-width: 769px) {
+/* misure su una colonna di 655px: descrizione 20px, dati 16px, spazi 38px */
+.project-info > * {
+--info-text: max(13px, 3.06 * var(--info-unit));
+--info-meta: max(11px, 2.48 * var(--info-unit));
+--info-space: calc(5.8 * var(--info-unit));
+}
+
+/* finestra bassa: le misure seguono l'altezza (nella scheda i margini sono 96px, nella pagina ci sono anche menu e footer) */
+body.project-page:not(.contact-page, .cms-active) .project-info > * {
+--info-unit: min(1cqi, (100vh - 152px) / 101);
+}
+
+html.is-sheet body.project-page:not(.contact-page, .cms-active) .project-info > * {
+--info-unit: min(1cqi, (100vh - 96px) / 101);
+}
+
+body.project-page:not(.contact-page) .landing-content {
+grid-template-columns: minmax(0, 655fr) minmax(0, 631fr);
+align-items: start;
+}
+
+body.project-page:not(.contact-page, .cms-active) .landing-canvas {
+box-sizing: border-box;
+height: 100vh;
+height: 100dvh;
+min-height: 0;
+margin: 0 auto;
+padding-top: var(--page-top);
+}
+
+body.project-page:not(.contact-page, .cms-active) .landing-content {
+flex: 1 1 0;
+grid-template-rows: minmax(0, 1fr);
+align-items: stretch;
+min-height: 0;
+margin-top: var(--col-gap);
+}
+
+body.project-page:not(.contact-page, .cms-active) :is(.project-info, .project-media) {
+overflow: hidden auto;
+overscroll-behavior: contain;
+scrollbar-width: none;
+}
+
+body.project-page:not(.contact-page, .cms-active) .landing-canvas > footer {
+flex: none;
+margin: 0;
+padding: 0.9rem 0;
+}
 }
 
 /* =========================================
@@ -3480,32 +3644,32 @@ color: var(--accent);
 /* =========================================
 LAVORI — LISTA
 Sotto il titolo le intestazioni di ordinamento (Progetto / Anno / Tipologia, verdi) e le righe separate da filetti
-(si disegnano da sinistra a destra mentre le lettere salgono): anno e tipologia piccoli a sinistra, nome a destra.
+(si disegnano da sinistra a destra mentre le lettere salgono): anno e tipologia piccoli ai lati (anno a sinistra, tipologia a destra), nome al centro.
 All'hover il riempimento verde sale dal basso e a sinistra del nome compare la freccia orizzontale, rivolta verso il nome.
---works-row-size: dimensione dei nomi (48px a 1512px).
+--row-size (inizio del file): dimensione dei nomi (48px a 1512px).
 ========================================= */
 body.lavori-page:not(.project-page) .works-content {
---works-cols: clamp(4.5rem, 6.35vw, 8rem) clamp(7rem, 11.7vw, 15rem) minmax(0, 1fr); /* anno, tipologia, nome */
+/* anno, nome, tipologia: le colonne ai lati sono uguali, così il nome sta al centro della pagina */
+--works-cols: minmax(clamp(5.5rem, 11.7vw, 15rem), 1fr) minmax(0, auto) minmax(clamp(5.5rem, 11.7vw, 15rem), 1fr);
 margin-top: 0;
 padding-top: 0;
 }
 
 /* --- righe --- */
 body.lavori-page:not(.project-page) .unified-project-list {
---works-row-size: clamp(1.5rem, 3.1746vw, 4.2rem);
 position: relative;
 padding-bottom: var(--line);
 }
 
 body.lavori-page:not(.project-page) .unified-project-link {
 grid-template-columns: var(--works-cols);
-grid-template-areas: "year category name";
+grid-template-areas: "year name category";
 column-gap: 1.587vw;
 align-items: center;
 min-height: 0;
 padding: 0.408em 0.1em 0.197em;
 color: var(--tertiary-color);
-font-size: var(--works-row-size);
+font-size: var(--row-size);
 line-height: 1.02;
 }
 
@@ -3517,10 +3681,10 @@ font-weight: 600;
 body.lavori-page:not(.project-page) .unified-project-name {
 position: relative;
 grid-area: name;
-justify-self: end;
+justify-self: center;
 overflow: visible;
 color: var(--accent); /* all'hover, sul riempimento accent, diventa del colore del testo */
-text-align: right;
+text-align: center;
 white-space: normal;
 transition: color 180ms ease;
 }
@@ -3545,8 +3709,8 @@ text-align: left;
 
 body.lavori-page:not(.project-page) .unified-project-category {
 grid-area: category;
-justify-self: start;
-text-align: left;
+justify-self: end;
+text-align: right;
 }
 
 /* filetto sopra ogni riga (era la base del riempimento verde) e filetto finale sotto la lista */
@@ -3670,12 +3834,18 @@ font-weight: 500;
 line-height: 1;
 }
 
-body.lavori-page:not(.project-page) .unified-sort-year,
-body.lavori-page:not(.project-page) .unified-sort-category {
+body.lavori-page:not(.project-page) .unified-sort-year {
+grid-area: 1 / 1;
 justify-self: start;
 }
 
 body.lavori-page:not(.project-page) .unified-sort-button[data-sort="name"] {
+grid-area: 1 / 2;
+justify-self: center;
+}
+
+body.lavori-page:not(.project-page) .unified-sort-category {
+grid-area: 1 / 3;
 justify-self: end;
 }
 
@@ -3689,32 +3859,11 @@ display: contents;
 display: none;
 }
 
-/* --- Fascia tra titolo ed elenco: intestazioni ai lati e selettore Lista / Griglia al centro. In vista Griglia,
-   al posto delle intestazioni, "Ordina per" a sinistra: stessa altezza, così il selettore non si sposta --- */
+/* --- Fascia tra titolo ed elenco: in vista Griglia, al posto delle intestazioni, "Ordina per" a sinistra --- */
 @media (min-width: 621px) {
 body.lavori-page:not(.project-page) .works-content {
 display: grid;
 grid-template-columns: minmax(0, 1fr);
-}
-
-.works-content > .works-view-toggle,
-body.lavori-page:not(.project-page) .works-content > .unified-sort {
-grid-area: 1 / 1;
-}
-
-.works-content > .works-view-toggle {
-position: relative;
-z-index: 5; /* sopra la fascia di "Ordina per" */
-inset: auto;
-place-self: center;
-transform: none;
-}
-
-/* area da cliccare più grande del disegno */
-.works-content > .works-view-toggle::before {
-content: "";
-position: absolute;
-inset: -0.6rem -0.75rem;
 }
 
 html[data-works-view="grid"] body.lavori-page:not(.project-page) .works-content > .unified-sort {
@@ -3824,10 +3973,6 @@ margin-top: 0;
 
 /* smartphone: nome al centro; sotto, anno e tipologia separati da un trattino lungo */
 @media (max-width: 620px) {
-body.lavori-page:not(.project-page) .unified-project-list {
---works-row-size: clamp(1.35rem, 6.4vw, 1.9rem);
-}
-
 body.lavori-page:not(.project-page) .unified-project-link {
 display: flex;
 flex-wrap: wrap;
@@ -4048,13 +4193,13 @@ body.home-page .home-topbar:empty {
 display: none;
 }
 
-/* HOME — ICONA: al centro dello spazio tra la navigazione e "Su di me". Lo spazio è 195px a 1512px, ma si riduce
-   nelle finestre basse perché "Su di me" resti nella prima schermata; l'icona ne occupa il 68% in altezza. */
+/* HOME — ICONA: al centro dello spazio tra la navigazione e "Su di me". Lo spazio è 275px a 1512px, ma si riduce
+   nelle finestre basse perché "Su di me" resti nella prima schermata; l'icona ne occupa il 68%, al massimo 8.72vw. */
 body.home-page .home-icon {
 display: flex;
 align-items: center;
 justify-content: center;
-height: clamp(2.5rem, 100dvh - 46.4vw, 12.83vw);
+height: clamp(2.5rem, 100dvh - 41vw, 18.2vw);
 opacity: 0;
 pointer-events: none;
 }
@@ -4062,7 +4207,7 @@ pointer-events: none;
 body.home-page .home-icon svg {
 display: block;
 width: auto;
-height: 68%;
+height: min(68%, 8.72vw);
 aspect-ratio: 1239 / 818;
 overflow: visible;
 }
@@ -4231,11 +4376,11 @@ font-size: var(--row-size);
 body.home-page .home-nav a {
 position: relative;
 display: block;
-padding: 0.202em 0 0.048em;
+padding: 0.408em 0 0.197em; /* come le righe dell'elenco dei Lavori */
 color: var(--accent);
 font-family: var(--font) !important; /* !important: vince su css/font.css */
 font-weight: 600;
-line-height: 1;
+line-height: 1.02;
 text-align: center;
 text-decoration: none;
 text-transform: uppercase;
@@ -4458,6 +4603,11 @@ gap: 0; /* paragrafi attaccati: li separa il rientro (sotto) */
 width: 50%;
 margin: clamp(3rem, 9.58vw, 12rem) 0 0 auto;
 font-size: clamp(1rem, 1.6931vw, 2.24rem); /* 25,6px a 1512px */
+}
+
+/* nessun testo breve: la griglia vuota (serve al CMS per aggiungerne) non occupa spazio */
+body.home-page .home-story .about-grid:not(:has(.about-row)) {
+display: none;
 }
 
 body.home-page .home-story .about-row,
@@ -4701,6 +4851,7 @@ La pagina Lavori resta visibile ai bordi, scurita dal velo (.project-sheet-scrim
 .project-sheet {
 --sheet-gap-x: clamp(0.75rem, 3.5vw, 4rem);
 --sheet-gap-y: clamp(0.75rem, 4.5dvh, 3.25rem);
+--sheet-pad: 48px; /* margine interno della scheda: lo stesso di html.is-sheet, più sotto */
 position: fixed;
 inset: 0;
 z-index: 2000; /* sopra tutta la pagina; sotto il cursore */
@@ -4745,12 +4896,12 @@ border: 0;
 background: var(--secondary-color);
 }
 
-/* X: piccolo riquadro come quelli della navigazione (chiaro con il segno scuro; all'hover il verde sale dal basso),
-   nell'angolo in alto a destra, all'altezza della navigazione della pagina del progetto */
+/* X: riquadro del colore della scheda, ritagliato nell'angolo in alto a destra della colonna delle immagini
+   (all'hover il colore di accento sale dal basso) */
 .project-sheet-close {
 position: absolute;
-top: clamp(0.75rem, 2.4vw, 2.2rem);
-right: clamp(0.75rem, 2.4vw, 2.2rem);
+top: var(--sheet-pad);
+right: var(--sheet-pad);
 z-index: 2;
 display: grid;
 place-items: center;
@@ -4758,8 +4909,8 @@ width: clamp(2.25rem, 3vw, 3rem);
 height: clamp(2.25rem, 3vw, 3rem);
 padding: 0;
 overflow: hidden;
-color: var(--secondary-color);
-background: var(--tertiary-color);
+color: var(--tertiary-color);
+background: var(--secondary-color);
 border: 0;
 border-radius: 0;
 isolation: isolate;
@@ -4822,6 +4973,13 @@ html.sheet-pointer-in .site-cursor-trail {
 opacity: 0 !important;
 }
 
+/* 826px di finestra = 768px di scheda: lo stesso punto in cui cambia html.is-sheet */
+@media (max-width: 826px) {
+.project-sheet {
+--sheet-pad: 16px;
+}
+}
+
 @media (max-width: 600px) {
 .project-sheet {
 --sheet-gap-x: 0.5rem;
@@ -4837,104 +4995,51 @@ background: var(--secondary-color);
 overscroll-behavior: contain;
 }
 
-/* prima schermata della scheda: la riga dei dati la chiude in fondo alla scheda (come nelle pagine progetto), così
-   il testo principale comincia sotto e non compare tagliato; il titolo sta in alto, subito sotto la riga della X
-   (centrato in orizzontale, vedi sotto). Se lo spazio non basta la prima schermata si allunga (min-height). */
-html.is-sheet body.project-page .landing-content {
-margin-top: clamp(0.75rem, 1.5vw, 1.5rem);
+/* niente navigazione né footer; margine uguale sui quattro lati (--sheet-pad). Da 769px in su il margine sopra e sotto
+   sta dentro le colonne: scorrendo, le immagini arrivano fino ai bordi della scheda */
+html.is-sheet {
+--sheet-pad: 48px;
 }
 
-html.is-sheet body.project-page:not(.contact-page) .project-hero > .project-header {
+@media (max-width: 768px) {
+html.is-sheet {
+--sheet-pad: 16px;
+}
+}
+
+html.is-sheet .site-nav,
+html.is-sheet body.project-page .landing-canvas > footer {
+display: none;
+}
+
+html.is-sheet body.project-page:not(.contact-page) .landing-canvas {
+width: auto;
+max-width: none;
+min-height: 0;
+margin: 0;
+padding: var(--sheet-pad);
+}
+
+html.is-sheet body.project-page:not(.contact-page) .landing-content {
 margin-top: 0;
 }
 
-/* sotto la riga dei dati resta lo stesso spazio che la separa dal fondo della scheda (--hero-bottom, script.js):
-   la prima schermata finisce esattamente col fondo della scheda e il testo principale comincia più giù */
-html.is-sheet body.project-page:not(.contact-page) .project-hero {
-box-sizing: border-box;
-min-height: calc(100vh - var(--hero-top, 14vw));
-min-height: calc(100svh - var(--hero-top, 14vw));
-padding-bottom: var(--hero-bottom, 2.5vw);
+@media (min-width: 769px) {
+html.is-sheet body.project-page:not(.contact-page) .landing-canvas {
+padding-block: 0;
 }
 
-/* titolo al centro, a tutta larghezza (--title-fit: 0.0864 della larghezza; script.js lo riduce solo se una parola
-   non sta nella riga), allineato in alto alla X da project-sheet.js (margine negativo dell'intestazione) */
-html.is-sheet body.project-page .works-title {
---title-fit: 0.0864; /* 20% più piccolo di 0.108 */
+html.is-sheet :is(.project-info, .project-media) {
+padding-block: var(--sheet-pad);
+}
 }
 
-/* navigazione tolta del tutto: il titolo sale all'altezza della X. Le misure della prima schermata che script.js
-   ricava dalla navigazione qui sono fisse: spazio sotto la riga dei dati come quello sopra la X (--hero-bottom) */
-html.is-sheet .site-nav {
-display: none;
-}
-
-html.is-sheet body.project-page .landing-content {
-margin-top: clamp(0.75rem, 2.4vw, 2.2rem) !important;
-}
-
-html.is-sheet body.project-page:not(.contact-page) .project-hero {
---hero-bottom: clamp(0.75rem, 2.4vw, 2.2rem) !important;
---hero-lead: clamp(1rem, 2.5vw, 2.5rem) !important;
-}
-
-/* intestazione: titolo in alto e sotto il testo principale; lo spazio libero resta fino alla riga dei dati */
-html.is-sheet body.project-page:not(.contact-page) .project-hero > .project-header {
-display: flex;
-flex: 1 1 auto;
-flex-direction: column;
-align-items: stretch;
-gap: 0;
-margin-bottom: 0;
-}
-
-/* Nella scheda niente immagine di copertina: tra il titolo e la riga dei dati c'è il testo principale (lo sposta
-   project-sheet.js). Rispetto alla pagina: il 35% più piccolo, medium, largo 2/3 della scheda, a sinistra. */
-html.is-sheet body.project-page .project-header .project-cover {
-display: none;
-}
-
-html.is-sheet body.project-page:not(.contact-page) .project-header > .project-intro {
-width: calc(100% * 2 / 3);
-/* attaccato al margine sinistro della scheda (allineato alla riga dei dati), centrato in verticale nello spazio
-   libero tra il titolo e la riga dei dati, con almeno questa distanza dal titolo e dalla riga */
-margin: auto auto auto 0;
-padding-block: clamp(1.5rem, 3vw, 3rem);
-box-sizing: content-box;
-font-size: calc(var(--size-intro) * 1.2 * 0.65);
-font-weight: 500;
-}
-
-html.is-sheet body.project-page:not(.contact-page) .project-header > .project-intro * {
-font-weight: inherit;
-}
-
-/* Telefono: titolo sotto la riga della X (project-sheet.js), quindi a tutta larghezza senza margini per la X;
-   stessa dimensione per tutti i titoli: --title-fill × la larghezza del titolo (script.js), tarata perché la parola
-   più larga dei titoli attuali ("Monogramma") riempia la riga; script.js la riduce solo se una parola nuova non ci sta.
-   Testo principale a tutta larghezza e il 15% più grande */
+/* telefono: il titolo non passa sotto la X */
 @media (max-width: 768px) {
-html.is-sheet body.project-page .works-title {
---title-fill: 0.1068;
-}
-
-html.is-sheet body.project-page .landing-content .project-header .works-title.is-fitted {
-padding: 0 !important; /* la regola generale con i margini per la X viene più sotto nel file */
-}
-
-html.is-sheet body.project-page:not(.contact-page) .project-header > .project-intro {
-width: 100%;
-font-size: calc(var(--size-intro) * 1.2 * 0.65 * 1.15);
-}
-}
-
-html.is-sheet body.project-page .landing-content .project-header .works-title.is-fitted {
-width: 100%;
-/* margine uguale ai due lati, largo quanto la X più un po' di spazio: il titolo resta centrato e non la tocca */
-padding: 0 clamp(2.75rem, 4.5vw, 4.5rem);
+html.is-sheet body.project-page:not(.contact-page) .project-info .works-title {
 box-sizing: border-box;
-text-align: center;
-text-align-last: center;
+padding: 0 44px;
+}
 }
 
 /* "Guarda altri lavori" non serve: la scheda si chiude con la X, sempre visibile
@@ -5015,14 +5120,6 @@ transform-origin: left center;
 
 body.home-ready.home-page .home-hero::before {
 animation: contact-line-draw 600ms cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards;
-}
-
-body.home-page .home-nav {
-font-size: max(min(2.42rem, (100vw - 32px) * 0.1025), 6.11vw); /* "Curriculum Vitae" resta su una riga anche a 320px */
-}
-
-body.home-page .home-nav a {
-padding: 0.27em 0 0.116em;
 }
 
 body.home-page .home-icon {

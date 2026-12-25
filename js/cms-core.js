@@ -443,12 +443,13 @@
       </nav>
 
       <section class="landing-content">
-        <!-- Prima schermata: titolo, copertina e dati del progetto (il resto appare scrollando) -->
+        <!-- Colonna sinistra: titolo, dati e descrizione, con le stesse misure in tutti i progetti
+             (style.css, sezione "PAGINE PROGETTO — DUE COLONNE") -->
+        <div class="project-info">
         <div class="project-hero">
-          <!-- Titolo e immagine di copertina -->
+          <!-- Titolo -->
           <header class="project-header">
             <h1 class="works-title">${t}</h1>
-            <img class="project-cover" src="${EMPTY_IMAGE}" alt="Copertina del progetto ${escAttr(title)}">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -473,20 +474,19 @@
           Testo introduttivo del progetto.
         </p>
 
-        <!-- Approfondimento: etichetta a sinistra, testo a destra. Duplica il blocco per altre sezioni -->
-        <div class="project-details">
-          <h2 class="project-tag">Progetto</h2>
-          <div class="project-details-text">
-            <p>Descrizione del progetto.</p>
-          </div>
+        <!-- Approfondimento: qui vanno i dati tecnici, se ci sono (.project-details--specs). La descrizione è una sola, sopra -->
+        <!-- Fine delle informazioni -->
         </div>
 
+        <!-- Colonna destra: le immagini, con uno scorrimento separato -->
+        <div class="project-media">
         <!-- Galleria. Classi riga: --full (1 immagine a tutta larghezza), --pair (2 affiancate),
-             --center (1 immagine centrata, più stretta), --grid (griglia 2 colonne di tavole) -->
+             --center (1 immagine centrata, più stretta), --grid (griglia di 2, 3 o 4 colonne) -->
         <section class="project-gallery" aria-label="Immagini del progetto">
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->
         <a class="more-works" href="lavori.html">Guarda altri lavori</a>
+        </div>
       </section>
 
       <footer>
@@ -530,7 +530,7 @@
 
     const page = await readBlobText(ctx, file);
     const doc = new DOMParser().parseFromString(page, "text/html");
-    const images = [...doc.querySelectorAll(".project-header img, .project-gallery img")]
+    const images = [...doc.querySelectorAll(".project-gallery img")]
       .map((img) => repoPath(img.getAttribute("src")))
       .filter(Boolean);
 

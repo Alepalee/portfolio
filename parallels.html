@@ -32,12 +32,13 @@
       </nav>
 
       <section class="landing-content">
-        <!-- Prima schermata: titolo, copertina e dati del progetto (il resto appare scrollando) -->
+        <!-- Colonna sinistra: titolo, dati e descrizione, con le stesse misure in tutti i progetti
+             (style.css, sezione "PAGINE PROGETTO — DUE COLONNE") -->
+        <div class="project-info">
         <div class="project-hero">
-          <!-- Titolo e immagine di copertina -->
+          <!-- Titolo -->
           <header class="project-header">
             <h1 class="works-title">Parallels</h1>
-            <img class="project-cover" src="images/parallels/Copertina/Banner%20sito-01.svg" alt="Copertina del progetto Parallels" width="2000" height="1000" style="object-position: 50% 50%; scale: 1.3; transform-origin: 50% 50%; clip-path: inset(11.538% 11.538% 11.538% 11.538%)">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -62,25 +63,31 @@
           Progetto grafico della locandina ufficiale di <span class="text-accent">Parallels</span>, cortometraggio diretto da Elisa Catania e Lorenzo Mannino e prodotto <span class="text-accent">dall'Accademia di Belle Arti di Catania</span> con Invisibile Film.<br>Partendo dai frame del film, abbiamo costruito un'immagine che gioca sul parallelismo tra le due protagoniste sia tramite la loro foto nella locandina sia tramite il carattere scelto
         </p>
 
-        <!-- Approfondimento: etichetta a sinistra, testo a destra. Duplica il blocco per altre sezioni -->
+        <!-- Approfondimento: qui vanno i dati tecnici, se ci sono (.project-details--specs). La descrizione è una sola, sopra -->
 
+        <!-- Fine delle informazioni -->
+        </div>
+
+        <!-- Colonna destra: le immagini, con uno scorrimento separato -->
+        <div class="project-media">
         <!-- Galleria. Classi riga: --full (1 immagine a tutta larghezza), --pair (2 affiancate),
-             --center (1 immagine centrata, più stretta), --grid (griglia 2 colonne di tavole) -->
+             --center (1 immagine centrata, più stretta), --grid (griglia di 2, 3 o 4 colonne) -->
         <!-- Immagini segnaposto (le stesse della tesi): sostituire i percorsi con le immagini del progetto -->
         <section class="project-gallery" aria-label="Immagini del progetto">
-          <div class="project-gallery-row project-gallery-row--pair" style="--row-width: 70%">
+          <div class="project-gallery-row project-gallery-row--pair">
             <img src="images/parallels/Galleria/img-1256.webp" alt="Parallels" width="1300" height="1733" loading="lazy">
             <img src="images/parallels/Galleria/img-1257.webp" alt="Parallels" width="1300" height="1733" loading="lazy" style="object-fit: contain">
           </div>
-          <div class="project-gallery-row project-gallery-row--full" style="--row-width: 70%">
+          <div class="project-gallery-row project-gallery-row--full">
             <img src="images/parallels/Galleria/screenshot-2026-11-10-10-36-50-137-com-google-android-youtub.webp" alt="Parallels" width="2048" height="1147" loading="lazy" style="object-position: 50% 50%; scale: 1.4; transform-origin: 50% 50%; clip-path: inset(14.286% 14.286% 14.286% 14.286%)">
           </div>
-          <div class="project-gallery-row project-gallery-row--full" style="--row-width: 50%">
+          <div class="project-gallery-row project-gallery-row--full">
             <img src="images/parallels/Galleria/img-1268.webp" alt="Parallels" width="1921" height="2400" loading="lazy" style="aspect-ratio: 1 / 1; object-position: 45% 45%">
           </div>
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->
         <a class="more-works" href="lavori.html">Guarda altri lavori</a>
+        </div>
       </section>
 
       <footer>

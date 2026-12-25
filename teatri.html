@@ -32,12 +32,13 @@
       </nav>
 
       <section class="landing-content">
-        <!-- Prima schermata: titolo, copertina e dati del progetto (il resto appare scrollando) -->
+        <!-- Colonna sinistra: titolo, dati e descrizione, con le stesse misure in tutti i progetti
+             (style.css, sezione "PAGINE PROGETTO — DUE COLONNE") -->
+        <div class="project-info">
         <div class="project-hero">
-          <!-- Titolo e immagine di copertina -->
+          <!-- Titolo -->
           <header class="project-header">
             <h1 class="works-title">Teatro Duemila<br>— Ragusa</h1>
-            <img class="project-cover" src="images/teatro/Galleria/2000-white.svg" alt="Copertina del progetto Teatro Duemila — Ragusa" width="1080" height="1080" style="object-position: 50% 50%; scale: 1.18; transform-origin: 50% 50%; clip-path: inset(7.627% 7.627% 7.627% 7.627%)">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -63,7 +64,7 @@
           Identità visiva per la stagione teatrale <span class="text-accent">2026–2027</span> del <span class="text-accent">Teatro Duemila</span> di Ragusa, coordinato da Nicolà Iracà e Frank Maria.<br>Ho utilizzato le iconiche architetture barocche del centro storico di Ragusa per raccontare la nuova stagione, unite da un filo rosso presente in tutta l'identità.
         </p>
 
-        <!-- Approfondimento: etichetta a sinistra, testo a destra. Duplica il blocco per altre sezioni -->
+        <!-- Approfondimento: qui vanno i dati tecnici, se ci sono (.project-details--specs). La descrizione è una sola, sopra -->
         <div class="project-details project-details--specs">
           <dl class="project-meta project-specs">
             <div class="project-meta-item">
@@ -73,25 +74,29 @@
           </dl>
         </div>
 
+        <!-- Fine delle informazioni -->
+        </div>
+
+        <!-- Colonna destra: le immagini, con uno scorrimento separato -->
+        <div class="project-media">
         <!-- Galleria. Classi riga: --full (1 immagine a tutta larghezza), --pair (2 affiancate),
-             --center (1 immagine centrata, più stretta), --grid (griglia 2 colonne di tavole) -->
+             --center (1 immagine centrata, più stretta), --grid (griglia di 2, 3 o 4 colonne) -->
         <!-- Immagini segnaposto (le stesse della tesi): sostituire i percorsi con le immagini del progetto -->
         <section class="project-gallery" aria-label="Immagini del progetto">
-          <div class="project-gallery-row project-gallery-row--full" style="--row-width: 50%">
+          <div class="project-gallery-row project-gallery-row--full">
             <img src="images/teatro/Galleria/locandina-2000.webp" alt="Teatro Duemila — Ragusa" width="1684" height="2400" loading="lazy">
           </div>
-          <div class="project-gallery-row project-gallery-row--grid grid-cols-2" style="--row-width: 50%">
+          <div class="project-gallery-row project-gallery-row--pair">
             <img src="images/teatro/Galleria/1.webp" alt="Teatro Duemila — Ragusa" width="1200" height="1200" loading="lazy">
-            <span class="project-gallery-empty" aria-hidden="true"></span>
-            <span class="project-gallery-empty" aria-hidden="true"></span>
             <img src="images/teatro/Galleria/3.webp" alt="Teatro Duemila — Ragusa" width="1200" height="1200" loading="lazy">
           </div>
-          <div class="project-gallery-row project-gallery-row--full" style="--row-width: 50%">
+          <div class="project-gallery-row project-gallery-row--full">
             <img src="images/teatro/Galleria/2000.webp" alt="Teatro Duemila — Ragusa" width="1830" height="2217" loading="lazy">
           </div>
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->
         <a class="more-works" href="lavori.html">Guarda altri lavori</a>
+        </div>
       </section>
 
       <footer>

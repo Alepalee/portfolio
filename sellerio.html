@@ -32,12 +32,13 @@
       </nav>
 
       <section class="landing-content">
-        <!-- Prima schermata: titolo, copertina e dati del progetto (il resto appare scrollando) -->
+        <!-- Colonna sinistra: titolo, dati e descrizione, con le stesse misure in tutti i progetti
+             (style.css, sezione "PAGINE PROGETTO — DUE COLONNE") -->
+        <div class="project-info">
         <div class="project-hero">
-          <!-- Titolo e immagine di copertina -->
+          <!-- Titolo -->
           <header class="project-header">
             <h1 class="works-title">Infografica Sellerio</h1>
-            <img class="project-cover" src="images/sellerio/Galleria/Sellerio_gd3.webp" alt="Copertina del progetto Infografica Sellerio" width="1000" height="746">
           </header>
 
           <!-- Dati del progetto: aggiungi o rimuovi blocchi .project-meta-item -->
@@ -67,10 +68,10 @@
 
         <!-- Testo introduttivo (le parti in evidenza vanno in <span class="text-accent">) -->
         <p class="project-intro">
-          Il progetto racconta la casa editrice palermitana a partire dalla sua storia: la nascita nel 1969 per iniziativa di <span class="text-accent">Elvira ed Enzo Sellerio</span> e il loro modo di scoprire nuovi autori. Il progetto allarga poi lo sguardo all'editoria italiana, con dati su lettori, pubblicazioni e differenze tra Nord e Sud presentati come infografiche. È un leporello con la storia della casa editrice, a cui sono cuciti tre fascicoli su collane, mercato editoriale e proposte per farlo ripartire.
+          Il progetto racconta la casa editrice palermitana nata nel 1969 da <span class="text-accent">Elvira ed Enzo Sellerio</span>, insieme a Leonardo Sciascia e Antonino Buttitta. Un leporello ne ripercorre la storia, dall'idea di una cultura "amena", leggera ma elegante, al metodo di Elvira, che trovava gli autori più per curiosità che per programma.<br>Al leporello sono cuciti <span class="text-accent">tre fascicoli</span>: il primo attraversa le collane, da La memoria a Il divano, e si ferma sul caso Bufalino; il secondo traduce in infografiche il mercato editoriale italiano, i suoi lettori e le differenze tra Nord e Sud; il terzo raccoglie proposte per farlo ripartire, dalle biblioteche alla lettura nelle scuole, fino al sostegno alle librerie indipendenti.
         </p>
 
-        <!-- Approfondimento: etichetta a sinistra, testo a destra. Duplica il blocco per altre sezioni -->
+        <!-- Approfondimento: qui vanno i dati tecnici, se ci sono (.project-details--specs). La descrizione è una sola, sopra -->
         <div class="project-details project-details--specs">
           <dl class="project-meta project-specs">
             <div class="project-meta-item">
@@ -98,41 +99,22 @@
           </dl>
         </div>
 
-        <div class="project-details">
-          <h2 class="project-tag">Storia di Sellerio</h2>
-          <div class="project-details-text">
-            <p>Tutto comincia a Palermo nel 1969, tra amici. <span class="text-accent">Elvira ed Enzo Sellerio</span>, insieme a Leonardo Sciascia e Antonino Buttitta, trasformano una conversazione in una casa editrice. Il leporello segue questo percorso, dall'idea di una cultura "amena", leggera ma elegante, fino al metodo di Elvira, che trovava gli autori più per curiosità che per programma.</p>
-          </div>
+        <!-- Fine delle informazioni -->
         </div>
 
-        <div class="project-details">
-          <h2 class="project-tag">Le collane</h2>
-          <div class="project-details-text">
-            <p>Le collane sono il modo in cui Sellerio ha preso forma nel tempo. Il fascicolo le attraversa una dopo l'altra, da La memoria a Il divano, e si ferma sul caso Bufalino: un romanzo ritrovato quasi per caso nel cassetto di uno scrittore schivo, che ha portato la casa editrice all'attenzione nazionale.</p>
-          </div>
-        </div>
-
-        <div class="project-details">
-          <h2 class="project-tag">Analisi mercato editoriale</h2>
-          <div class="project-details-text">
-            <p>Per capire Sellerio bisogna guardare il contesto in cui lavora. Il fascicolo racconta con i numeri com'è fatto il mercato editoriale italiano e chi lo legge. Nel 2022 solo il 39,3% degli italiani sopra i 6 anni ha letto almeno un libro, e in Sicilia la percentuale scende al 24%.</p>
-          </div>
-        </div>
-
-        <div class="project-details">
-          <h2 class="project-tag">Ripartire da qui</h2>
-          <div class="project-details-text">
-            <p>L'ultimo fascicolo parte dai dati e si chiede cosa si può fare. Più biblioteche, più lettura nelle scuole, più eventi culturali e più sostegno alle librerie indipendenti: idee per trasformare le difficoltà dell'editoria in un'occasione per ripartire.</p>
-          </div>
-        </div>
-
+        <!-- Colonna destra: le immagini, con uno scorrimento separato -->
+        <div class="project-media">
         <!-- Galleria. Classi riga: --full (1 immagine a tutta larghezza), --pair (2 affiancate),
-             --center (1 immagine centrata, più stretta), --grid (griglia 2 colonne di tavole) -->
+             --center (1 immagine centrata, più stretta), --grid (griglia di 2, 3 o 4 colonne) -->
         <!-- Immagini segnaposto (le stesse della tesi): sostituire i percorsi con le immagini del progetto -->
         <section class="project-gallery" aria-label="Immagini del progetto">
+          <div class="project-gallery-row project-gallery-row--full">
+            <img src="images/sellerio/Galleria/Sellerio_gd3.webp" alt="Infografica Sellerio" width="1000" height="746" loading="lazy">
+          </div>
         </section>
         <!-- Pulsante verso l'elenco dei lavori (stile in css/style.css, sezione "GUARDA ALTRI LAVORI") -->
         <a class="more-works" href="lavori.html">Guarda altri lavori</a>
+        </div>
       </section>
 
       <footer>

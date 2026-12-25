@@ -193,7 +193,7 @@ body.cms-active .project-gallery {
 }
 
 .project-gallery-row--center .cms-item {
-  width: 56%;
+  width: 70%;
 }
 
 .project-gallery-row--center[style*="--row-width"] .cms-item {
@@ -715,6 +715,10 @@ body.cms-split .cms-stage-inner > .landing-page {
 
 .cms-home-thumb.is-selected {
   border: 3px solid var(--accent, #6eff45);
+}
+
+.cms-fit[data-fit="scroll"] {
+  color: #ffd54a;
 }
 
 .cms-hint--accent {

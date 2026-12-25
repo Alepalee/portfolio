@@ -7,9 +7,9 @@
    2. Dentro la scheda: la scheda mostra la vera pagina del progetto (es. tesi.html?scheda=1) in un iframe, quindi
       layout, animazioni e contenuti sono quelli della pagina originale, gestiti dal CMS come sempre; nessun
       contenuto è duplicato. In questa modalità (html.is-sheet, impostata da js/theme.js) la pagina:
-      - nasconde la propria navigazione (resta lo spazio, così il layout non cambia) e non carica lo sfondo animato;
+      - nasconde la propria navigazione e non carica lo sfondo animato;
       - tiene ferme le sue animazioni di comparsa finché la scheda non la rivela;
-      - avvisa la pagina Lavori quando è pronta (font e copertina caricati);
+      - avvisa la pagina Lavori quando è pronta (font e prima immagine caricati);
       - "Guarda altri lavori" e Esc chiudono la scheda; i link alle pagine principali aprono la pagina vera.
    Le pagine dei progetti restano raggiungibili anche direttamente (senza ?scheda=1 si comportano come prima).
 
@@ -54,11 +54,13 @@
       if (event.source !== parentWindow || event.origin !== window.location.origin) return;
       if (event.data && event.data.projectSheet === "reveal") {
         root.classList.add("sheet-revealed");
+        const media = document.querySelector(".project-media");
+        if (media) media.focus({ preventScroll: true }); // le frecce della tastiera scorrono subito le immagini
         window.dispatchEvent(new CustomEvent("project-sheet-revealed"));
       }
     });
 
-    // Pronta: font caricati e copertina (o prima immagine) decodificata, al massimo dopo 2,5s
+    // Pronta: font caricati e prima immagine decodificata, al massimo dopo 2,5s
     const decode = (img) => {
       if (!img) return Promise.resolve();
       if (img.complete) return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
@@ -68,83 +70,21 @@
       });
     };
     const ready = () => {
-      const cover = document.querySelector(".project-hero img:not(.project-cover)");
+      const cover = document.querySelector(".project-gallery img");
+      if (cover) cover.loading = "eager"; // la scheda è ancora coperta: con "lazy" non si caricherebbe
       const waits = [document.fonts ? document.fonts.ready : Promise.resolve(), decode(cover)];
       Promise.race([Promise.all(waits), new Promise((resolve) => setTimeout(resolve, 2500))]).then(() => {
         // due fotogrammi: script.js ha misurato il titolo e sistemato le righe dei dati
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
-            alignTitle();
             send("ready", { title: document.title });
           })
         );
       });
     };
 
-    // Testo principale (la descrizione del progetto) tra il titolo e la riga dei dati: nella pagina sta sotto la
-    // prima schermata, nella scheda si sposta nell'intestazione subito dopo il titolo (aspetto in style.css,
-    // sezione "SCHEDE DEI PROGETTI"). Nella scheda l'immagine di copertina non compare.
-    const placeIntro = () => {
-      const header = document.querySelector(".project-hero > .project-header");
-      const intro = document.querySelector(".project-hero ~ .project-intro");
-      if (!header || !intro) return;
-      const title = header.querySelector(".works-title");
-      if (title) title.after(intro);
-      else header.prepend(intro);
-    };
-
-    // Titolo allineato alla X: la cima delle maiuscole della prima riga sta all'altezza del bordo alto della X
-    // (su telefono subito sotto la X).
-    // Si misura con le metriche del font (lo spazio tra il bordo del riquadro del titolo e la cima delle lettere)
-    // e si sposta l'intestazione con un margine negativo, senza cambiare il resto della prima schermata.
-    const ink = document.createElement("canvas").getContext("2d");
-    // Telefono: il titolo sta sotto la riga della X (non ci passa sopra né accanto); sopra i 768px è alla sua altezza
-    const mobile = window.matchMedia("(max-width: 768px)");
-    const MOBILE_TITLE_GAP = 16; // px tra il fondo della X e la cima delle maiuscole
-
-    const alignTitle = () => {
-      const header = document.querySelector(".project-hero > .project-header");
-      const title = header && header.querySelector(".works-title");
-      if (!title) return;
-      header.style.transition = "none"; // il margine cambia subito, senza transizioni ereditate
-      header.style.marginTop = "0px";
-      const panel = window.frameElement && window.frameElement.closest(".project-sheet-panel");
-      const close = panel && panel.querySelector(".project-sheet-close");
-      const closeBox = close ? close.getBoundingClientRect() : null;
-      const panelTop = panel ? panel.getBoundingClientRect().top : 0;
-      const target = !closeBox
-        ? 24
-        : mobile.matches
-          ? closeBox.bottom - panelTop + MOBILE_TITLE_GAP
-          : closeBox.top - panelTop;
-      const style = getComputedStyle(title);
-      const size = parseFloat(style.fontSize) || 0;
-      const lineHeight = parseFloat(style.lineHeight) || size;
-      const first = (title.textContent.trim()[0] || "H").toUpperCase();
-      ink.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
-      const m = ink.measureText(first);
-      if (m.fontBoundingBoxAscent === undefined || !size) return;
-      const gap = (lineHeight - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent;
-      const capTop = title.getBoundingClientRect().top + window.scrollY + gap;
-      header.style.marginTop = `${Math.round((target - capTop) * 10) / 10}px`;
-    };
-    let alignTimer = 0;
-    const scheduleAlign = () => {
-      clearTimeout(alignTimer);
-      // dopo script.js, che sui cambi di misura (e quando il font è pronto) ricalcola la dimensione del titolo
-      alignTimer = setTimeout(alignTitle, 60);
-    };
-    window.addEventListener("resize", scheduleAlign);
-    window.addEventListener("load", scheduleAlign);
-    if (document.fonts) document.fonts.ready.then(scheduleAlign);
-
-    const start = () => {
-      placeIntro();
-      scheduleAlign();
-      ready();
-    };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-    else start();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready);
+    else ready();
 
     // Link: "Guarda altri lavori" (e ogni link a Lavori) chiude la scheda; le pagine principali si aprono al posto
     // di Lavori; gli altri progetti si aprono nella stessa scheda
@@ -351,8 +291,20 @@
 
   // Chiusura dalla X, da Esc, da "Guarda altri lavori" o dal tasto Indietro del browser
   const requestClose = () => {
-    if (historyPushed && history.state && history.state.projectSheet) history.back(); // poi popstate chiude
-    else close();
+    if (state === "closed" || state === "closing") return;
+    if (!(historyPushed && history.state && history.state.projectSheet)) {
+      close();
+      return;
+    }
+    history.back(); // poi popstate chiude
+    // riserva: se il browser non torna indietro (popstate non arriva) la scheda si chiude comunque
+    const mine = turn;
+    window.setTimeout(() => {
+      if (mine !== turn || !historyPushed) return;
+      history.replaceState(null, "");
+      historyPushed = false;
+      close();
+    }, 300);
   };
   window.addEventListener("popstate", () => {
     historyPushed = false;
