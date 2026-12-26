@@ -2308,10 +2308,12 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* ==========================================================================
-   PAGINE PROGETTO — CONTROLLO DELLA COLONNA DELLE INFORMAZIONI E COPPIE DI IMMAGINI
+   PAGINE PROGETTO — CONTROLLO DELLA COLONNA DELLE INFORMAZIONI E DISPOSIZIONE DELLE IMMAGINI
    - Colonna sinistra (.project-info): le misure dei testi sono uguali in tutti i progetti (style.css). Qui si controlla
      solo se si vede tutta senza scorrere: data-fit sulla colonna ("full" | "scroll"), letto dal CMS.
    - Coppie: --ratio = proporzioni di ogni immagine, così le due sono alte uguali e lo spazio attorno è sempre lo stesso.
+   - Griglie: ogni immagine sta subito sotto quella della sua colonna, con lo stesso spazio qualunque sia il formato.
+   - Sfalsate (griglie e coppie): alcune colonne partono più in basso, di --gallery-stagger × altezza dell'immagine.
    Stile in style.css, sezione "PAGINE PROGETTO — DUE COLONNE".
    ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
@@ -2340,6 +2342,67 @@ document.addEventListener("DOMContentLoaded", () => {
       if (ratio > 0 && Number.isFinite(ratio)) item.style.setProperty("--ratio", ratio.toFixed(4));
     });
 
+  /* ---------- Disposizione delle immagini ---------- */
+  // Quanto scende la colonna: percentuale dell'altezza dell'immagine più la stessa parte dello spazio, così al 100%
+  // la seconda immagine comincia esattamente uno spazio sotto la fine della prima
+  const staggerOf = (row, height, gap) => {
+    if (!row.classList.contains("is-staggered")) return 0;
+    const amount = parseFloat(row.style.getPropertyValue("--gallery-stagger"));
+    return Math.round(((height + gap) * (amount >= 0 ? amount : 50)) / 100);
+  };
+  const isShifted = (row, col) => col % 2 === (row.classList.contains("is-stagger-left") ? 0 : 1);
+  const isSlot = (item) => item.matches(".project-gallery-empty, .cms-slot-empty");
+
+  const layoutGrid = (row) => {
+    const items = [...row.children].filter((item) => !item.matches(".cms-empty"));
+    if (!items.length) {
+      row.classList.remove("is-packed");
+      return;
+    }
+    const style = getComputedStyle(row);
+    const cols = style.gridTemplateColumns.split(" ").length;
+    const gap = Math.round(parseFloat(style.columnGap)) || 0;
+    if (!row.clientWidth) return;
+    row.classList.add("is-packed");
+    const heights = items.map((item) => (isSlot(item) ? 0 : item.offsetHeight));
+    // gli spazi vuoti sono alti quanto l'immagine più alta della loro riga (nel CMS almeno 120px: contengono i pulsanti)
+    items.forEach((item, i) => {
+      if (!isSlot(item)) return;
+      const start = i - (i % cols);
+      heights[i] = Math.max(...heights.filter((_, k) => k >= start && k < start + cols && !isSlot(items[k])), editing() ? 120 : 0);
+    });
+    const shift = staggerOf(row, heights.find((height, i) => height && !isSlot(items[i])) || 0, gap);
+    const tops = Array.from({ length: cols }, (_, col) => (isShifted(row, col) ? shift : 0));
+    items.forEach((item, i) => {
+      const col = i % cols;
+      item.style.gridColumn = String(col + 1);
+      item.style.gridRow = `${tops[col] + 1} / span ${Math.max(1, heights[i])}`;
+      tops[col] += heights[i] + gap;
+    });
+  };
+
+  const layoutPair = (row) => {
+    const [first, second] = row.children;
+    const stacked = getComputedStyle(row).display !== "flex"; // telefono: una sotto l'altra, niente sfalsamento
+    const upper = row.classList.contains("is-stagger-left") ? second : first;
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    row.style.setProperty("--pair-shift", `${second && !stacked ? staggerOf(row, upper.offsetHeight, gap) : 0}px`);
+  };
+
+  const layoutGallery = () => {
+    setRatios();
+    media.querySelectorAll(".project-gallery-row--grid").forEach(layoutGrid);
+    media.querySelectorAll(".project-gallery-row--pair.is-staggered").forEach(layoutPair);
+  };
+
+  // le altezze dipendono solo dalla larghezza: basta rifarle quando cambia quella della colonna
+  let mediaWidth = 0;
+  const watchMedia = () => {
+    if (media.clientWidth === mediaWidth) return;
+    mediaWidth = media.clientWidth;
+    layoutGallery();
+  };
+
   // dopo i ridimensionamenti del titolo (due fotogrammi), che cambia l'altezza della colonna
   let frame = 0;
   const schedule = () => {
@@ -2354,15 +2417,18 @@ document.addEventListener("DOMContentLoaded", () => {
   media.setAttribute("role", "region");
   media.setAttribute("aria-label", "Immagini del progetto");
 
-  setRatios();
+  layoutGallery();
   fitInfo();
   schedule();
   window.addEventListener("load", schedule);
+  window.addEventListener("load", layoutGallery);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
   if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(info);
   else window.addEventListener("resize", schedule);
   // CMS: testi riscritti nell'anteprima, immagini aggiunte o spostate
   new MutationObserver(schedule).observe(info, { childList: true, characterData: true, subtree: true });
-  new MutationObserver(setRatios).observe(media, { childList: true, subtree: true });
-  media.addEventListener("load", setRatios, true); // immagini nuove senza misure nell'HTML
+  if ("ResizeObserver" in window) new ResizeObserver(watchMedia).observe(media);
+  else window.addEventListener("resize", watchMedia);
+  new MutationObserver(layoutGallery).observe(media, { childList: true, subtree: true });
+  media.addEventListener("load", layoutGallery, true); // immagini nuove senza misure nell'HTML
 });

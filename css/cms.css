@@ -220,6 +220,22 @@ body.cms-active .project-gallery {
   font-size: 12px;
 }
 
+/* caselle strette (3 o 4 colonne): i pulsanti vanno a capo e restano dentro */
+.cms-slot-empty .cms-inline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.cms-slot-empty .cms-btn {
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
 .cms-row-bar .cms-check {
   display: inline-flex;
   align-items: center;
@@ -410,6 +426,16 @@ body.cms-active .project-gallery {
   gap: 10px;
 }
 
+/* impostazioni della riga di immagini: due colonne uguali, i menu non escono dal pannello */
+.cms-two.cms-row-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cms-row-fields .cms-select {
+  width: 100%;
+  min-width: 0;
+}
+
 .cms-list-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto auto auto;
@@ -555,6 +581,7 @@ body.cms-split .cms-stage {
   left: var(--cms-side);
   overflow-x: hidden;
   overflow-y: auto;
+  overflow-anchor: none; /* ridisegnando la galleria l'anteprima non deve scorrere da sola */
   padding: 16px;
   background: #1a1a1a;
 }

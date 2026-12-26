@@ -3312,10 +3312,13 @@ transition: none;
 
 /* =========================================
 GALLERIA — GRIGLIA PERSONALIZZATA (scelta nel CMS)
-Riga "Griglia" con numero di colonne scelto (grid-cols-2/3/4; senza classe = 2 colonne), spazi vuoti
-(.project-gallery-empty) e disposizione sfalsata (.is-staggered): le colonne pari scendono di
---gallery-stagger (percentuale della larghezza di una casella: 50% = mezza casella quadrata).
-Senza larghezza scelta nel CMS, le griglie a 3 e 4 colonne sono più larghe di quella a 2 (56%).
+Riga "Griglia" con numero di colonne scelto (grid-cols-2/3/4; senza classe = 2 colonne) e spazi vuoti
+(.project-gallery-empty, alti quanto le immagini della stessa riga).
+Sfalsata (.is-staggered, griglie e coppie): le colonne pari (con .is-stagger-left le dispari) scendono di
+--gallery-stagger, in percentuale dell'altezza della prima immagine: 50% = mezza immagine, 100% = immagine intera, cioè
+la diagonale (la seconda comincia dove finisce la prima).
+Le posizioni le calcola script.js ("DISPOSIZIONE DELLE IMMAGINI"): lo spazio sopra e sotto è sempre --col-gap,
+anche con immagini di formati diversi.
 ========================================= */
 .project-gallery-row--grid.grid-cols-3 {
 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3340,14 +3343,32 @@ display: block;
 min-width: 0;
 }
 
-.project-gallery-row--grid.is-staggered {
---gallery-stagger: 50%;
+/* griglia disposta da script.js: righe da 1px, ogni immagine occupa le sue (grid-row nello stile dell'immagine) */
+body.project-page .project-gallery-row--grid.is-packed.is-packed {
+grid-auto-rows: 1px;
+row-gap: 0;
 align-items: start;
 }
 
-.project-gallery-row--grid.is-staggered:not(.grid-cols-3) > :nth-child(2n),
-.project-gallery-row--grid.grid-cols-3.is-staggered > :nth-child(3n + 2) {
-margin-top: var(--gallery-stagger);
+.project-gallery-row--grid.is-packed > .project-gallery-empty {
+align-self: stretch;
+}
+
+/* riga più stretta della colonna: a sinistra o a destra invece che al centro */
+.project-gallery-row.is-left {
+margin-inline: 0 auto;
+}
+
+.project-gallery-row.is-right {
+margin-inline: auto 0;
+}
+
+.project-gallery-row--center.is-left {
+justify-items: start;
+}
+
+.project-gallery-row--center.is-right {
+justify-items: end;
 }
 
 /* =========================================
@@ -3507,6 +3528,29 @@ body.project-page:not(.contact-page) .project-gallery-row--pair > * {
 flex: var(--ratio, 1) 1 0;
 width: 0;
 min-width: 0;
+}
+
+/* coppia "larghe uguali": metà colonna ciascuna, allineate in alto, al centro o in basso */
+body.project-page:not(.contact-page) .project-gallery-row--pair.is-equal > * {
+flex-grow: 1;
+}
+
+body.project-page:not(.contact-page) .project-gallery-row--pair.is-middle {
+align-items: center;
+}
+
+body.project-page:not(.contact-page) .project-gallery-row--pair.is-bottom {
+align-items: flex-end;
+}
+
+/* coppia sfalsata: --pair-shift lo calcola script.js */
+body.project-page:not(.contact-page) .project-gallery-row--pair.is-staggered {
+align-items: flex-start;
+}
+
+.project-gallery-row--pair.is-staggered:not(.is-stagger-left) > :nth-child(2),
+.project-gallery-row--pair.is-staggered.is-stagger-left > :nth-child(1) {
+margin-top: var(--pair-shift, 0);
 }
 }
 
