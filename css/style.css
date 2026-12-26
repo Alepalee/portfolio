@@ -4210,6 +4210,7 @@ width: auto;
 height: min(68%, 8.72vw);
 aspect-ratio: 1239 / 818;
 overflow: visible;
+pointer-events: auto; /* il riquadro resta fermo mentre il disegno si agita: l'hover non sfarfalla */
 }
 
 /* bordo esterno più spesso di quello del personaggio (42): circa 1,5px in più a 1512px. Se ne vede solo la metà esterna */

@@ -1744,6 +1744,97 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* ==========================================================================
+   HOME — ICONA CHE SI AGITA (index.html, .home-icon)
+   Al passaggio del mouse (o al tocco) l'icona fa gli stessi gesti del personaggio quando indica un pulsante:
+   due scosse ravvicinate delle braccia, sopracciglia alzate, saltello e oscillazione, poi una breve pausa.
+   Quando il mouse esce torna ferma con dolcezza. Con "riduci movimento" non si muove.
+   ========================================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  const svg = document.querySelector(".home-icon svg");
+  const figure = svg && svg.querySelector(".home-icon-body");
+  if (!figure) return;
+
+  const ICON_SETTINGS = {
+    arms: 24, // quanto si aprono le braccia (gradi)
+    shake: 20, // ampiezza delle scosse (gradi)
+    jump: 74, // altezza del saltello, in unità del disegno (alto 818)
+    tilt: 4, // oscillazione del corpo (gradi)
+    tapTime: 2400, // durata dopo un tocco (ms)
+  };
+  // Perni nelle unità del viewBox, gli stessi del personaggio
+  const parts = (name) => svg.querySelectorAll(`.guide-${name}`);
+  const ARMS = [
+    { els: parts("arm-l"), pivot: "214 530", out: -1 },
+    { els: parts("arm-r"), pivot: "985 530", out: 1 },
+  ];
+  const BROWS = [
+    { els: parts("brow-l"), pivot: "456 267", outer: 1 },
+    { els: parts("brow-r"), pivot: "743 267", outer: -1 },
+  ];
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let active = false;
+  let amount = 0; // 0 = ferma, 1 = si agita del tutto
+  let time = 0; // secondi dall'inizio dei gesti
+  let last = 0;
+  let rafId = 0;
+  let tapTimer = 0;
+
+  const frame = (now) => {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    time += dt;
+    amount += ((active ? 1 : 0) - amount) * (1 - Math.exp(-9 * dt));
+    if (!active && amount < 0.004) {
+      amount = 0;
+      rafId = 0;
+      [figure, ...[...ARMS, ...BROWS].flatMap((part) => [...part.els])].forEach((el) => el.removeAttribute("transform"));
+      return;
+    }
+
+    const pulse = Math.max(0, Math.sin(time * Math.PI * 1.6)) ** 2;
+    const shake = Math.sin(time * 17) * pulse;
+    const set = (els, value) => els.forEach((el) => el.setAttribute("transform", value));
+    ARMS.forEach(({ els, pivot, out }) =>
+      set(els, `rotate(${((out * ICON_SETTINGS.arms + shake * ICON_SETTINGS.shake) * amount).toFixed(2)} ${pivot})`),
+    );
+    BROWS.forEach(({ els, pivot, outer }) =>
+      set(els, `translate(0 ${((-28 - pulse * 24) * amount).toFixed(2)}) rotate(${((10 + pulse * 6) * outer * amount).toFixed(2)} ${pivot})`),
+    );
+    const jump = -Math.abs(Math.sin(time * 8)) * ICON_SETTINGS.jump * pulse * amount;
+    const tilt = Math.sin(time * 9) * ICON_SETTINGS.tilt * pulse * amount;
+    figure.setAttribute("transform", `translate(0 ${jump.toFixed(2)}) rotate(${tilt.toFixed(2)} 600 778)`);
+    rafId = requestAnimationFrame(frame);
+  };
+
+  const start = () => {
+    window.clearTimeout(tapTimer);
+    if (reducedMotion.matches) return;
+    active = true;
+    if (rafId) return;
+    time = 0;
+    last = performance.now();
+    rafId = requestAnimationFrame(frame);
+  };
+  const stop = () => {
+    active = false;
+  };
+
+  svg.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "touch") start();
+  });
+  svg.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch") stop();
+  });
+  // Telefoni e tablet: non c'è l'hover, si agita per un momento quando la si tocca
+  svg.addEventListener("click", (event) => {
+    if (event.pointerType !== "touch") return;
+    start();
+    tapTimer = window.setTimeout(stop, ICON_SETTINGS.tapTime);
+  });
+});
+
+/* ==========================================================================
    CMS PRIVATO
    Solo chi ha effettuato l'accesso da admin.html ha un token in questo browser:
    in quel caso si caricano gli strumenti di modifica. I visitatori non scaricano nulla.
