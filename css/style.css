@@ -3520,7 +3520,7 @@ body.project-page:not(.contact-page) {
 @media (min-width: 769px) {
 /* misure su una colonna di 655px: descrizione 20px, dati 16px, spazi 38px */
 .project-info > * {
---info-text: max(13px, 3.06 * var(--info-unit));
+--info-text: max(13px, 3.4 * var(--info-unit));
 --info-meta: max(11px, 2.48 * var(--info-unit));
 --info-space: calc(5.8 * var(--info-unit));
 }
