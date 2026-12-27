@@ -1,0 +1,116 @@
+/* ==========================================================================
+   CONTENUTI — legge contenuti/contenuti.json, il file che il CMS modifica
+   --------------------------------------------------------------------------
+   Nei testi:  *parole* = corsivo,  [parole](indirizzo) = link,  a capo = a capo.
+   Un testo è restituito come { testo, html }: "testo" è semplice, "html" contiene solo <br>, <em> e <a href>.
+   ========================================================================== */
+import { stileInquadratura } from "./inquadratura.js";
+
+export const FILE = "contenuti/contenuti.json";
+
+/* ---------- Lettura ---------- */
+let richiesta = null;
+let anteprime = new Map(); // immagini appena scelte nel CMS e non ancora pubblicate: percorso → indirizzo temporaneo
+
+const leggi = () => {
+  if (!richiesta) {
+    richiesta = fetch(FILE, { cache: "no-cache" }).then((risposta) => {
+      if (!risposta.ok) throw new Error(`Contenuti non disponibili (${risposta.status})`);
+      return risposta.json();
+    });
+    richiesta.catch(() => (richiesta = null)); // dopo un errore si può riprovare
+  }
+  return richiesta;
+};
+
+// Il CMS mostra nel sito i contenuti che si stanno modificando, prima di salvarli
+export const usaBozza = (bozza, immagini) => {
+  richiesta = Promise.resolve(bozza);
+  anteprime = immagini;
+};
+
+/* ---------- Testi ---------- */
+const LINK = /\[([^\]\n]+)\]\(([^()\s]+)\)/g;
+const escape = (valore) => valore.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const corsivo = (html) => html.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+
+// Siti, email, telefono e pagine di questo sito. Tutto il resto (per esempio "javascript:") resta testo normale.
+export const linkValido = (link) => /^(https?:\/\/|mailto:|tel:|#)/i.test(link);
+
+export const ricco = (sorgente = "") => {
+  const link = [];
+  const segnato = sorgente.trim().replace(/\u0000/g, "").replace(LINK, (tutto, parole, indirizzo) =>
+    linkValido(indirizzo) ? `\u0000${link.push({ parole, indirizzo }) - 1}\u0000` : tutto
+  );
+  const html = corsivo(escape(segnato))
+    .replace(/\n/g, "<br>")
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => `<a href="${escape(link[i].indirizzo)}">${corsivo(escape(link[i].parole))}</a>`);
+  const testo = segnato.replace(/\u0000(\d+)\u0000/g, (_, i) => link[i].parole).replace(/\*([^*\n]+)\*/g, "$1");
+  return { testo, html };
+};
+
+const voci = (elenco = []) =>
+  elenco.map(({ etichetta, valori }) => ({ etichetta, valori: valori.filter((valore) => valore.trim()).map(ricco) })).filter(({ etichetta, valori }) => etichetta || valori.length);
+
+/* ---------- Immagini ---------- */
+const immagine = ({ src, alt = "", larghezza = null, altezza = null, ...scelte }) => ({
+  src: anteprime.get(src) || src,
+  alt,
+  larghezza,
+  altezza,
+  inquadratura: stileInquadratura(scelte),
+});
+
+// "posto" è la posizione della riga nel CMS. Uno spazio vuoto della griglia è null.
+const rigaGalleria = (riga, posto) => ({
+  tipo: "intera",
+  colonne: 2, // solo per la griglia
+  larghezza: "",
+  allineamento: "",
+  larghezzeUguali: false,
+  verticale: "",
+  sfalsamento: 0, // quanto scende una colonna, in parte dell'altezza dell'immagine: 1 = immagine intera
+  sfalsaPrima: false,
+  ...riga,
+  posto,
+  immagini: riga.immagini.map((voce) => voce && immagine(voce)),
+});
+
+/* ---------- Dati ---------- */
+export const home = async () => ({ descrizione: ricco((await leggi()).home.descrizione) });
+
+// Nell'ordine del CMS. "id" è nell'indirizzo della scheda (#lavori/REBU) e non cambia quando si modifica il nome.
+export const progetti = async () => (await leggi()).progetti.map(({ id, nome, tipologia }) => ({ id, nome, tipologia }));
+
+export const progetto = async (id) => {
+  const dati = (await leggi()).progetti.find((voce) => voce.id === id);
+  if (!dati) throw new Error(`Progetto inesistente: ${id}`);
+  return {
+    id,
+    nome: dati.nome,
+    descrizione: ricco(dati.descrizione),
+    dati: voci(dati.dati),
+    sezioni: dati.sezioni.map((sezione) => ({
+      titolo: sezione.titolo || "",
+      paragrafi: (sezione.testo || "").split(/\n\s*\n/).filter((testo) => testo.trim()).map(ricco),
+      voci: voci(sezione.dati),
+    })),
+    righe: dati.galleria.map(rigaGalleria).filter(({ immagini }) => immagini.some(Boolean)),
+  };
+};
+
+// Ogni riga del testo è un paragrafo; quelle che cominciano con "- " sono punti di un elenco.
+// Una riga che comincia in minuscolo continua la frase precedente: sul telefono l'a capo sparisce (.cv br).
+export const curriculum = async () =>
+  (await leggi()).curriculum.map(({ titolo, voci: elenco }) => ({
+    titolo,
+    voci: elenco.map(({ etichetta, testo }) => ({
+      etichetta,
+      righe: testo
+        .split(/\n(?!\p{Ll})/u)
+        .filter((riga) => riga.trim())
+        .map((riga) => ({ punto: /^\s*-\s+/.test(riga), ...ricco(riga.replace(/^\s*-\s+/, "").replace(/\s*\n/g, " \n")) })),
+    })),
+  }));
+
+export const contatti = async () => (await leggi()).contatti.filter(({ nome, link }) => nome.trim() && linkValido(link));

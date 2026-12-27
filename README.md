@@ -1,0 +1,59 @@
+# Portfolio di Alessio Palermo
+
+Sito statico in HTML, CSS e JavaScript, senza compilazione. GitHub Pages lo pubblica dal ramo `main` del repository `Alepalee/portfolio`: <https://alepalee.github.io/portfolio/>.
+
+È una pagina sola con più stati: Home, `#lavori`, `#lavori/REBU` (uno per ogni progetto), `#curriculum` e `#contatti`.
+
+Il design precedente è conservato solo in locale, nella cartella `../PortfolioAlt2`, e nella cronologia di Git. Lì il CMS è disattivato, perché scriverebbe in questo repository.
+
+## Struttura
+
+| Percorso | Contenuto |
+| --- | --- |
+| `contenuti/contenuti.json` | **Tutti i contenuti del sito.** Lo scrive il CMS. |
+| `images/` | Le immagini dei progetti. |
+| `index.html` | La pagina unica. |
+| `css/stile.css` | Griglia, tipografia, stati e animazioni. |
+| `js/sito.js` | Cambio di stato, inserimento dei contenuti, elenco dei lavori. |
+| `js/scheda.js` | La scheda del progetto. |
+| `js/galleria.js`, `js/inquadratura.js` | Le immagini della scheda: righe, sfalsamenti e ritagli. |
+| `js/pagine.js` | Curriculum e Contatti. |
+| `js/contenuti.js` | Legge `contenuti.json` e converte i testi. |
+| `js/nodi.js`, `js/testi.js` | Elementi della pagina e animazione dei testi. |
+| `js/vendor/motion.js` | [Motion](https://motion.dev) 15.0.3, versione gratuita (licenza MIT). |
+| `admin.html`, `js/cms/`, `css/cms.css` | Il CMS. |
+| `404.html`, `js/vecchi-indirizzi.js` | Portano gli indirizzi del design precedente (`REBU.html`) al punto giusto del sito. |
+
+I font arrivano da Adobe Fonts (`ngo5dhk`): Bookmania e Garamond Premier Pro.
+
+## CMS
+
+1. Apri `admin.html` sul sito pubblicato ed entra con un token di GitHub.
+2. Il pannello si apre accanto alla pagina: le modifiche si vedono subito, ma restano nel browser.
+3. **Salva** le pubblica tutte insieme con un solo commit su `main`. Il sito si aggiorna in uno o due minuti.
+
+Dopo l'accesso, in ogni pagina del sito c'è il pulsante **Modifica**. "Chiudi" nasconde il pannello, "Esci" dimentica anche il token.
+
+- Il token è personale (fine-grained), limitato a questo repository, con permesso *Contents: Read and write*. Resta solo nel browser.
+- Nei testi `*parole*` diventa corsivo e `[parole](indirizzo)` un link.
+- Le immagini JPG, PNG e WebP sono ridotte a 2400 px e convertite in WebP. Safari non può creare WebP: lì le foto restano JPG e i PNG restano come sono.
+- Le immagini tolte si possono eliminare anche dal repository: il CMS lo chiede al salvataggio.
+- Se i contenuti sono cambiati altrove, il CMS non li sovrascrive e lo segnala.
+
+**I commit del CMS nascono su GitHub.** Prima di lavorare in locale fai *Pull*, altrimenti la copia sul computer resta indietro.
+
+## Anteprima locale
+
+I moduli JavaScript non funzionano aprendo i file con un doppio clic. Da questa cartella:
+
+```
+python3 -m http.server 8000
+```
+
+e poi `http://localhost:8000`. Anche da qui il CMS legge e salva su GitHub, non nei file locali.
+
+## Da sapere
+
+- L'`id` di un progetto è nell'indirizzo della sua scheda e non cambia quando si modifica il nome.
+- Non caricare script di terze parti non affidabili: potrebbero leggere il token di chi usa il CMS.
+- I testi sono inseriti dal browser: non sono nell'HTML iniziale, e i motori di ricerca o le anteprime dei link possono non vederli.

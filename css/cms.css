@@ -1,838 +1,134 @@
 /* ==========================================================================
-   CMS PRIVATO — stili dell'interfaccia di modifica
-   Caricato solo per chi ha effettuato l'accesso (vedi script.js e js/cms.js).
-   Tutti i testi dell'interfaccia sono in Helvetica (--cms-font), indipendenti dai font del sito.
+   CMS — pannello di modifica e pagina di accesso. I visitatori non scaricano questo file.
    ========================================================================== */
-
-:root {
-  --cms-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+.cms, .cms-apri, .cms-accesso {
+  --cms-bordo: #8a8a8a;
+  --cms-linea: #d6d6d6;
+  color: #111;
+  font: 400 15px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-variant-caps: normal;
+  letter-spacing: 0;
 }
 
-.cms-launcher,
-.cms-toolbar,
-.cms-panel {
-  --cms-accent: var(--accent, #6eff45);
-  font-family: var(--cms-font);
-  font-size: 14px;
-  line-height: 1.3;
-  color: #fff;
-}
-
-.cms-launcher {
+.cms {
   position: fixed;
-  right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  z-index: 2000;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  color: #000;
-  background: var(--cms-accent);
-  font-weight: 700;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-/* Barra fissa in basso */
-.cms-toolbar {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: 2000;
+  z-index: 10;
+  inset: 0 auto 0 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-  border-top: 2px solid var(--cms-accent);
-  background: #000;
-}
-
-body.cms-active {
-  padding-bottom: 140px;
-}
-
-.cms-title {
-  color: var(--cms-accent);
-  text-transform: uppercase;
-}
-
-.cms-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cms-input,
-.cms-select,
-.cms-field input[type="text"] {
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 1px solid #fff;
-  border-radius: 0;
-  color: #fff;
-  background: #000;
-  font: inherit;
-}
-
-.cms-input {
-  width: 15rem;
-  max-width: 50vw;
-}
-
-.cms-status {
-  flex: 1 1 12rem;
-  min-width: 0;
-  color: #d0d0d0;
-}
-
-.cms-status[data-kind="ok"] {
-  color: var(--cms-accent);
-}
-
-.cms-status[data-kind="error"] {
-  color: #fff;
-  font-weight: 700;
-}
-
-.cms-status[data-kind="error"]::before {
-  content: "Errore: ";
-  color: var(--cms-accent);
-}
-
-.cms-btn {
-  min-width: 36px;
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 1px solid #fff;
-  border-radius: 0;
-  color: #fff;
-  background: #000;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cms-btn:hover:not(:disabled),
-.cms-btn:focus-visible {
-  color: #000;
+  flex-direction: column;
+  width: min(39vw, 640px);
   background: #fff;
-  outline: none;
+  border-right: 1px solid var(--cms-linea);
 }
+/* Quando è aperta una scheda, che sta a sinistra */
+.cms--destra { inset: 0 0 0 auto; width: min(56vw, 720px); border-right: 0; border-left: 1px solid var(--cms-linea); }
 
-.cms-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
+.cms-testa, .cms-piede { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; }
+.cms-testa { border-bottom: 1px solid var(--cms-linea); }
+.cms-piede { border-top: 1px solid var(--cms-linea); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.cms-corpo { flex: 1; min-height: 0; padding: 14px; overflow: hidden auto; overscroll-behavior: contain; }
+.cms-corpo[inert] { opacity: 0.5; }
+.cms-schede { display: flex; flex-wrap: wrap; gap: 4px; }
 
-.cms-btn--primary {
-  border-color: var(--cms-accent);
-  color: #000;
-  background: var(--cms-accent);
-}
-
-.cms-btn--danger:hover:not(:disabled) {
-  border-color: var(--cms-accent);
-  color: #000;
-  background: var(--cms-accent);
-}
-
-/* Righe della galleria in modifica */
-body.cms-active .project-gallery {
-  gap: 2.5rem;
-}
-
-.cms-row-wrap {
-  padding: 10px;
-  outline: 1px dashed rgba(255, 255, 255, 0.35);
-}
-
-.cms-row-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  font-family: var(--cms-font);
-  font-size: 14px;
-}
-
-.cms-row-label {
-  margin-right: 6px;
-  color: var(--accent, #6eff45);
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.cms-row-bar .cms-btn,
-.cms-row-bar .cms-select {
-  color: #fff;
-}
-
-.cms-empty {
-  padding: 2rem 1rem;
-  border: 1px dashed #fff;
-  color: #d0d0d0;
-  font-family: var(--cms-font);
-  font-size: 14px;
-  text-align: center;
-}
-
-/* Immagini: il riquadro .cms-item sostituisce l'immagine nella griglia */
-.cms-item {
-  position: relative;
-  min-width: 0;
-  cursor: grab;
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-}
-
-.cms-item img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.project-gallery-row--center .cms-item {
-  width: 70%;
-}
-
-.project-gallery-row--center[style*="--row-width"] .cms-item {
-  width: 100%;
-}
-
-/* Griglia: spazio vuoto (non salvato come immagine: nella pagina resta una casella vuota) */
-.cms-item.cms-slot-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 120px;
-  padding: 8px;
-  cursor: default;
-  outline: 1px dashed currentColor;
-  outline-offset: -1px;
-  opacity: 0.75;
-  text-align: center;
-}
-
-.cms-slot-label {
-  font-size: 12px;
-}
-
-/* caselle strette (3 o 4 colonne): i pulsanti vanno a capo e restano dentro */
-.cms-slot-empty .cms-inline {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  max-width: 100%;
-}
-
-.cms-slot-empty .cms-btn {
-  min-width: 0;
-  max-width: 100%;
-  padding: 4px 8px;
-  font-size: 12px;
-}
-
-.cms-row-bar .cms-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
+/* ---------- Pulsanti ---------- */
+.cms-bottone, .cms button {
+  min-height: 36px;
+  padding: 6px 12px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--cms-bordo);
+  border-radius: 6px;
+  font: inherit;
   cursor: pointer;
 }
+.cms button:hover:enabled, .cms-bottone:hover:enabled { border-color: #111; }
+.cms button:disabled, .cms-bottone:disabled { opacity: 0.4; cursor: default; }
+.cms :focus-visible, .cms-apri:focus-visible, .cms-accesso :focus-visible { outline: 2px solid #0b5fff; outline-offset: 2px; }
+.cms-schede button { border-color: transparent; }
+.cms-schede [aria-current], .cms button.cms-bottone--salva, .cms-bottone--salva { color: #fff; background: #111; border-color: #111; }
+.cms button.cms-bottone--piccolo { min-height: 30px; padding: 3px 10px; font-size: 13px; }
+.cms button.cms-bottone--elimina { color: #b00020; border-color: #b00020; }
+.cms-apri { position: fixed; z-index: 10; right: 12px; bottom: 12px; }
+.cms-comandi button { width: 36px; padding: 0; }
 
-.cms-item.is-selected {
-  outline-color: var(--accent, #6eff45);
-}
+.cms-gruppo { display: flex; flex-wrap: wrap; gap: 6px; }
+.cms-comandi { flex: none; flex-wrap: nowrap; gap: 4px; }
 
-.cms-item.is-drop-target {
-  outline: 2px dashed #fff;
-}
-
-.cms-item.is-new::after {
-  content: "Nuova";
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  padding: 2px 6px;
-  color: #000;
-  background: var(--accent, #6eff45);
-  font: 700 12px/1.2 var(--cms-font);
-  text-transform: uppercase;
-}
-
-.cms-item-bar {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.cms-item:hover .cms-item-bar,
-.cms-item:focus-within .cms-item-bar,
-.cms-item.is-selected .cms-item-bar {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .cms-item-bar {
-    opacity: 1;
-  }
-}
-
-.cms-item-bar .cms-btn {
-  min-width: 32px;
-  min-height: 32px;
-  padding: 2px 8px;
-  border-color: #000;
-  color: #000;
-  background: #fff;
-}
-
-.cms-add-row {
-  display: flex;
-  justify-content: center;
-}
-
-/* Pannello impostazioni immagine */
-.cms-panel {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 2001;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: min(320px, calc(100vw - 32px));
-  max-height: calc(100dvh - 180px);
-  padding: 16px;
-  overflow-y: auto;
-  border: 2px solid var(--cms-accent);
-  background: #000;
-}
-
-.cms-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.cms-panel-path {
-  margin: 0;
-  color: #d0d0d0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.cms-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.cms-field input[type="range"] {
+/* ---------- Campi ---------- */
+.cms-campo { display: grid; gap: 4px; margin-bottom: 12px; min-width: 0; }
+.cms-campo label { font-weight: 600; font-size: 13px; }
+.cms-campo small, .cms-nota { color: #595959; font-size: 13px; line-height: 1.35; }
+.cms-nota { margin: 0 0 8px; }
+.cms :is(input:not([type="range"]), textarea, select), .cms-accesso input[type="password"] {
+  box-sizing: border-box;
   width: 100%;
-  accent-color: var(--cms-accent);
-}
-
-.cms-hint {
-  margin: 0;
-  color: #d0d0d0;
-  font-size: 12px;
-}
-
-@media (max-width: 700px) {
-  .cms-panel {
-    inset: auto 0 0;
-    width: 100%;
-    max-height: 60dvh;
-    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    border-width: 2px 0 0;
-  }
-
-  .cms-input {
-    width: 100%;
-    max-width: none;
-  }
-
-  .cms-inline {
-    flex: 1 1 100%;
-  }
-}
-
-.cms-panel[hidden] {
-  display: none;
-}
-
-.cms-toolbar input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--cms-accent);
-}
-.cms-field input:disabled { opacity: 0.35; }
-
-/* ---------- Pannello "Testi e dati" ---------- */
-.cms-panel--content {
-  right: auto;
-  left: 16px;
-  width: min(440px, calc(100vw - 32px));
-  gap: 18px;
-}
-
-.cms-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.25);
-}
-
-.cms-section-title {
-  margin: 0;
-  color: var(--cms-accent);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.cms-field textarea,
-.cms-list-row input {
+  min-width: 0;
   min-height: 36px;
-  padding: 6px 8px;
-  border: 1px solid #fff;
-  border-radius: 0;
-  color: #fff;
-  background: #000;
+  padding: 7px 9px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--cms-bordo);
+  border-radius: 6px;
   font: inherit;
 }
+.cms textarea { display: block; resize: none; overflow: hidden; }
+.cms input[type="range"] { width: 100%; accent-color: #111; }
+.cms-ricca { display: grid; gap: 6px; }
+.cms-due { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+.cms-dato { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px; }
 
-.cms-field textarea {
-  min-height: 72px;
-  resize: vertical;
+/* ---------- Sezioni ed elenchi ---------- */
+.cms-sezione { padding: 14px 0; border-top: 1px solid var(--cms-linea); }
+.cms-sezione:first-child { padding-top: 0; border-top: 0; }
+.cms h3, .cms h4 { margin: 0 0 10px; font: 600 17px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.cms h4 { font-size: 15px; }
+.cms-testata { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cms-testata :is(h3, h4) { margin: 0; }
+.cms-voce { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.cms-voce__campi { flex: 1; min-width: 0; }
+.cms-elenco > .cms-voce:has(> .cms-voce__campi > .cms-campo) { flex-direction: column-reverse; align-items: stretch; padding: 12px; border: 1px solid var(--cms-linea); border-radius: 8px; }
+.cms-elenco > .cms-voce:has(> .cms-voce__campi > .cms-campo) > .cms-comandi { justify-content: flex-end; }
+.cms button.cms-progetto { flex: 1; min-width: 0; text-align: left; }
+
+/* ---------- Galleria ---------- */
+.cms-riga { margin-bottom: 12px; padding: 12px; border: 1px solid var(--cms-linea); border-radius: 8px; }
+.cms-miniature { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.cms button.cms-miniatura { width: 84px; height: 84px; padding: 0; overflow: hidden; background: #f1f1f1; border-color: var(--cms-linea); }
+.cms-miniatura img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cms button.cms-miniatura[aria-pressed="true"] { border-color: #111; box-shadow: 0 0 0 2px #111; }
+.cms button.cms-miniatura--vuota { border-style: dashed; font-size: 12px; }
+.cms button.cms-miniatura--nuova { background: #fff; font-size: 24px; }
+.cms-immagine { padding-top: 12px; border-top: 1px solid var(--cms-linea); }
+.cms-immagine > .cms-gruppo { margin-bottom: 12px; }
+.cms-inquadra { position: relative; margin-bottom: 12px; cursor: crosshair; touch-action: none; user-select: none; }
+.cms-inquadra img { display: block; width: 100%; height: auto; }
+.cms-punto { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #111; pointer-events: none; }
+.cms-rilascio { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border: 1px dashed var(--cms-bordo); border-radius: 8px; }
+.cms-rilascio .cms-nota { margin: 0; }
+.immagine--scelta { outline: 3px solid #0b5fff; outline-offset: -3px; }
+
+.cms-stato { flex: 1 1 180px; min-height: 1.4em; margin: 0; font-size: 14px; }
+.cms-stato:empty { flex-basis: 0; min-height: 0; }
+.cms-stato[data-tipo="errore"] { color: #b00020; }
+.cms-stato[data-tipo="fatto"] { color: #0a6b2b; }
+
+/* ---------- Finestre strette: il pannello copre il sito, "Anteprima" lo scopre ---------- */
+.cms button.cms-solo-stretto { display: none; }
+@media (max-width: 900px) {
+  .cms, .cms--destra { inset: 0; width: auto; border: 0; }
+  .cms button.cms-solo-stretto { display: block; }
+  .cms--anteprima { top: auto; border-top: 1px solid var(--cms-linea); }
+  .cms--anteprima :is(.cms-testa, .cms-corpo) { display: none; }
+  /* iOS ingrandisce la pagina sui campi con testo più piccolo di 16 px */
+  .cms :is(input, textarea, select) { font-size: 16px; }
+  .cms-apri { bottom: 72px; }
 }
 
-.cms-two {
-  display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  gap: 10px;
-}
-
-/* impostazioni della riga di immagini: due colonne uguali, i menu non escono dal pannello */
-.cms-two.cms-row-fields {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.cms-row-fields .cms-select {
-  width: 100%;
-  min-width: 0;
-}
-
-.cms-list-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto auto auto;
-  gap: 4px;
-}
-
-.cms-list-row input {
-  width: 100%;
-  min-width: 0;
-}
-
-.cms-list-row .cms-btn {
-  padding: 2px 8px;
-}
-
-.cms-block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px dashed rgba(255, 255, 255, 0.4);
-}
-
-.cms-block-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.cms-block-head strong {
-  flex: 1;
-}
-
-.cms-btn--accent {
-  border-color: var(--cms-accent);
-  color: var(--cms-accent);
-}
-
-a.cms-btn {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-
-/* Le comparse allo scroll non servono mentre si modifica */
-body.cms-active .project-reveal {
-  opacity: 1;
-  transform: none;
-}
-
-@media (max-width: 700px) {
-  .cms-panel--content {
-    left: 0;
-    width: 100%;
-    max-height: 70dvh;
-  }
-
-  .cms-list-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-/* ==========================================================================
-   EDITOR A DUE COLONNE (schermi da 900px in su)
-   Sinistra: colonna fissa con "Testi e dati" in alto e impostazioni immagine in basso.
-   Destra: anteprima della pagina ridotta in proporzione (vedi setupStage in js/cms.js).
-   ========================================================================== */
-.cms-sidebar {
-  display: contents; /* su schermi stretti i pannelli restano finestre a comparsa */
-}
-
-.cms-panel-empty {
-  margin: 0;
-  color: #d0d0d0;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.cms-move {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-
-.cms-move > span {
-  margin-right: 4px;
-  color: #d0d0d0;
-}
-
-.cms-move .cms-btn--danger {
-  margin-left: auto;
-}
-
-body.cms-split {
-  --cms-side: clamp(360px, 30vw, 472px);
-  overflow: hidden;
-  padding-bottom: 0;
-}
-
-body.cms-split .cms-only-narrow {
-  display: none;
-}
-
-body.cms-split .cms-sidebar {
-  position: fixed;
-  top: 0;
-  bottom: var(--cms-toolbar-h, 64px);
-  left: 0;
-  z-index: 2001;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: var(--cms-side);
-  padding: 16px;
-  border-right: 1px solid rgba(255, 255, 255, 0.2);
-  background: #000;
-}
-
-body.cms-split .cms-sidebar .cms-panel {
-  position: static;
-  inset: auto;
-  width: auto;
-  min-height: 0;
-  max-height: none;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-body.cms-split .cms-panel--content {
-  flex: 1.3 1 0;
-}
-
-body.cms-split .cms-panel--image {
-  flex: 1 1 0;
-}
-
-body.cms-split .cms-stage {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: var(--cms-toolbar-h, 64px);
-  left: var(--cms-side);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overflow-anchor: none; /* ridisegnando la galleria l'anteprima non deve scorrere da sola */
-  padding: 16px;
-  background: #1a1a1a;
-}
-
-body.cms-split .cms-stage-inner {
-  position: relative;
-  overflow: hidden;
-  outline: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-body.cms-split .cms-stage-inner > .landing-page {
-  transform-origin: top left;
-}
-
-/* ---------- Immagine nella home (data-home in lavori.html) ---------- */
-/* Etichetta sull'immagine della galleria scelta per la home */
-.cms-item.is-home::before {
-  content: "Home";
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 1;
-  padding: 2px 6px;
-  color: #000;
-  background: var(--accent, #6eff45);
-  font: 700 12px/1.2 var(--cms-font);
-  text-transform: uppercase;
-}
-
-.cms-home-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* Stesse proporzioni della finestra della home (circa 12:5), immagine ritagliata allo stesso modo */
-.cms-home-preview {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 12 / 5;
-  overflow: hidden;
-  border: 1px solid #fff;
-  background: #000;
-}
-
-.cms-home-preview img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.cms-home-preview.is-empty {
-  border-style: dashed;
-  color: #d0d0d0;
-  font-size: 12px;
-  text-align: center;
-}
-
-.cms-home-preview.is-empty span {
-  padding: 0 12px;
-}
-
-/* Immagine alternativa della griglia: anteprima intera, con le sue proporzioni (orizzontale o verticale) */
-.cms-grid-preview {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px;
-  border: 1px solid #fff;
-  background: #000;
-}
-
-.cms-grid-preview img {
-  display: block;
-  max-width: 100%;
-  max-height: 260px;
-  object-fit: contain;
-}
-
-/* Dimensione nella griglia: riquadro tratteggiato = casella della griglia (proporzioni come su desktop) */
-.cms-grid-scale {
-  margin-top: 14px;
-}
-
-.cms-grid-scale-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 200px;
-  margin: 8px 0;
-  overflow: hidden;
-  border: 1px solid #fff;
-  background: #000;
-}
-
-.cms-grid-scale-cell {
-  --grid-scale: 1;
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 100px;
-  height: 80px;
-  outline: 1px dashed rgba(255, 255, 255, 0.7);
-}
-
-.cms-grid-scale-frame {
-  display: flex;
-  flex: none;
-  justify-content: center;
-  width: calc(100px * var(--grid-scale));
-}
-
-.cms-grid-scale-frame img {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 90%;
-  max-height: calc(80px * var(--grid-scale));
-}
-
-.cms-home-thumbs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 6px;
-}
-
-.cms-home-thumb {
-  aspect-ratio: 1 / 1;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid #555;
-  background: #000;
-  cursor: pointer;
-}
-
-.cms-home-thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.75;
-  transition: opacity 150ms ease;
-}
-
-.cms-home-thumb:hover img,
-.cms-home-thumb:focus-visible img,
-.cms-home-thumb.is-selected img {
-  opacity: 1;
-}
-
-.cms-home-thumb:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-
-.cms-home-thumb.is-selected {
-  border: 3px solid var(--accent, #6eff45);
-}
-
-.cms-fit[data-fit="scroll"] {
-  color: #ffd54a;
-}
-
-.cms-hint--accent {
-  color: var(--accent, #6eff45);
-}
-
-/* ---------- Inquadratura (zoom e posizione): stesso strumento per tutte le immagini ---------- */
-.cms-framing {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* Anteprima del risultato: trascinando l'immagine se ne sposta l'inquadratura */
-.cms-frame {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid #fff;
-  background: #000;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.cms-frame.is-dragging {
-  cursor: grabbing;
-  border-color: var(--cms-accent);
-}
-
-.cms-frame img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.cms-frame-label {
-  display: flex;
-  justify-content: space-between;
-}
-
-.cms-frame-value {
-  color: var(--cms-accent);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Campo di testo con il pulsante per i link (testo principale e blocchi di testo) */
-.cms-rich {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.cms-btn--small {
-  align-self: flex-start;
-  min-height: 30px;
-  padding: 2px 10px;
-  font-size: 12px;
-}
-
-/* Righe dei tag e dei dati tecnici con il pulsante "Link" (una colonna in più) */
-.cms-list-row--link {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto auto auto auto;
-}
-
-/* =========================================
-   FONT DELL'INTERFACCIA: HELVETICA, BEN LEGGIBILE
-   Vale per pannelli, barra in alto, pulsante di accesso e barre sopra le immagini, ma non per la pagina in
-   anteprima (che resta col font del sito). !important: deve prevalere anche su eventuali prove di font del
-   sito (es. css/font.css, che cambia il font di tutti gli elementi).
-   ========================================= */
-:is(.cms-launcher, .cms-toolbar, .cms-panel, .cms-row-bar, .cms-empty, .cms-item-bar, .cms-add-row, .cms-move),
-:is(.cms-launcher, .cms-toolbar, .cms-panel, .cms-row-bar, .cms-empty, .cms-item-bar, .cms-add-row, .cms-move) * {
-  font-family: var(--cms-font) !important;
-  font-size-adjust: none !important; /* niente ingrandimento delle prove di font del sito */
-  font-style: normal;
-  letter-spacing: normal;
-}
-
-.cms-launcher,
-.cms-toolbar,
-.cms-panel {
-  font-size: 15px;
-  line-height: 1.4;
-}
-
-.cms-hint {
-  font-size: 13px;
-  line-height: 1.4;
-}
+/* ---------- Pagina di accesso ---------- */
+.cms-accesso { margin: 0; background: #fff; }
+.cms-accesso main { max-width: 480px; margin: 0 auto; padding: 12vh 20px 40px; }
+.cms-accesso h1 { margin: 0 0 24px; font-size: 32px; line-height: 1.15; }
+.cms-accesso form { margin-bottom: 32px; }
+.cms-accesso a { color: inherit; }
+.cms-spunta { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 12px; }
+.cms-accesso .cms-stato { margin-top: 12px; }

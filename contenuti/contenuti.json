@@ -1,0 +1,1074 @@
+{
+  "home": {
+    "descrizione": "Graphic ed editorial designer con base a *Catania (CT).*\nMi muovo tra editoria, identità visiva, manifesti e interfacce digitali. Ogni progetto nasce da una domanda, cosa comunicare e a chi, e la forma arriva come risposta: chiara, essenziale, ordinata.\nParto dalla ricerca, passo per schizzi, griglie e prove, e curo ogni dettaglio dalla carta allo schermo. Quando posso sperimento con immagini e forme, libero di sbagliare e di scoprire soluzioni nuove."
+  },
+  "progetti": [
+    {
+      "id": "times-are-still-burning",
+      "nome": "Times are Still Burning",
+      "tipologia": "Editorial",
+      "descrizione": "Testo introduttivo del progetto.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2026"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "design per l'editoria e la redazione"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Giorgia Di carlo"
+          ]
+        }
+      ],
+      "sezioni": [],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/griglia/marchi-tsb.svg",
+              "alt": "Times are Still Burning",
+              "larghezza": 1446,
+              "altezza": 1276
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tesi2",
+      "nome": "Il mon(d)o a larghezza fissa V.2",
+      "tipologia": "Editorial",
+      "descrizione": "Riprogettazione funzionale di un libro di 96 pagine, pensato per una tiratura di 1000 copie e per la produzione industriale. Dall'analisi del testo e del suo pubblico nascono la collocazione in libreria e la casa editrice di riferimento, poi la griglia, le gerarchie tipografiche, il ritmo delle pagine e un intervento a doppia pagina. Ho seguito l'intero processo produttivo: scelta della carta e del sistema di stampa, calcolo dei costi, stampa, rilegatura e confezionamento.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2026"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Packaging per l'editoria"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Ludovica Privitera"
+          ]
+        }
+      ],
+      "sezioni": [
+        {
+          "titolo": "",
+          "dati": [
+            {
+              "etichetta": "Formato",
+              "valori": [
+                "13x18cm"
+              ]
+            },
+            {
+              "etichetta": "Rilegatura",
+              "valori": [
+                "Filo refe"
+              ]
+            },
+            {
+              "etichetta": "Stampa",
+              "valori": [
+                "Solo nero"
+              ]
+            },
+            {
+              "etichetta": "Copertina",
+              "valori": [
+                "Morbida con bandelle"
+              ]
+            },
+            {
+              "etichetta": "Carta interni",
+              "valori": [
+                "Fedrigoni Arena White 140gr/m²"
+              ]
+            },
+            {
+              "etichetta": "Carta copertina",
+              "valori": [
+                "Fedrigoni Arena White 300gr/m²"
+              ]
+            },
+            {
+              "etichetta": "Finito di stampare nel mese di",
+              "valori": [
+                "Febbraio 2026"
+              ]
+            },
+            {
+              "etichetta": "Stampato presso",
+              "valori": [
+                "Sgroi Arti Grafiche di Davide Sgroi",
+                "Via Musumeci 33",
+                "Catania"
+              ]
+            }
+          ]
+        }
+      ],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/tesi2/Galleria/copertinatesi2.webp",
+              "alt": "Il mondo a larghezza fissa V.2",
+              "larghezza": 900,
+              "altezza": 980
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tesi",
+      "nome": "Il mon(d)o a larghezza fissa",
+      "tipologia": "Editorial",
+      "descrizione": "La tesi esplora l'evoluzione e la progettazione dei caratteri monospaziati, analizzandone lo sviluppo storico e tecnico. Dalle prime forme di scrittura fino all'era digitale, il lavoro indaga come la relazione tra forma, mezzo e tecnologia abbia influenzato la nascita e la diffusione dei caratteri a larghezza fissa.\nLa ricerca mette in evidenza le sfide progettuali legate al loro sviluppo, dall'equilibrio visivo alla leggibilità, e osserva come vengono utilizzati nella progettazione grafica contemporanea. Il risultato è una riflessione sul valore dei font monospaziati come sintesi tra funzione ed estetica.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2025"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Web design"
+          ]
+        },
+        {
+          "etichetta": "Relatore",
+          "valori": [
+            "Ciro Esposito"
+          ]
+        }
+      ],
+      "sezioni": [
+        {
+          "titolo": "",
+          "dati": [
+            {
+              "etichetta": "Formato",
+              "valori": [
+                "16x23cm"
+              ]
+            },
+            {
+              "etichetta": "Rilegatura",
+              "valori": [
+                "Filo refe / Copertina rigida"
+              ]
+            },
+            {
+              "etichetta": "Rilegato da",
+              "valori": [
+                "Giusy Miano"
+              ]
+            },
+            {
+              "etichetta": "Carta per gli interni",
+              "valori": [
+                "Fedrigoni Arena White 140gr/m²"
+              ]
+            },
+            {
+              "etichetta": "Copertina",
+              "valori": [
+                "Cartonata"
+              ]
+            },
+            {
+              "etichetta": "Stampato presso",
+              "valori": [
+                "Sgroi Arti Grafiche di Davide Sgroi",
+                "Via Musumeci 33",
+                "Catania"
+              ]
+            },
+            {
+              "etichetta": "Finito di stampare nel mese di",
+              "valori": [
+                "Dicembre 2025"
+              ]
+            }
+          ]
+        }
+      ],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/tesi1/Galleria/Group%2010.webp",
+              "alt": "Tesi aperta: dorso, copertina e quarta di copertina",
+              "larghezza": 1107,
+              "altezza": 798
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/tesi1/Galleria/IMG_0041.webp",
+              "alt": "Pagine della tesi sfogliate con i caratteri monospaziati",
+              "larghezza": 3024,
+              "altezza": 4032
+            }
+          ]
+        },
+        {
+          "tipo": "coppia",
+          "immagini": [
+            {
+              "src": "images/tesi1/Galleria/IMG_0044.webp",
+              "alt": "Pagine interne della tesi",
+              "larghezza": 2400,
+              "altezza": 1800,
+              "formato": "2 / 3",
+              "punto": "52% 52%"
+            },
+            {
+              "src": "images/tesi1/Galleria/IMG_0045.webp",
+              "alt": "Indice e capitoli della tesi",
+              "larghezza": 1800,
+              "altezza": 2400,
+              "formato": "3 / 4"
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/tesi1/Galleria/Animazione%20tesi.avif",
+              "alt": "Animazione della copertina della tesi",
+              "larghezza": 1600,
+              "altezza": 1059
+            }
+          ]
+        },
+        {
+          "tipo": "griglia",
+          "colonne": 2,
+          "immagini": [
+            {
+              "src": "images/tesi1/Galleria/Doppie%20+%20Sfumatura-3.webp",
+              "alt": "Tavola della tesi 1",
+              "larghezza": 1200,
+              "altezza": 864
+            },
+            {
+              "src": "images/tesi1/Galleria/Doppie%20+%20Sfumatura-4.webp",
+              "alt": "Tavola della tesi 2",
+              "larghezza": 1200,
+              "altezza": 864
+            },
+            {
+              "src": "images/tesi1/Galleria/Doppie%20+%20Sfumatura-1.webp",
+              "alt": "Tavola della tesi 3",
+              "larghezza": 1200,
+              "altezza": 864
+            },
+            {
+              "src": "images/tesi1/Galleria/Doppie%20+%20Sfumatura-2.webp",
+              "alt": "Tavola della tesi 4",
+              "larghezza": 1200,
+              "altezza": 864
+            },
+            {
+              "src": "images/tesi1/Galleria/Doppie%20+%20Sfumatura-5.webp",
+              "alt": "Tavola della tesi 5",
+              "larghezza": 1200,
+              "altezza": 864
+            },
+            {
+              "src": "images/tesi1/Galleria/Doppie%20+%20Sfumatura-6.webp",
+              "alt": "Tavola della tesi 6",
+              "larghezza": 1200,
+              "altezza": 864
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sellerio",
+      "nome": "Infografica Sellerio",
+      "tipologia": "Editorial",
+      "descrizione": "Il progetto racconta la casa editrice palermitana nata nel 1969 da Elvira ed Enzo Sellerio, insieme a Leonardo Sciascia e Antonino Buttitta. Un leporello ne ripercorre la storia, dall'idea di una cultura \"amena\", leggera ma elegante, al metodo di Elvira, che trovava gli autori più per curiosità che per programma.\nAl leporello sono cuciti tre fascicoli: il primo attraversa le collane, da La memoria a Il divano, e si ferma sul caso Bufalino; il secondo traduce in infografiche il mercato editoriale italiano, i suoi lettori e le differenze tra Nord e Sud; il terzo raccoglie proposte per farlo ripartire, dalle biblioteche alla lettura nelle scuole, fino al sostegno alle librerie indipendenti.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2025"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Graphic design 3"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Giuseppe Maurizio Astuti"
+          ]
+        },
+        {
+          "etichetta": "Collaborazione",
+          "valori": [
+            "Giulia Mautese"
+          ]
+        }
+      ],
+      "sezioni": [
+        {
+          "titolo": "",
+          "dati": [
+            {
+              "etichetta": "Leporello",
+              "valori": [
+                "210x1016 mm"
+              ]
+            },
+            {
+              "etichetta": "Fascicoli cuciti (3)",
+              "valori": [
+                "148,5x210 mm (A5)"
+              ]
+            },
+            {
+              "etichetta": "Carta",
+              "valori": [
+                "Favini ShiroEco 140 g"
+              ]
+            },
+            {
+              "etichetta": "Carattere istituzionale",
+              "valori": [
+                "Garamond Premier Pro"
+              ]
+            },
+            {
+              "etichetta": "Stampato presso",
+              "valori": [
+                "Sgroi Arti Grafiche di Davide Sgroi",
+                "Via Musumeci 33",
+                "Catania"
+              ]
+            }
+          ]
+        }
+      ],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/sellerio/Galleria/Sellerio_gd3.webp",
+              "alt": "Infografica Sellerio",
+              "larghezza": 1000,
+              "altezza": 746
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "personale",
+      "nome": "Infografica personale",
+      "tipologia": "Editorial",
+      "descrizione": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2025"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Graphic design 3"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Maurizio Astuti"
+          ]
+        }
+      ],
+      "sezioni": [],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/info_pers/Galleria/info_pers_cover.webp",
+              "alt": "Infografica personale",
+              "larghezza": 1000,
+              "altezza": 750
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parallels",
+      "nome": "Parallels",
+      "tipologia": "Poster",
+      "descrizione": "Progetto grafico della locandina ufficiale di Parallels, cortometraggio diretto da Elisa Catania e Lorenzo Mannino e prodotto dall'Accademia di Belle Arti di Catania con Invisibile Film.\nPartendo dai frame del film, abbiamo costruito un'immagine che gioca sul parallelismo tra le due protagoniste sia tramite la loro foto nella locandina sia tramite il carattere scelto",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2026"
+          ]
+        },
+        {
+          "etichetta": "Collaborazione",
+          "valori": [
+            "Martina Passantino"
+          ]
+        }
+      ],
+      "sezioni": [],
+      "galleria": [
+        {
+          "tipo": "coppia",
+          "immagini": [
+            {
+              "src": "images/parallels/Galleria/img-1256.webp",
+              "alt": "Parallels",
+              "larghezza": 1300,
+              "altezza": 1733
+            },
+            {
+              "src": "images/parallels/Galleria/img-1257.webp",
+              "alt": "Parallels",
+              "larghezza": 1300,
+              "altezza": 1733,
+              "adatta": "contain"
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/parallels/Galleria/screenshot-2026-11-10-10-36-50-137-com-google-android-youtub.webp",
+              "alt": "Parallels",
+              "larghezza": 2048,
+              "altezza": 1147,
+              "punto": "50% 50%",
+              "zoom": 1.4
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/parallels/Galleria/img-1268.webp",
+              "alt": "Parallels",
+              "larghezza": 1921,
+              "altezza": 2400,
+              "formato": "1 / 1",
+              "punto": "45% 45%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "teatri",
+      "nome": "Teatro Duemila — Ragusa",
+      "tipologia": "Poster",
+      "descrizione": "Identità visiva per la stagione teatrale 2026–2027 del Teatro Duemila di Ragusa, coordinato da Nicolà Iracà e Frank Maria.\nHo utilizzato le iconiche architetture barocche del centro storico di Ragusa per raccontare la nuova stagione, unite da un filo rosso presente in tutta l'identità.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2026"
+          ]
+        },
+        {
+          "etichetta": "Collaborazione",
+          "valori": [
+            "Nicola Iracà",
+            "Frank Maria Attardi"
+          ]
+        }
+      ],
+      "sezioni": [
+        {
+          "titolo": "",
+          "dati": [
+            {
+              "etichetta": "Disclaimer",
+              "valori": [
+                "Non tutti gli artefatti sono stati realizzati dell'identità sono stati realizzati da me in prima persona. per visualizzare altro visita il [Sito del teatro](https://ragusa.stagioneteatrale.com/) o la pagina [facebook](https://www.facebook.com/profile.php?id=100086549232326)"
+              ]
+            }
+          ]
+        }
+      ],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/teatro/Galleria/locandina-2000.webp",
+              "alt": "Teatro Duemila — Ragusa",
+              "larghezza": 1684,
+              "altezza": 2400
+            }
+          ]
+        },
+        {
+          "tipo": "griglia",
+          "colonne": 2,
+          "sfalsamento": 1,
+          "immagini": [
+            {
+              "src": "images/teatro/Galleria/1.webp",
+              "alt": "Teatro Duemila — Ragusa",
+              "larghezza": 1200,
+              "altezza": 1200
+            },
+            {
+              "src": "images/teatro/Galleria/3.webp",
+              "alt": "Teatro Duemila — Ragusa",
+              "larghezza": 1200,
+              "altezza": 1200
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/teatro/Galleria/2000.webp",
+              "alt": "Teatro Duemila — Ragusa",
+              "larghezza": 1830,
+              "altezza": 2217
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "POV",
+      "nome": "POV – Points of View",
+      "tipologia": "Branding",
+      "descrizione": "Identità visiva per il PRIN (Progetti di Rilevante Interesse Nazionale) vinto dall'Accademia di Belle Arti di Catania come capofila, con il Conservatorio \"Vincenzo Bellini\" di Catania e l'Accademia di Belle Arti di Urbino come soggetti attuatori.\nLa ricerca indaga il rapporto tra pratiche artistiche, autorappresentazione e benessere psicologico nella popolazione studentesca AFAM, aprendo spazi sicuri in cui raccontarsi e collaborare attraverso linguaggi artistici e multimediali.\nL'identità si fonda sul carattere Scatterplot VF, usato come metafora: ogni punto è un individuo che si disperde e si aggrega nello spazio accademico. La dispersione rappresenta la molteplicità di prospettive e discipline, l'aggregazione il sistema interconnesso della comunità, in cui l'apporto di ciascuno resta riconoscibile.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2026"
+          ]
+        },
+        {
+          "etichetta": "Direzione artistica",
+          "valori": [
+            "Ludovica Privitera"
+          ]
+        },
+        {
+          "etichetta": "Collaborazione",
+          "valori": [
+            "Martina Passantino"
+          ]
+        }
+      ],
+      "sezioni": [],
+      "galleria": [
+        {
+          "tipo": "griglia",
+          "colonne": 2,
+          "immagini": [
+            {
+              "src": "images/pov/Galleria/pov-01.webp",
+              "alt": "POV – Points of View",
+              "larghezza": 1800,
+              "altezza": 900
+            },
+            {
+              "src": "images/pov/Galleria/pov-02.webp",
+              "alt": "POV – Points of View",
+              "larghezza": 1800,
+              "altezza": 900
+            }
+          ]
+        },
+        {
+          "tipo": "griglia",
+          "colonne": 2,
+          "sfalsamento": 1,
+          "immagini": [
+            {
+              "src": "images/pov/Galleria/img-9097-2.webp",
+              "alt": "POV – Points of View",
+              "larghezza": 1800,
+              "altezza": 1286
+            },
+            {
+              "src": "images/pov/Galleria/img-9098-2.webp",
+              "alt": "POV – Points of View",
+              "larghezza": 1800,
+              "altezza": 1286
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REBU",
+      "nome": "REBU – Rete Eventi Barocco Unesco",
+      "tipologia": "Branding",
+      "descrizione": "Il progetto è l'identità visiva della rete che unisce i festival delle otto città tardo-barocche per valorizzare cultura, eventi e patrimonio del Val di Noto. Il progetto, comprende il marchio e le sue varianti: i punti stilizzati che richiamano la posizione delle città sulla mappa cambiano riempimento a seconda del festival.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2026"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Progettazione grafica per il territorio"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Marco Lo Curzio"
+          ]
+        },
+        {
+          "etichetta": "Gruppo di lavoro",
+          "valori": [
+            "Luigi Falanga",
+            "Miriam Micieli",
+            "Aurora Monteleone",
+            "Carla Gangemi",
+            "Clelia Bonanno"
+          ]
+        }
+      ],
+      "sezioni": [],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/REBU/Galleria/rebu-parts-a-12.svg",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 172,
+              "altezza": 150
+            }
+          ]
+        },
+        {
+          "tipo": "coppia",
+          "immagini": [
+            {
+              "src": "images/REBU/Galleria/banner-sito-04.svg",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 300,
+              "altezza": 75
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/REBU/Galleria/rebu-parts-a-9.svg",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 284,
+              "altezza": 150
+            }
+          ]
+        },
+        {
+          "tipo": "griglia",
+          "colonne": 2,
+          "immagini": [
+            {
+              "src": "images/REBU/Galleria/rebu-parts-a-21-copia.svg",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 130,
+              "altezza": 150
+            },
+            null,
+            null,
+            {
+              "src": "images/REBU/Galleria/rebu-parts-a-22-copia.svg",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 130,
+              "altezza": 150
+            },
+            {
+              "src": "images/REBU/Galleria/rebu-parts-a-20-copia.svg",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 130,
+              "altezza": 150
+            },
+            null
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/REBU/Galleria/rebu-1.webp",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 631,
+              "altezza": 400
+            }
+          ]
+        },
+        {
+          "tipo": "coppia",
+          "immagini": [
+            {
+              "src": "images/REBU/Galleria/colto-gang.webp",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 1600,
+              "altezza": 2400
+            },
+            {
+              "src": "images/REBU/Galleria/marzamemi.webp",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 1600,
+              "altezza": 2400
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/REBU/Galleria/download-1.webp",
+              "alt": "REBU – Rete Eventi Barocco Unesco",
+              "larghezza": 2400,
+              "altezza": 1324
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "museocostume",
+      "nome": "Museo del costume",
+      "tipologia": "Branding",
+      "descrizione": "Identità visiva per il Museo del Costume di Scicli, progetto per il corso di Graphic Design 2 dell'Accademia di Belle Arti di Catania. Dalla ricerca al logotipo, dalla palette al font istituzionale, un sistema coordinato di applicazioni che accompagna il visitatore dall'invito alla segnaletica del museo.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2024"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Graphic design 2"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Maurizio Astuti"
+          ]
+        },
+        {
+          "etichetta": "Gruppo di lavoro",
+          "valori": [
+            "Mattia Leocata",
+            "Daniel Perricone",
+            "Marco Garrone"
+          ]
+        }
+      ],
+      "sezioni": [],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/museodelcostume/Galleria/museocostumecover.webp",
+              "alt": "Immagine segnaposto del progetto",
+              "larghezza": 1920,
+              "altezza": 1632
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/museodelcostume/Galleria/mcst2.webp",
+              "alt": "Immagine segnaposto del progetto",
+              "larghezza": 1920,
+              "altezza": 1280
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/museodelcostume/Galleria/mcst4.webp",
+              "alt": "Immagine segnaposto del progetto",
+              "larghezza": 2880,
+              "altezza": 1920
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/museodelcostume/Galleria/applicazioni-marchio-27-27.webp",
+              "alt": "Museo del costume",
+              "larghezza": 1500,
+              "altezza": 1445
+            }
+          ]
+        },
+        {
+          "tipo": "coppia",
+          "immagini": [
+            {
+              "src": "images/museodelcostume/Galleria/manifesto-museo-definitivo.webp",
+              "alt": "Museo del costume",
+              "larghezza": 1200,
+              "altezza": 1714
+            },
+            {
+              "src": "images/museodelcostume/Galleria/manifesto-museo-definitivo2.webp",
+              "alt": "Museo del costume",
+              "larghezza": 1200,
+              "altezza": 1714
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "monogramma",
+      "nome": "Monogramma personale",
+      "tipologia": "Branding",
+      "descrizione": "Pagina work in progress!\n[...]",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2023"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Graphic design 1"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Gianni Latino*"
+          ]
+        }
+      ],
+      "sezioni": [],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/monogrammapersonale/Copertina/Banner%20sito-12.svg",
+              "alt": "Monogramma personale",
+              "larghezza": 2000,
+              "altezza": 1000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pintify",
+      "nome": "Pintify",
+      "tipologia": "Interfacce",
+      "descrizione": "WORK IN PROGRESS :D",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2024"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Web design"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Ciro Esposito"
+          ]
+        },
+        {
+          "etichetta": "Gruppo di lavoro",
+          "valori": [
+            "Mattia Leocata",
+            "Daniel Perricone",
+            "Daniele Laudani"
+          ]
+        }
+      ],
+      "sezioni": [],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/pintify/Galleria/pintify-sito.webp",
+              "alt": "Pintify",
+              "larghezza": 760,
+              "altezza": 419
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ticketone",
+      "nome": "Ticketone app",
+      "tipologia": "Interfacce",
+      "descrizione": "WORK IN PROGRESS :D",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2024"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Estetica delle interfacce"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Pierluca Libra"
+          ]
+        }
+      ],
+      "sezioni": [],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/ticketone/Galleria/ticketone-app.webp",
+              "alt": "Applicazione TicketOne",
+              "larghezza": 760,
+              "altezza": 507
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "curriculum": [
+    {
+      "titolo": "Formazione",
+      "voci": [
+        {
+          "etichetta": "2025 – in corso",
+          "testo": "Accademia di Belle Arti di Catania\nLaurea magistrale, Design per l’editoria"
+        },
+        {
+          "etichetta": "2022 – 2025",
+          "testo": "Accademia di Belle Arti di Catania\nLaurea triennale, Design della comunicazione visiva 110/110"
+        }
+      ]
+    },
+    {
+      "titolo": "Esperienze lavorative",
+      "voci": [
+        {
+          "etichetta": "2026",
+          "testo": "Teatro ABC di Catania\nCura della comunicazione per la stagione teatrale 2026/27\nper conto del Teatro ABC di Catania del:\n- Teatro Duemila di Ragusa\n- Teatro “Rosso di San Secondo” di Capo D’Orlando\n- Teatro “Tina Di Lorenzo” di Noto"
+        },
+        {
+          "etichetta": "2026",
+          "testo": "Accademia di Belle Arti di Catania\nProgettazione identità visiva e catalogo per il Progetto di Rilevante Interesse Nazionale (PRIN) [POV – Points of view](https://pov.abacatania.it/)"
+        }
+      ]
+    },
+    {
+      "titolo": "Competenze",
+      "voci": [
+        {
+          "etichetta": "Avanzate",
+          "testo": "Adobe InDesign, Adobe Illustrator, Adobe Photoshop, Figma"
+        },
+        {
+          "etichetta": "Base",
+          "testo": "Adobe After Effects, HTML, CSS"
+        }
+      ]
+    }
+  ],
+  "contatti": [
+    {
+      "nome": "@alepa.archive",
+      "link": "https://www.instagram.com/alepa.archive/"
+    },
+    {
+      "nome": "@alepa.le",
+      "link": "https://www.instagram.com/alepa.le/"
+    },
+    {
+      "nome": "Behance",
+      "link": "https://www.behance.net/alepale1"
+    },
+    {
+      "nome": "alepale.graphicdesign@gmail.com",
+      "link": "mailto:alepale.graphicdesign@gmail.com"
+    }
+  ]
+}

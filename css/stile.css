@@ -1,0 +1,626 @@
+/* ==========================================================================
+   PORTFOLIO ALT2 — Home, Lavori, Curriculum e Contatti
+   Riferimento del design: finestra 1512 × 834 px.
+   Griglia: 10 colonne × 8 righe, spazi 24 px, margini 12 px.
+   ========================================================================== */
+
+:root {
+  --colore: #12cd50;
+  --nero: #000;
+  --fondo: #ffffff;
+  --fondo-scheda: #f6f6f6;
+  --attesa-immagine: #d9d9d9; /* al posto delle immagini, finché non sono caricate */
+
+  --margine: 12px;
+  --spazio: 24px;
+  --riga: calc((100svh - 2 * var(--margine) - 7 * var(--spazio)) / 8);
+  /* La scheda copre le prime 4 colonne, la lista dei lavori occupa le altre 6 */
+  --colonne-scheda: 4;
+  /* Inizio della terza riga dal basso */
+  --zona-bassa: calc(var(--margine) + 5 * (var(--riga) + var(--spazio)));
+
+  /* --u è 1 px del design. Segue la larghezza di 6 colonne (883,2 px nel riferimento)... */
+  --u: calc((60vw - 24px) / 883.2);
+  /* ...ma il titolo non invade la zona bassa e i testi non escono dalle ultime 3 righe */
+  --u-titolo: min(var(--u), var(--zona-bassa) / 340);
+  --u-testo: min(var(--u), (3 * var(--riga) + 2 * var(--spazio)) / 288.75);
+
+  --corpo-titolo: calc(167 * var(--u-titolo));
+  --corpo-voci: calc(47 * var(--u-testo));
+  /* L'elenco è alto --alto-elenco volte il suo corpo (js/sito.js, secondo il numero di progetti): così non esce mai dalla finestra */
+  --corpo-elenco: min(var(--corpo-voci), (100svh - 2 * var(--margine)) / var(--alto-elenco, 14.5));
+  --corpo-descrizione: calc(34 * var(--u-testo));
+  --corpo-scheda: calc(34 * var(--u-testo));
+  --corpo-cv: calc(24 * var(--u-testo));
+
+  --rapido: 0.28s;
+  --uscita: 0.14s;
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+  --abbrevia: 0.5s;
+  --swipe: 0.6s;
+  --curva-swipe: cubic-bezier(0.65, 0, 0.15, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--fondo);
+  /* Senza barra la griglia misura sempre 100vw e non si sposta tra Home e Lavori */
+  scrollbar-width: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html::-webkit-scrollbar { display: none; }
+
+body {
+  margin: 0;
+  color: var(--nero);
+  font-family: "garamond-premier-pro", "Garamond", serif;
+  font-kerning: normal;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, p, ul, ol { margin: 0; padding: 0; font: inherit; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: none; }
+
+/* ---------- Livelli ----------
+   .menu e .scena restano ferme finché .lavori, sovrapposta, scorre con la pagina. */
+.sito {
+  display: flow-root;
+  /* Solo scroll verticale: le mani in attesa a destra non allargano la pagina.
+     "clip" e non "hidden", che bloccherebbe lo sticky di .scena. */
+  overflow-x: clip;
+}
+
+.scena,
+.lavori,
+.curriculum {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  column-gap: var(--spazio);
+}
+
+.scena {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 100svh;
+  padding: var(--margine);
+  grid-template-rows: repeat(8, var(--riga));
+  row-gap: var(--spazio);
+}
+
+/* ---------- Mano e sottolineatura (comuni a titolo, menu e progetti) ---------- */
+
+/* Glifo originale di Garamond Premier Pro: ornamento 13 del punto elenco */
+.mano::before {
+  content: "•";
+  font-family: "garamond-premier-pro";
+  font-weight: 600;
+  font-style: normal;
+  font-variant-caps: normal;
+  font-feature-settings: "ornm" 13;
+  letter-spacing: 0;
+}
+
+.mano {
+  flex: none;
+  position: relative;
+  opacity: 0;
+  transform: translateX(0.9em);
+  transition: transform var(--rapido) var(--curva), opacity 0.14s linear;
+  pointer-events: none;
+}
+
+/* Sfondo invece di uno pseudo-elemento: segue anche i nomi su più righe.
+   --ascesa è l'altezza del font sopra la linea di base. */
+.sottolinea {
+  --ascesa: 0.923;
+  --distanza: 0.068;
+  --spessore: 0.058em;
+  background: linear-gradient(currentColor, currentColor) no-repeat;
+  background-position: 100% calc((var(--ascesa) + var(--distanza)) * 1em);
+  background-size: 0% var(--spessore);
+  transition: background-size var(--rapido) var(--curva);
+}
+
+/* PROVA: senza sottolineature. Per rimetterle, eliminare questa riga. */
+.sottolinea { background-image: none; }
+
+/* ---------- Titolo ---------- */
+.nome {
+  grid-area: 1 / 1 / span 3 / -1;
+  margin-top: 0.046em;
+  font: 400 var(--corpo-titolo) / 0.892 "bookmania", serif;
+  font-feature-settings: "ss03"; /* Commoncase Caps */
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.nome__link { color: var(--nero); transition: color var(--rapido) linear; }
+.nome__riga { display: block; }
+.nome__riga--destra { width: fit-content; margin-left: auto; }
+.nome .sottolinea { --ascesa: 1.031; --distanza: 0.078; --spessore: 0.052em; }
+.nome__inizio, .nome__resto { pointer-events: auto; }
+.nome .mano { display: inline-block; margin-left: 0.43em; top: -0.025em; line-height: 0; }
+
+[data-stato="home"] .nome__link,
+.nome__link:focus-visible { color: var(--colore); }
+
+[data-stato="home"] .nome .sottolinea,
+.nome__link:focus-visible .sottolinea { background-size: 100% var(--spessore); }
+
+[data-stato="home"] .nome .mano,
+.nome__link:focus-visible .mano { opacity: 1; transform: none; }
+
+/* In Lavori e Curriculum resta "ale. / pale": le ultime lettere si cancellano da destra e la seconda riga
+   scorre fino al margine sinistro. Quando torna intero le lettere si riscrivono una alla volta. */
+.nome__riga--destra { transition: transform var(--abbrevia) var(--curva); }
+.nome__resto span { transition: opacity 0.12s linear calc(0.16s + var(--posto) * 0.045s); }
+.nome__resto span:nth-child(1) { --posto: 0; --dalla-fine: 3; }
+.nome__resto span:nth-child(2) { --posto: 1; --dalla-fine: 2; }
+.nome__resto span:nth-child(3) { --posto: 2; --dalla-fine: 1; }
+.nome__resto span:nth-child(4) { --posto: 3; --dalla-fine: 0; }
+
+[data-titolo="breve"] .nome { --rientro-mano: -2.56em; } /* la mano segue "ale." e si ferma prima della colonna del curriculum */
+[data-titolo="breve"] .nome__riga--destra { transform: translateX(calc(100% - 100vw + 2 * var(--margine))); }
+[data-titolo="breve"] .nome__resto { pointer-events: none; }
+[data-titolo="breve"] .nome__resto span { opacity: 0; transition: opacity 0.08s linear calc(var(--dalla-fine) * 0.025s); }
+[data-titolo="breve"] .nome .mano { transform: translateX(calc(var(--rientro-mano) + 0.9em)); }
+[data-titolo="breve"] .nome__link:focus-visible .mano { transform: translateX(var(--rientro-mano)); }
+
+/* Il punto di "ale." compare quando le lettere sono sparite, senza occupare spazio */
+.nome__inizio--punto { position: relative; }
+.nome__inizio--punto::after { content: "."; position: absolute; left: calc(100% - 0.012em); opacity: 0; transition: opacity 0.08s linear; }
+[data-titolo="breve"]:not([data-arrivo]) .nome__inizio--punto::after { opacity: 1; transition: opacity 0.16s linear 0.16s; }
+
+/* Al primo caricamento il titolo è già nella forma giusta */
+[data-arrivo] :is(.nome__riga--destra, .nome__resto span) { transition: none; }
+
+/* ---------- Voci: menu e progetti ---------- */
+.menu,
+.elenco,
+.contatti {
+  font-size: var(--corpo-voci);
+  font-weight: 400;
+  line-height: 0.923;
+  font-variant-caps: all-small-caps; /* smcp + c2sc: maiuscoletto forzato */
+}
+
+.menu {
+  position: fixed;
+  z-index: 0;
+  top: var(--zona-bassa);
+  left: var(--margine);
+  padding-top: 0.075em;
+}
+.menu li,
+.contatti li { height: 1.021em; } /* 48 px nel design */
+
+.voce {
+  display: flex;
+  align-items: last baseline;
+  width: fit-content;
+  max-width: 100%;
+  transition: color 0.16s linear;
+}
+
+/* Distanza tra testo e mano: si riduce prima che un nome lungo debba andare a capo */
+.voce__testo { flex: 0 1 auto; }
+.voce::after { content: ""; order: 1; width: 0.28em; flex: 0 1000000 auto; }
+.voce .mano { order: 2; top: -0.036em; margin-right: -0.04em; letter-spacing: 0; }
+
+.voce:focus-visible,
+.voce:active,
+.voce[aria-current] { color: var(--colore); }
+
+.voce:focus-visible .sottolinea,
+.voce:active .sottolinea,
+.voce[aria-current] .sottolinea { background-size: 100% var(--spessore); }
+
+.voce:focus-visible .mano,
+.voce:active .mano,
+.voce[aria-current] .mano { opacity: 1; transform: none; }
+
+/* Menu e progetti: il corsivo si scopre da destra a sinistra insieme alla sottolineatura, con lo stesso ritmo.
+   I due testi sono sovrapposti e ritagliati lungo un bordo comune, inclinato di 18° come il corsivo.
+   Lo spazio è sempre quello del corsivo, così linea e mano non si spostano. */
+.voce .sottolinea { --distanza: 0.079; position: relative; }
+
+.voce .sottolinea::before {
+  content: attr(data-testo);
+  content: attr(data-testo) / "";
+  display: inline-block;
+  margin-bottom: -0.08em; /* il corsivo scende di più: non deve allargare la riga */
+  font-style: italic;
+  clip-path: polygon(calc(100% + 0.5em) -20%, calc(100% + 0.5em) -20%, calc(100% + 0.5em) 120%, calc(100% + 0.08em) 120%);
+}
+.tondo {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  clip-path: polygon(-0.5em -20%, calc(100% + 0.5em) -20%, calc(100% + 0.08em) 120%, -0.5em 120%);
+}
+
+.voce .sottolinea::before,
+.tondo { transition: clip-path var(--rapido) var(--curva), transform var(--rapido) var(--curva); }
+
+.voce:is(:focus-visible, :active, [aria-current]) .sottolinea::before {
+  clip-path: polygon(-0.08em -20%, calc(100% + 0.5em) -20%, calc(100% + 0.5em) 120%, -0.5em 120%);
+}
+/* Il tondo è più largo: si stringe per combaciare con il corsivo lungo il bordo (--stretta da js/sito.js) */
+.voce:is(:focus-visible, :active, [aria-current]) .tondo {
+  clip-path: polygon(-0.5em -20%, -0.08em -20%, -0.5em 120%, -0.5em 120%);
+  transform: scaleX(var(--stretta, 0.94));
+}
+
+/* Un nome che non sta su una riga diventa corsivo senza ritaglio */
+.voce--lunga .sottolinea::before { display: none; }
+.voce--lunga .sottolinea .tondo { position: static; white-space: normal; clip-path: none; transform: none; }
+.voce--lunga:is(:focus-visible, :active, :hover, [aria-current]) .tondo { font-style: italic; }
+
+@media (hover: hover) {
+  .nome__link:hover,
+  .voce:hover { color: var(--colore); }
+
+  .nome__link:hover .sottolinea,
+  .voce:hover .sottolinea { background-size: 100% var(--spessore); }
+
+  .nome__link:hover .mano,
+  .voce:hover .mano { opacity: 1; transform: none; }
+  [data-titolo="breve"] .nome__link:hover .mano { transform: translateX(var(--rientro-mano)); }
+
+  .voce:hover .sottolinea::before {
+    clip-path: polygon(-0.08em -20%, calc(100% + 0.5em) -20%, calc(100% + 0.5em) 120%, -0.5em 120%);
+  }
+  .voce:hover .tondo {
+    clip-path: polygon(-0.5em -20%, -0.08em -20%, -0.5em 120%, -0.5em 120%);
+    transform: scaleX(var(--stretta, 0.94));
+  }
+}
+
+/* Il focus da tastiera ha lo stesso aspetto dell'hover: colore, linea e mano */
+.voce:focus-visible,
+.nome__link:focus-visible { outline: none; }
+
+/* ---------- Descrizione ---------- */
+.descrizione {
+  grid-area: 6 / 5 / span 3 / -1;
+  /* 26em: le righe si interrompono sempre negli stessi punti */
+  width: 26em;
+  margin-top: -0.055em;
+  font-size: var(--corpo-descrizione);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.descrizione em { font-style: italic; line-height: 0; }
+
+/* ---------- Contatti ----------
+   Sulle stesse righe del menu. */
+.contatti { grid-area: 6 / 5 / span 3 / -1; padding-top: 0.075em; }
+
+/* ---------- Lavori e Curriculum ---------- */
+.lavori,
+.curriculum {
+  position: relative;
+  z-index: 1;
+  margin-top: -100svh;
+  min-height: 100svh;
+  overflow-y: clip; /* lo spazio vuoto sotto l'ultima riga non deve creare scroll */
+  padding: var(--margine) var(--margine) 0;
+  pointer-events: none; /* titolo e menu sottostanti restano cliccabili */
+}
+
+.lavori__area {
+  grid-column: calc(var(--colonne-scheda) + 1) / -1;
+}
+
+/* Tutto l'elenco sta nella finestra. Il primo titoletto parte dal margine superiore, come il titolo */
+.elenco { --rientro: calc(0.96 * var(--corpo-elenco)); font-size: var(--corpo-elenco); margin-top: -0.27em; letter-spacing: -0.059em; }
+.elenco .voce { pointer-events: auto; }
+
+/* Spazio sopra i titoletti; quello sotto è il margine negativo di .gruppo__titolo */
+.gruppo + .gruppo { padding-top: 0.126em; }
+
+/* Tipologia dei progetti che seguono */
+.gruppo__titolo {
+  margin: 0 0 -0.7em;
+  color: var(--colore);
+  font: italic 400 0.5em / 1.755 "bookmania", serif;
+  font-variant-caps: normal;
+  letter-spacing: 0;
+}
+
+/* Numero progressivo sulla linea di base del nome, alto quanto il maiuscoletto */
+.voce__numero {
+  flex: none;
+  width: var(--rientro);
+  color: var(--colore);
+  font: 400 0.5em / 0 "bookmania", serif; /* interlinea 0: non allarga la riga */
+  font-variant-numeric: oldstyle-nums tabular-nums;
+  letter-spacing: 0;
+}
+.voce--lunga .voce__numero { align-self: flex-start; position: relative; top: 0.116em; line-height: 1.026; }
+
+/* ---------- Curriculum ---------- */
+.cv {
+  grid-column: 5 / -1;
+  /* Il primo titoletto parte dal margine superiore, come il titolo */
+  margin-top: -0.25em;
+  font-size: var(--corpo-cv);
+  font-weight: 500;
+  font-variant-numeric: oldstyle-nums;
+  line-height: 1.0833;
+  pointer-events: auto;
+}
+.cv__sezione + .cv__sezione { margin-top: 0.583em; }
+/* Come le tipologie nella lista dei lavori (.gruppo__titolo) */
+.cv__titolo {
+  color: var(--colore);
+  font: italic 400 calc(0.5 * var(--corpo-elenco)) / 1.106 "bookmania", serif;
+}
+.cv__voce { max-width: 30em; padding-left: 2.84em; }
+.cv__voce + .cv__voce { margin-top: 1.0833em; }
+.cv__evidenza { font-style: normal; font-weight: 700; font-variant-caps: all-small-caps; }
+.cv__elenco li { position: relative; padding-left: 1.5em; }
+.cv__elenco li::before { content: "•"; position: absolute; left: 0.5em; }
+.cv a { transition: color 0.16s linear; }
+.cv a:is(:hover, :focus-visible) { color: var(--colore); font-style: italic; outline: none; }
+
+/* ---------- Scheda del progetto ----------
+   Copre le prime colonne (--colonne-scheda), dal bordo della finestra, e scorre per conto suo. */
+.scheda {
+  --spazio-immagini: 10px;
+  position: fixed;
+  z-index: 3;
+  inset: 0 auto 0 0;
+  width: calc(var(--margine) + var(--colonne-scheda) * (100vw - 2 * var(--margine) - 9 * var(--spazio)) / 10 + (var(--colonne-scheda) - 1) * var(--spazio));
+  padding: var(--margine);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: var(--fondo-scheda);
+  font-size: var(--corpo-scheda);
+  line-height: 1.096;
+  outline: none;
+  transition: transform var(--swipe) var(--curva-swipe);
+}
+.scheda::-webkit-scrollbar { display: none; }
+
+/* Entra da sinistra verso destra ed esce al contrario */
+@starting-style { .scheda { transform: translateX(-100%); } }
+.scheda--via { transform: translateX(-100%); }
+
+/* Info al centro; la descrizione parte dallo stesso margine delle immagini */
+.scheda__testi { margin-top: -0.055em; text-align: center; }
+.scheda__descrizione { text-align: left; }
+.scheda__testi a { font-style: italic; transition: color 0.16s linear; }
+.scheda__testi a:is(:hover, :focus-visible) { color: var(--colore); outline: none; }
+
+/* Sul computer il nome è già evidenziato nell'elenco: qui resta per i lettori di schermo */
+.scheda__nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.scheda__anno { font-variant-numeric: oldstyle-nums; }
+
+/* Linea larga quanto le immagini, dentro i margini della scheda */
+.scheda__linea {
+  height: 3px;
+  margin: 1em 0 0.66em;
+  border: 0;
+  background: var(--colore);
+}
+
+/* Prima delle immagini: stessa distanza sopra e sotto */
+.scheda__linea:last-child { margin-bottom: 1.03em; }
+
+.scheda__dati { margin: 0; }
+.scheda__dati > div + div { margin-top: 0.21em; }
+.scheda__linea + .scheda__dati { margin-top: -0.14em; }
+.scheda__dati dd { margin: 0; }
+.scheda__dati dd::first-letter { text-transform: uppercase; }
+/* Un nome e il suo cognome restano sulla stessa riga */
+.scheda__valore { display: inline-block; }
+
+.scheda__dati dt,
+.scheda__etichetta {
+  color: var(--colore);
+  font-size: 0.69em;
+  line-height: 1.344;
+  font-weight: 400;
+  font-variant-caps: all-small-caps;
+}
+
+.scheda__chiudi {
+  position: relative;
+  margin: 0.6em auto 0.2em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: 400 var(--corpo-voci) / 0.923 "garamond-premier-pro", "Garamond", serif;
+  font-variant-caps: all-small-caps;
+}
+.scheda__chiudi::after { content: none; }
+.scheda__chiudi .mano { position: absolute; left: calc(100% + 0.28em); top: auto; }
+
+/* ---------- Galleria della scheda ----------
+   Righe e inquadrature sono quelle scelte nel CMS (js/galleria.js). */
+.galleria {
+  display: grid;
+  gap: var(--spazio-immagini);
+  margin-top: var(--spazio-immagini);
+}
+
+.riga {
+  display: flex;
+  gap: var(--spazio-immagini);
+  width: var(--larghezza, 100%);
+  min-width: 0;
+  margin-inline: auto;
+}
+.riga--centrata { width: var(--larghezza, 70%); }
+.riga--intera, .riga--centrata { flex-direction: column; }
+.riga[data-allineamento="sinistra"] { margin-inline: 0 auto; }
+.riga[data-allineamento="destra"] { margin-inline: auto 0; }
+
+/* Coppia: larghezze in proporzione al formato, così le due immagini sono alte uguali */
+.riga--coppia { align-items: flex-start; }
+.riga--coppia > .immagine { flex: var(--proporzione) 1 0; min-width: 0; }
+.riga--uguali > .immagine { flex-grow: 1; }
+.riga[data-verticale="centro"] { align-items: center; }
+.riga[data-verticale="basso"] { align-items: flex-end; }
+
+.riga--griglia { align-items: flex-start; }
+.riga__colonna { display: grid; flex: 1 1 0; gap: var(--spazio-immagini); min-width: 0; }
+
+/* --altezza è quella dell'immagine accanto, in parte della larghezza a cui si riferiscono le percentuali */
+.riga--coppia > .riga__sfalsata {
+  margin-top: calc(((100% - var(--spazio-immagini)) * var(--altezza) + var(--spazio-immagini)) * var(--sfalsamento));
+}
+.riga__colonna.riga__sfalsata::before {
+  content: "";
+  /* lo spazio della griglia dopo questo elemento è già compreso */
+  margin-top: calc((100% * var(--altezza) + var(--spazio-immagini)) * var(--sfalsamento) - var(--spazio-immagini));
+}
+
+/* clip: un'immagine ingrandita nel CMS non deve allargare la scheda */
+.immagine { overflow: clip; background: var(--attesa-immagine); transition: background-color 0.3s linear; }
+.immagine img { display: block; width: 100%; height: auto; opacity: 0; transition: opacity 0.3s linear; }
+.immagine img[style*="aspect-ratio"] { object-fit: cover; }
+.scheda--bozza .immagine img { opacity: 1; transition: none; } /* modifiche dal CMS: niente dissolvenze */
+.immagine--pronta { background: none; }
+.immagine--pronta img { opacity: 1; }
+
+/* ---------- Passaggio tra gli stati ----------
+   Prima esce il contenuto attuale (--uscita), poi entra l'altro, animato da js/testi.js.
+   "display" cambia alla fine dell'uscita, così lo stato nascosto non occupa spazio. */
+:root:not([data-stato="home"]) .descrizione,
+:root:not([data-stato="lavori"]) .lavori,
+:root:not([data-stato="curriculum"]) .curriculum,
+:root:not([data-stato="contatti"]) .contatti {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--uscita) linear, display var(--uscita) allow-discrete;
+}
+:root:not([data-stato="lavori"]) .elenco .voce,
+:root:not([data-stato="curriculum"]) .cv { pointer-events: none; }
+
+/* ---------- Arrivo sulla pagina ----------
+   "attesa": titolo e menu nascosti finché i font non sono pronti (al massimo 4 s, anche senza script).
+   "testi": entrano le parole. Poi l'attributo sparisce e si tracciano linea e mano. */
+@media (scripting: enabled) {
+  [data-arrivo="attesa"] :is(.nome, .menu) { visibility: hidden; animation: comunque-visibile 0s 4s forwards; }
+}
+@keyframes comunque-visibile { to { visibility: visible; } }
+
+[data-stato][data-arrivo] :is(.nome, .voce[aria-current]) .sottolinea { background-size: 0% var(--spessore); }
+[data-stato][data-arrivo] :is(.nome, .voce[aria-current]) .mano { opacity: 0; transform: translateX(0.9em); }
+
+/* Testi divisi da js/testi.js */
+.diviso { white-space: nowrap; }
+.diviso__parola,
+.diviso__pezzo { display: inline-block; }
+.diviso__pezzo { opacity: 0; will-change: transform, opacity; }
+
+.solo-lettori {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.avviso { font-variant-caps: normal; letter-spacing: 0; font-size: var(--corpo-descrizione); line-height: 1.2; }
+
+/* ---------- Telefono in verticale ----------
+   Titolo in alto, menu su una riga in basso, contenuto nel mezzo. */
+@media (max-width: 700px) and (orientation: portrait) {
+  :root {
+    --u: calc(100vw / 640);
+    --corpo-titolo: 15.2vw;
+    --corpo-voci: 5.4vw;
+    --corpo-descrizione: 5.5vw;
+    --corpo-scheda: 5.5vw;
+    --corpo-cv: 4.6vw;
+    --corpo-elenco: var(--corpo-voci);
+    --fascia-menu: calc(48px + var(--margine) + env(safe-area-inset-bottom));
+  }
+
+  /* Sopra l'elenco, con un fondo che sfuma verso l'alto */
+  .menu {
+    z-index: 2;
+    inset: auto 0 0;
+    padding: 28px var(--margine) calc(var(--margine) + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0), rgb(255 255 255 / 0.85) 24px, var(--fondo) 40px);
+    pointer-events: none;
+  }
+  .menu ul { display: flex; justify-content: space-between; }
+  .menu li { height: auto; min-width: 0; }
+  .menu .voce { min-height: 48px; padding-top: 18px; pointer-events: auto; }
+  /* Il tondo sporge dallo spazio del corsivo in misura diversa per ogni nome: così le distanze sono uguali */
+  .menu li:not(:last-child) { margin-right: var(--sporgenza, 0); }
+
+  .descrizione {
+    grid-area: 1 / 1 / -1 / -1;
+    align-self: end;
+    width: auto;
+    margin: 0 0 calc(var(--fascia-menu) + 4px);
+  }
+
+  /* Elenco e curriculum cominciano sotto il titolo, che scorre via con loro */
+  [data-titolo="breve"] .scena { position: relative; }
+  .lavori, .curriculum { padding-top: calc(var(--margine) + 1.8 * var(--corpo-titolo) + 28px); padding-bottom: calc(var(--fascia-menu) + 28px); }
+  .lavori__area, .cv { grid-column: 1 / -1; }
+  .cv__voce { max-width: none; padding-left: 1.2em; }
+  .cv__titolo { font-size: calc(0.75 * var(--corpo-elenco)); }
+  .cv br { display: none; }
+
+  .contatti { grid-area: 1 / 1 / -1 / -1; align-self: end; margin-bottom: calc(var(--fascia-menu) + 12px); }
+  .contatti li { height: auto; }
+  .contatti .voce { padding: 6px 0; }
+  .elenco { margin-top: 0; --rientro: calc(1.15 * var(--corpo-voci)); }
+  .gruppo + .gruppo { padding-top: 9px; }
+  .gruppo__titolo { margin: 0 0 -0.46em; font-size: 0.75em; line-height: 1.2; }
+  .voce__numero { font-size: 0.7em; }
+  .elenco .voce { padding: 6px 0; }
+
+  /* La scheda occupa tutto lo schermo: il nome compare in alto, "Chiudi" resta in basso al posto del menu */
+  .scheda { width: 100%; padding-bottom: 0; }
+  .scheda__nome {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    margin: 4px 0 20px;
+    color: var(--colore);
+    font-size: 1.35em;
+    line-height: 1;
+    font-variant-caps: all-small-caps;
+    letter-spacing: -0.059em;
+  }
+  .riga--coppia { flex-direction: column; align-items: stretch; }
+  .riga--coppia > .immagine { flex: none; }
+  .riga--coppia > .riga__sfalsata { margin-top: 0; }
+  .scheda__chiudi {
+    position: sticky;
+    bottom: 0;
+    justify-content: center;
+    width: calc(100% + 2 * var(--margine));
+    max-width: none;
+    min-height: 48px;
+    margin: 0 calc(-1 * var(--margine));
+    padding: 34px var(--margine) calc(var(--margine) + 6px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, rgb(243 243 243 / 0), rgb(243 243 243 / 0.85) 24px, var(--fondo-scheda) 40px);
+  }
+  .scheda__chiudi .mano { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}
