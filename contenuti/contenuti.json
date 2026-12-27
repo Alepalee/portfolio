@@ -44,102 +44,6 @@
       ]
     },
     {
-      "id": "tesi2",
-      "nome": "Il mon(d)o a larghezza fissa V.2",
-      "tipologia": "Editorial",
-      "descrizione": "Riprogettazione funzionale di un libro di 96 pagine, pensato per una tiratura di 1000 copie e per la produzione industriale. Dall'analisi del testo e del suo pubblico nascono la collocazione in libreria e la casa editrice di riferimento, poi la griglia, le gerarchie tipografiche, il ritmo delle pagine e un intervento a doppia pagina. Ho seguito l'intero processo produttivo: scelta della carta e del sistema di stampa, calcolo dei costi, stampa, rilegatura e confezionamento.",
-      "dati": [
-        {
-          "etichetta": "Anno",
-          "valori": [
-            "2026"
-          ]
-        },
-        {
-          "etichetta": "Disciplina",
-          "valori": [
-            "Packaging per l'editoria"
-          ]
-        },
-        {
-          "etichetta": "Docente",
-          "valori": [
-            "Ludovica Privitera"
-          ]
-        }
-      ],
-      "sezioni": [
-        {
-          "titolo": "",
-          "dati": [
-            {
-              "etichetta": "Formato",
-              "valori": [
-                "13x18cm"
-              ]
-            },
-            {
-              "etichetta": "Rilegatura",
-              "valori": [
-                "Filo refe"
-              ]
-            },
-            {
-              "etichetta": "Stampa",
-              "valori": [
-                "Solo nero"
-              ]
-            },
-            {
-              "etichetta": "Copertina",
-              "valori": [
-                "Morbida con bandelle"
-              ]
-            },
-            {
-              "etichetta": "Carta interni",
-              "valori": [
-                "Fedrigoni Arena White 140gr/m²"
-              ]
-            },
-            {
-              "etichetta": "Carta copertina",
-              "valori": [
-                "Fedrigoni Arena White 300gr/m²"
-              ]
-            },
-            {
-              "etichetta": "Finito di stampare nel mese di",
-              "valori": [
-                "Febbraio 2026"
-              ]
-            },
-            {
-              "etichetta": "Stampato presso",
-              "valori": [
-                "Sgroi Arti Grafiche di Davide Sgroi",
-                "Via Musumeci 33",
-                "Catania"
-              ]
-            }
-          ]
-        }
-      ],
-      "galleria": [
-        {
-          "tipo": "intera",
-          "immagini": [
-            {
-              "src": "images/tesi2/Galleria/copertinatesi2.webp",
-              "alt": "Il mondo a larghezza fissa V.2",
-              "larghezza": 900,
-              "altezza": 980
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "tesi",
       "nome": "Il mon(d)o a larghezza fissa",
       "tipologia": "Editorial",
@@ -308,6 +212,102 @@
               "alt": "Tavola della tesi 6",
               "larghezza": 1200,
               "altezza": 864
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tesi2",
+      "nome": "Il mon(d)o a larghezza fissa V.2",
+      "tipologia": "Editorial",
+      "descrizione": "Riprogettazione funzionale di un libro di 96 pagine, pensato per una tiratura di 1000 copie e per la produzione industriale. Dall'analisi del testo e del suo pubblico nascono la collocazione in libreria e la casa editrice di riferimento, poi la griglia, le gerarchie tipografiche, il ritmo delle pagine e un intervento a doppia pagina. Ho seguito l'intero processo produttivo: scelta della carta e del sistema di stampa, calcolo dei costi, stampa, rilegatura e confezionamento.",
+      "dati": [
+        {
+          "etichetta": "Anno",
+          "valori": [
+            "2026"
+          ]
+        },
+        {
+          "etichetta": "Disciplina",
+          "valori": [
+            "Packaging per l'editoria"
+          ]
+        },
+        {
+          "etichetta": "Docente",
+          "valori": [
+            "Ludovica Privitera"
+          ]
+        }
+      ],
+      "sezioni": [
+        {
+          "titolo": "",
+          "dati": [
+            {
+              "etichetta": "Formato",
+              "valori": [
+                "13x18cm"
+              ]
+            },
+            {
+              "etichetta": "Rilegatura",
+              "valori": [
+                "Filo refe"
+              ]
+            },
+            {
+              "etichetta": "Stampa",
+              "valori": [
+                "Solo nero"
+              ]
+            },
+            {
+              "etichetta": "Copertina",
+              "valori": [
+                "Morbida con bandelle"
+              ]
+            },
+            {
+              "etichetta": "Carta interni",
+              "valori": [
+                "Fedrigoni Arena White 140gr/m²"
+              ]
+            },
+            {
+              "etichetta": "Carta copertina",
+              "valori": [
+                "Fedrigoni Arena White 300gr/m²"
+              ]
+            },
+            {
+              "etichetta": "Finito di stampare nel mese di",
+              "valori": [
+                "Febbraio 2026"
+              ]
+            },
+            {
+              "etichetta": "Stampato presso",
+              "valori": [
+                "Sgroi Arti Grafiche di Davide Sgroi",
+                "Via Musumeci 33",
+                "Catania"
+              ]
+            }
+          ]
+        }
+      ],
+      "galleria": [
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/tesi2/Galleria/copertinatesi2.webp",
+              "alt": "Il mondo a larghezza fissa V.2",
+              "larghezza": 900,
+              "altezza": 980
             }
           ]
         }
