@@ -41,7 +41,14 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/times-are-still-burning/Galleria/marchi-tsb.webp",
+        "larghezza": 2400,
+        "altezza": 2118,
+        "fondo": "#ffffff",
+        "zoom": 1.25
+      }
     },
     {
       "id": "tesi",
