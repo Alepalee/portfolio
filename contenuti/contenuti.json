@@ -1009,7 +1009,14 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/pintify/Galleria/pintify-black.svg",
+        "larghezza": 74,
+        "altezza": 12,
+        "adatta": "contain",
+        "fondo": "#fdc143"
+      }
     },
     {
       "id": "ticketone",
