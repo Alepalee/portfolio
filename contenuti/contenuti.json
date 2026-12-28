@@ -794,7 +794,12 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/REBU/Galleria/rebu-1.webp",
+        "larghezza": 631,
+        "altezza": 400
+      }
     },
     {
       "id": "museocostume",
