@@ -15,6 +15,7 @@ Il design precedente è conservato solo in locale, nella cartella `../PortfolioA
 | `index.html` | La pagina unica. |
 | `css/stile.css` | Griglia, tipografia, stati e animazioni. |
 | `js/sito.js` | Cambio di stato, inserimento dei contenuti, elenco dei lavori. |
+| `js/griglia.js` | I lavori a griglia, alternativa alla lista: usa la prima immagine di ogni galleria. |
 | `js/scheda.js` | La scheda del progetto. |
 | `js/galleria.js`, `js/inquadratura.js` | Le immagini della scheda: righe, sfalsamenti e ritagli. |
 | `js/pagine.js` | Curriculum e Contatti. |

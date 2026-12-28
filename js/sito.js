@@ -4,6 +4,7 @@
    Lo stato è in <html data-stato>: tutto l'aspetto e le transizioni sono in css/stile.css.
    ========================================================================== */
 import { home, progetti } from "./contenuti.js";
+import { tessera } from "./griglia.js";
 import { crea, testoRicco, testoVoce } from "./nodi.js";
 import { paginaContatti, paginaCurriculum } from "./pagine.js";
 import { schede } from "./scheda.js";
@@ -12,6 +13,7 @@ import { animazioniAttive, entrata, entrataRighe } from "./testi.js";
 const radice = document.documentElement;
 const contenitoreDescrizione = document.querySelector("[data-descrizione]");
 const contenitoreElenco = document.querySelector("[data-elenco]");
+const contenitoreGriglia = document.querySelector("[data-griglia]");
 const contenitoreCurriculum = document.querySelector("[data-curriculum]");
 const contenitoreContatti = document.querySelector("[data-contatti]");
 const TITOLI = { home: "Alessio Palermo", lavori: "Lavori — Alessio Palermo", curriculum: "Curriculum — Alessio Palermo", contatti: "Contatti — Alessio Palermo" };
@@ -53,7 +55,7 @@ const entraTitolo = async () => {
 
 // Curriculum: titoletti, righe e punti elenco entrano uno dopo l'altro
 const RIGHE = {
-  lavori: () => contenitoreElenco.querySelectorAll("h2, li"),
+  lavori: () => (radice.dataset.vista === "griglia" ? contenitoreGriglia.querySelectorAll("li") : contenitoreElenco.querySelectorAll("h2, li")),
   curriculum: () => contenitoreCurriculum.querySelectorAll("h2, p, li"),
   contatti: () => contenitoreContatti.querySelectorAll("li"),
 };
@@ -87,22 +89,60 @@ let daTastiera = false;
 const osservatori = []; // il CMS segue la pagina mostrata
 const telefono = matchMedia("(max-width: 700px) and (orientation: portrait)");
 
-const linkProgetto = (id) => [...contenitoreElenco.querySelectorAll("[data-progetto]")].find((link) => link.dataset.progetto === id);
+const areaLavori = document.querySelector(".lavori__area");
+const linkProgetto = (id) => {
+  const contenitore = radice.dataset.vista === "griglia" ? contenitoreGriglia : contenitoreElenco;
+  return [...contenitore.querySelectorAll("[data-progetto]")].find((link) => link.dataset.progetto === id);
+};
 
-// Il progetto aperto resta evidenziato nell'elenco
+// Il progetto aperto resta evidenziato nell'elenco e nella griglia
 const segnaAperto = () => {
-  contenitoreElenco.querySelectorAll("[data-progetto][aria-current]").forEach((link) => link.removeAttribute("aria-current"));
+  areaLavori.querySelectorAll("[data-progetto]").forEach((link) => {
+    if (link.dataset.progetto === aperto) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  });
   const link = aperto && linkProgetto(aperto);
-  link?.setAttribute("aria-current", "true");
   document.title = link ? `${link.dataset.nome} — Alessio Palermo` : TITOLI[radice.dataset.stato];
 };
 
-// Ciò che la scheda copre non deve ricevere il focus: titolo e menu, e sul telefono anche l'elenco
+// Ciò che la scheda copre non deve ricevere il focus: titolo, menu e scelta della vista, e sul telefono anche l'elenco
 const copri = () => {
-  document.querySelectorAll(".scena, .menu").forEach((parte) => (parte.inert = Boolean(aperto)));
+  document.querySelectorAll(".scena, .menu, .vista").forEach((parte) => (parte.inert = Boolean(aperto)));
   document.querySelector(".lavori").inert = Boolean(aperto) && telefono.matches;
 };
 telefono.addEventListener("change", copri);
+
+/* ---------- Lista o griglia ---------- */
+const VISTA = "vista-lavori";
+
+const mostraVista = (vista) => {
+  radice.dataset.vista = vista;
+  document.querySelectorAll("[data-scegli-vista]").forEach((scelta) => scelta.setAttribute("aria-pressed", scelta.dataset.scegliVista === vista));
+};
+
+const vistaScelta = () => {
+  try {
+    return localStorage.getItem(VISTA) === "griglia" ? "griglia" : "lista";
+  } catch {
+    return "lista";
+  }
+};
+
+const cambiaVista = (vista) => {
+  if (vista === radice.dataset.vista) return;
+  concludi.lavori?.();
+  mostraVista(vista);
+  try {
+    localStorage.setItem(VISTA, vista);
+  } catch {
+    // senza memoria del browser la scelta vale fino alla chiusura della pagina
+  }
+  window.scrollTo(0, 0);
+  accordaCorsivi(); // la lista nascosta non si può misurare
+  entraContenuto(0);
+};
+
+document.querySelectorAll("[data-scegli-vista]").forEach((scelta) => scelta.addEventListener("click", () => cambiaVista(scelta.dataset.scegliVista)));
 
 const vai = (stato, id = null) => {
   history.pushState(null, "", indirizzo(stato, id));
@@ -188,7 +228,7 @@ const vocePerProgetto = ({ id, nome }, numero) => {
 };
 
 // I gruppi seguono l'ordine in cui le tipologie compaiono nei contenuti, i numeri l'ordine mostrato
-const gruppiPerTipologia = (elenco) => {
+const raggruppa = (elenco) => {
   const gruppi = new Map();
   elenco.forEach((voce) => {
     const nome = voce.tipologia || "Altro";
@@ -196,10 +236,15 @@ const gruppiPerTipologia = (elenco) => {
     if (!gruppi.has(chiave)) gruppi.set(chiave, { nome, voci: [] });
     gruppi.get(chiave).voci.push(voce);
   });
+  return [...gruppi.values()];
+};
+
+const gruppiPerTipologia = (gruppi) => {
+  const quanti = gruppi.reduce((totale, { voci }) => totale + voci.length, 0);
   // Altezza dell'elenco rispetto al suo corpo: css/stile.css la usa perché stia tutto nella finestra
-  radice.style.setProperty("--alto-elenco", (0.923 * elenco.length + 0.6535 * gruppi.size - 0.113).toFixed(3));
+  radice.style.setProperty("--alto-elenco", (0.923 * quanti + 0.6535 * gruppi.length - 0.113).toFixed(3));
   let numero = 0;
-  return [...gruppi.values()].map(({ nome, voci }) => {
+  return gruppi.map(({ nome, voci }) => {
     const gruppo = crea("section", "gruppo");
     const lista = crea("ol");
     lista.start = numero + 1;
@@ -235,7 +280,9 @@ const accordaCorsivi = () => {
 
 const mostraElenco = async () => {
   const [elenco] = await Promise.all([progetti(), fontPronti]);
-  contenitoreElenco.replaceChildren(...gruppiPerTipologia(elenco));
+  const gruppi = raggruppa(elenco);
+  contenitoreElenco.replaceChildren(...gruppiPerTipologia(gruppi));
+  contenitoreGriglia.replaceChildren(...gruppi.flatMap(({ voci }) => voci).map((voce) => tessera(voce, indirizzo("lavori", voce.id))));
   segnaAperto();
 };
 
@@ -263,6 +310,7 @@ const conErrore = async (stato, contenitore, tag) => {
 };
 
 /* ---------- Avvio ---------- */
+mostraVista(vistaScelta());
 mostra(statoDaIndirizzo());
 entraTitolo();
 conErrore("home", contenitoreDescrizione, "span");

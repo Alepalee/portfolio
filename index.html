@@ -41,8 +41,13 @@
 
     <!-- Livello 1: l'unico che scorre, sopra la scena -->
     <section class="lavori" aria-label="Lavori">
+      <!-- La scelta resta nel browser (js/sito.js) -->
+      <div class="vista" role="group" aria-label="Visualizzazione dei lavori">
+        <button class="vista__scelta" type="button" data-scegli-vista="lista">Lista</button><span aria-hidden="true"> / </span><button class="vista__scelta" type="button" data-scegli-vista="griglia">Griglia</button>
+      </div>
       <div class="lavori__area">
         <div class="elenco" data-elenco></div>
+        <ul class="griglia" data-griglia></ul>
       </div>
     </section>
 

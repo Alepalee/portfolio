@@ -80,7 +80,13 @@ const rigaGalleria = (riga, posto) => ({
 export const home = async () => ({ descrizione: ricco((await leggi()).home.descrizione) });
 
 // Nell'ordine del CMS. "id" è nell'indirizzo della scheda (#lavori/REBU) e non cambia quando si modifica il nome.
-export const progetti = async () => (await leggi()).progetti.map(({ id, nome, tipologia }) => ({ id, nome, tipologia }));
+// "immagine" è la prima della galleria (null se non ce ne sono), "anno" è il dato con quell'etichetta.
+export const progetti = async () =>
+  (await leggi()).progetti.map(({ id, nome, tipologia, dati, galleria }) => {
+    const prima = galleria.flatMap(({ immagini }) => immagini).find(Boolean);
+    const anno = dati.find(({ etichetta }) => /^anno$/i.test(etichetta.trim()));
+    return { id, nome, tipologia, anno: anno ? ricco(anno.valori.join(", ")).testo : "", immagine: prima ? immagine(prima) : null };
+  });
 
 export const progetto = async (id) => {
   const dati = (await leggi()).progetti.find((voce) => voce.id === id);
