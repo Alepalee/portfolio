@@ -590,7 +590,12 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/teatro/Galleria/2000-white.svg",
+        "larghezza": 150,
+        "altezza": 150
+      }
     },
     {
       "id": "POV",
