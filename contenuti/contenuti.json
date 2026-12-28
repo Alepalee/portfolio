@@ -323,7 +323,13 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/tesi2/Galleria/copertinatesi2.webp",
+        "larghezza": 900,
+        "altezza": 980,
+        "fondo": "#000000"
+      }
     },
     {
       "id": "sellerio",
