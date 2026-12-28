@@ -897,7 +897,14 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/museodelcostume/Galleria/banner-sito-09.svg",
+        "larghezza": 300,
+        "altezza": 150,
+        "adatta": "contain",
+        "fondo": "#851e37"
+      }
     },
     {
       "id": "monogramma",
