@@ -407,7 +407,13 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/sellerio/Galleria/Sellerio_gd3.webp",
+        "larghezza": 1000,
+        "altezza": 746,
+        "fondo": "#00436b"
+      }
     },
     {
       "id": "personale",
