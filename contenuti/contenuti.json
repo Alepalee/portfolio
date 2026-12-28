@@ -215,7 +215,12 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/tesi1/Galleria/tesi-1.webp",
+        "larghezza": 2400,
+        "altezza": 1072
+      }
     },
     {
       "id": "tesi2",
