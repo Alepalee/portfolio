@@ -7,8 +7,8 @@
 :root {
   --colore: #12cd50;
   --nero: #000;
-  --fondo: #ffffff;
-  --fondo-scheda: #f6f6f6;
+  --fondo: #faf5ee;
+  --fondo-scheda: #ffffff;
   --attesa-immagine: #d9d9d9; /* al posto delle immagini, finché non sono caricate */
 
   --margine: 12px;
