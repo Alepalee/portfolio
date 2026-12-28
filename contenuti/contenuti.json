@@ -453,7 +453,13 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/info_pers/Galleria/info_pers_cover.webp",
+        "larghezza": 1000,
+        "altezza": 750,
+        "fondo": "#65d7e6"
+      }
     },
     {
       "id": "parallels",
