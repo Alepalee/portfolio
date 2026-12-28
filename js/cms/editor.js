@@ -71,7 +71,9 @@ const struttura = (azione) => {
 
 /* ---------- Immagini ---------- */
 const immaginiDi = (progetti) => progetti.flatMap(({ galleria }) => galleria.flatMap(({ immagini }) => immagini.filter(Boolean)));
-const percorsi = (contenuti) => new Set(immaginiDi(contenuti.progetti).map(({ src }) => decodeURIComponent(src)));
+const copertineDi = (progetti) => progetti.map(({ copertina }) => copertina).filter(Boolean);
+// Tutte le immagini usate: decide quali caricare e quali si possono eliminare
+const percorsi = ({ progetti }) => new Set([...immaginiDi(progetti), ...copertineDi(progetti)].map(({ src }) => decodeURIComponent(src)));
 const progettoAperto = () => dati.progetti.find(({ id }) => id === sito.dove().id);
 
 const selezione = {

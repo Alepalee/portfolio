@@ -4,7 +4,7 @@
    modifica() aggiorna l'anteprima, struttura(azione) ridisegna anche il pannello.
    ========================================================================== */
 import { linkValido } from "../contenuti.js";
-import { ZOOM_MASSIMO, coordinate } from "../inquadratura.js";
+import { ZOOM_MASSIMO, coordinate, stileInquadratura } from "../inquadratura.js";
 import { area, areaRicca, bottone, campo, el, elenco, riga, scegliFile, scelta, sezione, spostamento } from "./campi.js";
 import { nomePulito } from "./immagini.js";
 
@@ -269,6 +269,92 @@ const moduloImmagine = (galleria, r, i, contesto) => {
   );
 };
 
+// Zona in cui si possono trascinare i file dal computer
+const ricevi = (azione) => ({
+  ondragover: (evento) => evento.dataTransfer.types.includes("Files") && evento.preventDefault(),
+  ondrop: (evento) => {
+    const file = [...evento.dataTransfer.files].filter(({ type }) => type.startsWith("image/"));
+    if (!file.length) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    azione(file);
+  },
+});
+
+/* Immagine del progetto nella vista a griglia. Senza una scelta ("copertina" assente) vale la prima della galleria.
+   Può essere una della galleria o un file a parte; ritaglio e sfondo valgono solo nella griglia. */
+const FONDO_GRIGLIA = "#d9d9d9"; // --attesa-immagine in css/stile.css
+
+const moduloCopertina = (progetto, contesto) => {
+  const { struttura, modifica, aggiungiImmagini, indirizzo } = contesto;
+  const { copertina } = progetto;
+  const galleria = progetto.galleria.flatMap(({ immagini }) => immagini).filter(Boolean);
+  const scegli = ({ src, larghezza, altezza }) => (progetto.copertina = { src, ...(larghezza && { larghezza }), ...(altezza && { altezza }) });
+  const carica = ([file]) => aggiungiImmagini([file], ([nuova]) => scegli(nuova));
+
+  const mostrata = copertina || galleria[0];
+  const img = mostrata && el("img", { src: indirizzo(mostrata.src), alt: "" });
+  const anteprima = el("div", { class: "cms-quadrato" }, img || el("span", { class: "cms-nota" }, "Nessuna immagine"));
+  const aggiorna = () => {
+    if (!img) return;
+    img.removeAttribute("style");
+    Object.entries(stileInquadratura(copertina || { punto: mostrata.punto })).forEach(([nome, valore]) => img.style.setProperty(nome, valore));
+    anteprima.style.background = copertina?.fondo || FONDO_GRIGLIA;
+  };
+  aggiorna();
+  const conAnteprima = { ...contesto, modifica: () => (aggiorna(), modifica()) };
+
+  // Le immagini della galleria senza ripetizioni e, se è un file a parte, quella caricata
+  const proposte = new Map(galleria.map((immagine) => [immagine.src, immagine]));
+  if (copertina && !proposte.has(copertina.src)) proposte.set(copertina.src, copertina);
+
+  return sezione(
+    "Immagine nella griglia",
+    el("p", { class: "cms-nota" }, "Rappresenta il progetto in Lavori, nella vista a griglia. Scegline una della galleria o caricane un'altra con +. La galleria non cambia."),
+    el(
+      "div",
+      { class: "cms-copertina", ...ricevi(carica) },
+      anteprima,
+      el(
+        "div",
+        { class: "cms-miniature" },
+        bottone("Prima della galleria", () => copertina && struttura(() => delete progetto.copertina), { class: "cms-miniatura cms-miniatura--testo", "aria-pressed": String(!copertina), "aria-label": "Griglia: usa la prima immagine della galleria" }),
+        [...proposte.values()].map((immagine, i) =>
+          el(
+            "button",
+            {
+              type: "button",
+              class: "cms-miniatura",
+              "aria-pressed": String(copertina?.src === immagine.src),
+              "aria-label": `Griglia: usa l'immagine ${i + 1}`,
+              onclick: () => copertina?.src !== immagine.src && struttura(() => scegli(immagine)),
+            },
+            el("img", { src: indirizzo(immagine.src), alt: "", loading: "lazy" })
+          )
+        ),
+        bottone("+", () => scegliFile(false, carica), { class: "cms-miniatura cms-miniatura--nuova", "aria-label": "Griglia: carica un'altra immagine" })
+      )
+    ),
+    copertina &&
+      el(
+        "div",
+        { class: "cms-immagine" },
+        el(
+          "div",
+          { class: "cms-due" },
+          campo("Nel quadrato", scelta([["", "Ritagliata"], ["contain", "Intera"]], copertina.adatta || "", (valore) => struttura(() => imposta(copertina, "adatta", valore)))),
+          campo(
+            "Sfondo",
+            el("input", { type: "color", value: copertina.fondo || FONDO_GRIGLIA, oninput: ({ target }) => ((copertina.fondo = target.value), conAnteprima.modifica()), onchange: () => struttura(() => {}) }),
+            "Si vede se l'immagine è trasparente o intera."
+          )
+        ),
+        copertina.fondo && el("div", { class: "cms-gruppo" }, bottone("Sfondo predefinito", () => struttura(() => delete copertina.fondo))),
+        ...inquadratura(copertina, conAnteprima)
+      )
+  );
+};
+
 const moduloGalleria = (progetto, contesto) => {
   const { struttura, selezione, aggiungiImmagini, indirizzo } = contesto;
   const { galleria } = progetto;
@@ -280,16 +366,6 @@ const moduloGalleria = (progetto, contesto) => {
         else dati.immagini.push(nuova);
       })
     );
-  const ricevi = (azione) => ({
-    ondragover: (evento) => evento.dataTransfer.types.includes("Files") && evento.preventDefault(),
-    ondrop: (evento) => {
-      const file = [...evento.dataTransfer.files].filter(({ type }) => type.startsWith("image/"));
-      if (!file.length) return;
-      evento.preventDefault();
-      evento.stopPropagation();
-      azione(file);
-    },
-  });
   const nuoveRighe = (file) => aggiungiImmagini(file, (nuove) => galleria.push(...nuove.map((nuova) => ({ tipo: "intera", immagini: [nuova] }))));
 
   return sezione(
@@ -360,6 +436,7 @@ export const moduloProgetto = (progetto, contesto) => {
         ],
       })
     ),
+    moduloCopertina(progetto, contesto),
     moduloGalleria(progetto, contesto),
     sezione("", bottone("Elimina il progetto", () => eliminaProgetto(progetto), { class: "cms-bottone cms-bottone--elimina" })),
   ];

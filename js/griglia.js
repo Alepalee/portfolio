@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIGLIA DEI LAVORI — un riquadro per progetto, con la prima immagine della sua galleria
+   GRIGLIA DEI LAVORI — un riquadro per progetto, con l'immagine scelta nel CMS o la prima della galleria
    Nome, anno e tipologia compaiono al passaggio, sopra l'immagine scurita (css/stile.css, .tessera).
    ========================================================================== */
 import { crea } from "./nodi.js";
@@ -9,7 +9,7 @@ const copertina = ({ src, inquadratura }) => {
   img.alt = ""; // il nome del progetto è già nel link
   img.loading = "lazy";
   img.decoding = "async";
-  if (inquadratura["object-position"]) img.style.objectPosition = inquadratura["object-position"];
+  Object.entries(inquadratura).forEach(([nome, valore]) => img.style.setProperty(nome, valore));
   const pronta = () => img.classList.add("pronta");
   img.addEventListener("load", pronta, { once: true });
   img.src = src;
@@ -24,6 +24,7 @@ export const tessera = ({ id, nome, anno, tipologia, immagine }, indirizzo) => {
   link.href = indirizzo;
   link.dataset.progetto = id;
   link.dataset.nome = pulito;
+  if (immagine?.fondo) link.style.background = immagine.fondo;
   const testi = crea("span", "tessera__testi");
   testi.append(crea("span", "tessera__nome", pulito), " ");
   if (anno) testi.append(crea("span", "tessera__dato", anno), " ");

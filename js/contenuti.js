@@ -49,6 +49,8 @@ export const ricco = (sorgente = "") => {
   return { testo, html };
 };
 
+const coloreValido = (colore) => /^#[0-9a-f]{6}$/i.test(colore || "");
+
 const voci = (elenco = []) =>
   elenco.map(({ etichetta, valori }) => ({ etichetta, valori: valori.filter((valore) => valore.trim()).map(ricco) })).filter(({ etichetta, valori }) => etichetta || valori.length);
 
@@ -79,13 +81,21 @@ const rigaGalleria = (riga, posto) => ({
 /* ---------- Dati ---------- */
 export const home = async () => ({ descrizione: ricco((await leggi()).home.descrizione) });
 
+// Immagine nella griglia: quella scelta nel CMS ("copertina") oppure la prima della galleria, di cui conta solo
+// il punto da tenere in vista. null se non ce ne sono.
+const immagineGriglia = ({ copertina, galleria }) => {
+  if (copertina) return { ...immagine(copertina), fondo: coloreValido(copertina.fondo) ? copertina.fondo : "" };
+  const prima = galleria.flatMap(({ immagini }) => immagini).find(Boolean);
+  return prima ? { ...immagine({ src: prima.src, punto: prima.punto }), fondo: "" } : null;
+};
+
 // Nell'ordine del CMS. "id" è nell'indirizzo della scheda (#lavori/REBU) e non cambia quando si modifica il nome.
-// "immagine" è la prima della galleria (null se non ce ne sono), "anno" è il dato con quell'etichetta.
+// "anno" è il dato con quell'etichetta.
 export const progetti = async () =>
-  (await leggi()).progetti.map(({ id, nome, tipologia, dati, galleria }) => {
-    const prima = galleria.flatMap(({ immagini }) => immagini).find(Boolean);
+  (await leggi()).progetti.map((progetto) => {
+    const { id, nome, tipologia, dati } = progetto;
     const anno = dati.find(({ etichetta }) => /^anno$/i.test(etichetta.trim()));
-    return { id, nome, tipologia, anno: anno ? ricco(anno.valori.join(", ")).testo : "", immagine: prima ? immagine(prima) : null };
+    return { id, nome, tipologia, anno: anno ? ricco(anno.valori.join(", ")).testo : "", immagine: immagineGriglia(progetto) };
   });
 
 export const progetto = async (id) => {
