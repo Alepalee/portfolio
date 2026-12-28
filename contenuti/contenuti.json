@@ -1017,7 +1017,8 @@
         "larghezza": 74,
         "altezza": 12,
         "adatta": "contain",
-        "fondo": "#fdc143"
+        "fondo": "#fdc143",
+        "zoom": 1.05
       }
     },
     {
