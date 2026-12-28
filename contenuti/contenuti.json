@@ -956,7 +956,12 @@
             }
           ]
         }
-      ]
+      ],
+      "copertina": {
+        "src": "images/monogramma/Galleria/foto-profilo-monogramma-tavola-disegno-4.webp",
+        "larghezza": 2400,
+        "altezza": 2400
+      }
     },
     {
       "id": "pintify",
