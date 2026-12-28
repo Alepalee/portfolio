@@ -812,7 +812,8 @@
       "copertina": {
         "src": "images/REBU/Galleria/rebu.webp",
         "larghezza": 2400,
-        "altezza": 2400
+        "altezza": 2400,
+        "fondo": "#000000"
       }
     },
     {
