@@ -810,10 +810,9 @@
         }
       ],
       "copertina": {
-        "src": "images/REBU/Galleria/rebu-1.webp",
-        "larghezza": 631,
-        "altezza": 400,
-        "zoom": 1.05
+        "src": "images/REBU/Galleria/rebu.webp",
+        "larghezza": 2400,
+        "altezza": 2400
       }
     },
     {
