@@ -668,7 +668,8 @@
         "larghezza": 1800,
         "altezza": 900,
         "adatta": "contain",
-        "fondo": "#2d4072"
+        "fondo": "#2d4072",
+        "zoom": 1.3
       }
     },
     {
