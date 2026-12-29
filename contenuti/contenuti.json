@@ -995,7 +995,7 @@
       "id": "pintify",
       "nome": "Pintify",
       "tipologia": "Interfacce",
-      "descrizione": "WORK IN PROGRESS :D",
+      "descrizione": "Per il corso di Web Design abbiamo scelto la birra come argomento di un sito vetrina. Il nome, [Pintify](https://alepalee.github.io/Pintify/index.html), viene da *pint*, la pinta.\n\nSiamo partiti dalla ricerca: abbiamo studiato la birra e raccolto i contenuti, dalla storia, con la sua nascita e i paesi che la producono di più, alle tre grandi tipologie, Lager, Ale e Lambic, fino ai quattro ingredienti fondamentali, acqua, luppolo, lievito e cereali, e alle fasi della produzione.\n\nCon questo materiale abbiamo costruito la struttura del sito, scegliendo come organizzare gli argomenti e come collegare le pagine tra loro. Poi abbiamo messo a confronto diversi design system, fino a sceglierne uno definitivo. Con quello abbiamo prototipato le pagine su Figma e, infine, le abbiamo programmate in HTML, CSS e JavaScript.",
       "dati": [
         {
           "etichetta": "Anno",
