@@ -983,6 +983,18 @@
               "altezza": 1000
             }
           ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/monogramma/Galleria/mg-main.webm",
+              "poster": "images/monogramma/Galleria/mg-main-copertina.webp",
+              "larghezza": 1600,
+              "altezza": 1200,
+              "alt": "Monogramma personale"
+            }
+          ]
         }
       ],
       "copertina": {
