@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GALLERIA — le righe di immagini composte nel CMS, adattate alla larghezza della scheda
+   GALLERIA — le righe di immagini e video composte nel CMS, adattate alla larghezza della scheda
    Le proporzioni arrivano dalle misure delle immagini: posizioni e altezze le calcola il CSS, senza misurare la pagina.
    ========================================================================== */
 import { crea } from "./nodi.js";
@@ -10,22 +10,57 @@ const proporzione = ({ inquadratura, larghezza, altezza }) => {
   return larghezza && altezza ? larghezza / altezza : 1;
 };
 
+const figura = ({ src, alt }, subito, pronta) => {
+  const img = crea("img");
+  img.alt = alt;
+  img.loading = subito ? "eager" : "lazy";
+  img.decoding = "async";
+  img.addEventListener("load", pronta, { once: true });
+  img.addEventListener("error", pronta, { once: true });
+  img.src = src;
+  return img;
+};
+
+// I video automatici si scaricano e si muovono solo quando sono in vista
+const inVista = new IntersectionObserver(
+  (voci) =>
+    voci.forEach(({ target: video, isIntersecting }) => {
+      if (!isIntersecting) return video.pause();
+      // Se il browser non li fa partire (per esempio con il risparmio energetico) compaiono i comandi
+      video.play().catch(({ name }) => name === "NotAllowedError" && (video.controls = true));
+    }),
+  { threshold: 0.25 }
+);
+
+const filmato = ({ src, alt, poster, comandi }, pronta) => {
+  const video = crea("video");
+  const automatico = !comandi && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (alt) video.setAttribute("aria-label", alt);
+  video.playsInline = true; // su iPhone non passa a schermo intero
+  video.preload = "none";
+  video.controls = !automatico;
+  if (!comandi) video.muted = video.defaultMuted = video.loop = true;
+  if (automatico) inVista.observe(video);
+  video.src = src;
+  if (poster) {
+    video.poster = poster;
+    const copertina = new Image();
+    copertina.onload = copertina.onerror = pronta;
+    copertina.src = poster;
+  } else pronta();
+  return video;
+};
+
 const riquadro = (immagine, subito, posto) => {
   const nodo = crea("div", "immagine");
   nodo.dataset.posto = posto; // riga e numero: il CMS ci ritrova l'immagine
-  const img = crea("img");
-  img.alt = immagine.alt;
-  if (immagine.larghezza) img.width = immagine.larghezza;
-  if (immagine.altezza) img.height = immagine.altezza;
-  img.loading = subito ? "eager" : "lazy";
-  img.decoding = "async";
-  Object.entries(immagine.inquadratura).forEach(([nome, valore]) => img.style.setProperty(nome, valore));
   nodo.style.setProperty("--proporzione", proporzione(immagine).toFixed(4));
   const pronta = () => nodo.classList.add("immagine--pronta");
-  img.addEventListener("load", pronta, { once: true });
-  img.addEventListener("error", pronta, { once: true });
-  img.src = immagine.src;
-  nodo.append(img);
+  const contenuto = immagine.video ? filmato(immagine, pronta) : figura(immagine, subito, pronta);
+  if (immagine.larghezza) contenuto.width = immagine.larghezza;
+  if (immagine.altezza) contenuto.height = immagine.altezza;
+  Object.entries(immagine.inquadratura).forEach(([nome, valore]) => contenuto.style.setProperty(nome, valore));
+  nodo.append(contenuto);
   return nodo;
 };
 

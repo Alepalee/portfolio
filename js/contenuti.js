@@ -54,13 +54,19 @@ const coloreValido = (colore) => /^#[0-9a-f]{6}$/i.test(colore || "");
 const voci = (elenco = []) =>
   elenco.map(({ etichetta, valori }) => ({ etichetta, valori: valori.filter((valore) => valore.trim()).map(ricco) })).filter(({ etichetta, valori }) => etichetta || valori.length);
 
-/* ---------- Immagini ---------- */
-const immagine = ({ src, alt = "", larghezza = null, altezza = null, ...scelte }) => ({
+/* ---------- Immagini e video ----------
+   Un video ha anche "poster", la sua copertina, e "comandi": true = parte con un clic, con l'audio;
+   altrimenti si ripete da solo, muto, finché è in vista. */
+export const eVideo = ({ src }) => /\.(mp4|webm)$/i.test(src);
+
+const immagine = ({ src, alt = "", larghezza = null, altezza = null, poster, comandi, ...scelte }) => ({
   src: anteprime.get(src) || src,
   alt,
   larghezza,
   altezza,
-  inquadratura: stileInquadratura(scelte),
+  // L'ingrandimento taglierebbe i comandi del video
+  inquadratura: stileInquadratura(comandi ? { ...scelte, zoom: 1 } : scelte),
+  ...(eVideo({ src }) && { video: true, poster: anteprime.get(poster) || poster || "", comandi: Boolean(comandi) }),
 });
 
 // "posto" è la posizione della riga nel CMS. Uno spazio vuoto della griglia è null.
@@ -81,11 +87,18 @@ const rigaGalleria = (riga, posto) => ({
 /* ---------- Dati ---------- */
 export const home = async () => ({ descrizione: ricco((await leggi()).home.descrizione) });
 
+// Le immagini di una galleria; al posto di un video la sua copertina
+export const immaginiFisse = (galleria) =>
+  galleria
+    .flatMap(({ immagini }) => immagini)
+    .filter((voce) => voce && (!eVideo(voce) || voce.poster))
+    .map((voce) => (eVideo(voce) ? { src: voce.poster, larghezza: voce.larghezza, altezza: voce.altezza, punto: voce.punto } : voce));
+
 // Immagine nella griglia: quella scelta nel CMS ("copertina") oppure la prima della galleria, di cui conta solo
 // il punto da tenere in vista. null se non ce ne sono.
 const immagineGriglia = ({ copertina, galleria }) => {
   if (copertina) return { ...immagine(copertina), fondo: coloreValido(copertina.fondo) ? copertina.fondo : "" };
-  const prima = galleria.flatMap(({ immagini }) => immagini).find(Boolean);
+  const prima = immaginiFisse(galleria)[0];
   return prima ? { ...immagine({ src: prima.src, punto: prima.punto }), fondo: "" } : null;
 };
 

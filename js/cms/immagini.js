@@ -34,8 +34,18 @@ const converti = async (file) => {
   return null;
 };
 
-/* Restituisce { src, byte, sha, anteprima, larghezza, altezza }. "occupati" associa ogni percorso già usato al suo
-   codice Git: se la stessa immagine c'è già si riusa, se il nome è occupato da un'altra si aggiunge un numero. */
+/* Dà a un file il suo posto nel repository. "occupati" associa ogni percorso già usato al suo codice Git:
+   se lo stesso file c'è già si riusa, se il nome è occupato da un altro si aggiunge un numero. */
+export const colloca = async ({ byte, anteprima, nome, estensione }, cartella, occupati) => {
+  const sha = await codiceGit(byte);
+  let percorso = `${cartella}/${nome}.${estensione}`;
+  for (let n = 2; occupati.has(percorso) && occupati.get(percorso) !== sha; n += 1) percorso = `${cartella}/${nome}-${n}.${estensione}`;
+  const giaPresente = occupati.has(percorso);
+  occupati.set(percorso, sha);
+  return { percorso, src: codificaPercorso(percorso), byte, sha, anteprima, giaPresente };
+};
+
+/* Restituisce { file, voce }: i file da caricare e la voce da scrivere nei contenuti */
 export const prepara = async (file, cartella, occupati) => {
   const blob = (await converti(file).catch(() => null)) || file;
   const byte = new Uint8Array(await blob.arrayBuffer());
@@ -45,12 +55,8 @@ export const prepara = async (file, cartella, occupati) => {
     URL.revokeObjectURL(anteprima);
     throw new Error(`"${file.name}" non è un'immagine che il browser può mostrare.`);
   }
-  const sha = await codiceGit(byte);
   const estensione = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png", "image/svg+xml": "svg" }[blob.type] || file.name.split(".").pop().toLowerCase();
   const nome = nomePulito(file.name.replace(/\.[^.]+$/, ""), "immagine");
-  let percorso = `${cartella}/${nome}.${estensione}`;
-  for (let n = 2; occupati.has(percorso) && occupati.get(percorso) !== sha; n += 1) percorso = `${cartella}/${nome}-${n}.${estensione}`;
-  const giaPresente = occupati.has(percorso);
-  occupati.set(percorso, sha);
-  return { percorso, src: codificaPercorso(percorso), byte, sha, anteprima, giaPresente, larghezza: misure.larghezza || null, altezza: misure.altezza || null };
+  const immagine = await colloca({ byte, anteprima, nome, estensione }, cartella, occupati);
+  return { file: [immagine], voce: { src: immagine.src, ...(misure.larghezza && { larghezza: misure.larghezza }), ...(misure.altezza && { altezza: misure.altezza }) } };
 };

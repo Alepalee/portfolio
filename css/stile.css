@@ -572,11 +572,11 @@ a { color: inherit; text-decoration: none; }
 
 /* clip: un'immagine ingrandita nel CMS non deve allargare la scheda */
 .immagine { overflow: clip; background: var(--attesa-immagine); transition: background-color 0.3s linear; }
-.immagine img { display: block; width: 100%; height: auto; opacity: 0; transition: opacity 0.3s linear; }
-.immagine img[style*="aspect-ratio"] { object-fit: cover; }
-.scheda--bozza .immagine img { opacity: 1; transition: none; } /* modifiche dal CMS: niente dissolvenze */
+.immagine :is(img, video) { display: block; width: 100%; height: auto; opacity: 0; transition: opacity 0.3s linear; }
+.immagine :is(img, video)[style*="aspect-ratio"] { object-fit: cover; }
+.scheda--bozza .immagine :is(img, video) { opacity: 1; transition: none; } /* modifiche dal CMS: niente dissolvenze */
 .immagine--pronta { background: none; }
-.immagine--pronta img { opacity: 1; }
+.immagine--pronta :is(img, video) { opacity: 1; }
 
 /* ---------- Passaggio tra gli stati ----------
    Prima esce il contenuto attuale (--uscita), poi entra l'altro, animato da js/testi.js.

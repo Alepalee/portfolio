@@ -100,7 +100,7 @@ export const elenco = (voci, { disegna, struttura, nome, aggiungi = [] }) =>
 
 export const sezione = (titolo, ...contenuto) => el("section", { class: "cms-sezione" }, titolo && el("h3", {}, titolo), ...contenuto);
 
-export const scegliFile = (multipli, azione) => {
-  const nodo = el("input", { type: "file", accept: "image/*", multiple: multipli, onchange: () => nodo.files.length && azione([...nodo.files]) });
+export const scegliFile = (multipli, azione, tipi = "image/*") => {
+  const nodo = el("input", { type: "file", accept: tipi, multiple: multipli, onchange: () => nodo.files.length && azione([...nodo.files]) });
   nodo.click();
 };

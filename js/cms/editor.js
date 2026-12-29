@@ -7,6 +7,7 @@ import { FILE, linkValido, usaBozza } from "../contenuti.js";
 import { bottone, el } from "./campi.js";
 import { caricaFile, dimentica, indirizzoGrezzo, leggiTesto, salva, situazione, verificaAccesso } from "./github.js";
 import { prepara } from "./immagini.js";
+import { eFileVideo, preparaVideo } from "./video.js";
 import { completaLink, moduloContatti, moduloCurriculum, moduloHome, moduloLavori, moduloProgetto } from "./moduli.js";
 
 const PAGINE = [["home", "Home"], ["lavori", "Lavori"], ["curriculum", "Curriculum"], ["contatti", "Contatti"]];
@@ -17,8 +18,8 @@ let originale = ""; // com'erano all'ultimo salvataggio
 let versione = ""; // codice Git del file da cui si è partiti
 let occupato = false;
 let ritardo = 0;
-let occupati = new Map(); // immagini del repository: percorso → codice Git
-const nuove = new Map(); // immagini da caricare: src → { percorso, byte, sha }
+let occupati = new Map(); // immagini e video del repository: percorso → codice Git
+const nuove = new Map(); // file da caricare: src → { percorso, byte, sha }
 const anteprime = new Map(); // src → indirizzo temporaneo, finché la pagina resta aperta
 
 const corpo = el("div", { class: "cms-corpo" });
@@ -72,8 +73,9 @@ const struttura = (azione) => {
 /* ---------- Immagini ---------- */
 const immaginiDi = (progetti) => progetti.flatMap(({ galleria }) => galleria.flatMap(({ immagini }) => immagini.filter(Boolean)));
 const copertineDi = (progetti) => progetti.map(({ copertina }) => copertina).filter(Boolean);
-// Tutte le immagini usate: decide quali caricare e quali si possono eliminare
-const percorsi = ({ progetti }) => new Set([...immaginiDi(progetti), ...copertineDi(progetti)].map(({ src }) => decodeURIComponent(src)));
+// Tutti i file usati, comprese le copertine dei video: decide quali caricare e quali si possono eliminare
+const percorsi = ({ progetti }) =>
+  new Set([...immaginiDi(progetti), ...copertineDi(progetti)].flatMap(({ src, poster }) => [src, poster]).filter(Boolean).map(decodeURIComponent));
 const progettoAperto = () => dati.progetti.find(({ id }) => id === sito.dove().id);
 
 const selezione = {
@@ -109,11 +111,13 @@ const aggiungiImmagini = async (file, inserisci) => {
   try {
     const pronte = [];
     for (const [i, voce] of file.entries()) {
-      scrivi(`Preparo l'immagine ${i + 1} di ${file.length}…`);
-      const { percorso, src, byte, sha, anteprima, giaPresente, larghezza, altezza } = await prepara(voce, cartella(progetto), occupati);
-      anteprime.set(src, anteprima);
-      if (!giaPresente) nuove.set(src, { percorso, byte, sha });
-      pronte.push({ src, alt: progetto.nome, ...(larghezza && { larghezza }), ...(altezza && { altezza }) });
+      scrivi(`Preparo il file ${i + 1} di ${file.length}…`);
+      const pronta = await (eFileVideo(voce) ? preparaVideo : prepara)(voce, cartella(progetto), occupati);
+      pronta.file.forEach(({ percorso, src, byte, sha, anteprima, giaPresente }) => {
+        anteprime.set(src, anteprima);
+        if (!giaPresente) nuove.set(src, { percorso, byte, sha });
+      });
+      pronte.push({ ...pronta.voce, alt: progetto.nome });
     }
     scrivi("");
     struttura(() => {
@@ -218,13 +222,13 @@ const pubblica = async () => {
     const daCaricare = [...nuove].filter(([, { percorso }]) => usate.has(percorso));
     const modifiche = [];
     for (const [i, [, voce]] of daCaricare.entries()) {
-      scrivi(`Carico l'immagine ${i + 1} di ${daCaricare.length}…`);
+      scrivi(`Carico il file ${i + 1} di ${daCaricare.length}…`);
       voce.caricata ||= await caricaFile(voce.byte); // se il salvataggio fallisce, la volta dopo non si ricarica
       modifiche.push({ percorso: voce.percorso, sha: voce.caricata });
     }
 
     const inutili = await nonPiuUsate(attuale, pulito);
-    if (inutili.length && confirm(`Queste immagini non sono più usate nel sito. Eliminarle anche dal repository?\n\n${inutili.join("\n")}\n\nAnnulla = i file restano.`))
+    if (inutili.length && confirm(`Questi file non sono più usati nel sito. Eliminarli anche dal repository?\n\n${inutili.join("\n")}\n\nAnnulla = i file restano.`))
       modifiche.push(...inutili.map((percorso) => ({ percorso, elimina: true })));
 
     scrivi("Salvo…");
@@ -328,11 +332,11 @@ export const avvia = (interfaccia) => {
     requestAnimationFrame(() => corpo.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "center" }));
   });
 
-  // Un'immagine appena salvata può non essere ancora pubblicata: intanto si prende dal repository
+  // Un'immagine o un video appena salvati possono non essere ancora pubblicati: intanto si prendono dal repository
   document.addEventListener(
     "error",
     ({ target }) => {
-      if (target.nodeName !== "IMG" || target.dataset.grezza) return;
+      if (!["IMG", "VIDEO"].includes(target.nodeName) || target.dataset.grezza) return;
       const percorso = target.src.split(new URL(".", location.href).href)[1];
       if (!percorso?.startsWith("images/")) return;
       target.dataset.grezza = "";

@@ -11,13 +11,13 @@ Il design precedente è conservato solo in locale, nella cartella `../PortfolioA
 | Percorso | Contenuto |
 | --- | --- |
 | `contenuti/contenuti.json` | **Tutti i contenuti del sito.** Lo scrive il CMS. |
-| `images/` | Le immagini dei progetti. |
+| `images/` | Le immagini e i video dei progetti. |
 | `index.html` | La pagina unica. |
 | `css/stile.css` | Griglia, tipografia, stati e animazioni. |
 | `js/sito.js` | Cambio di stato, inserimento dei contenuti, elenco dei lavori. |
 | `js/griglia.js` | I lavori a griglia, alternativa alla lista: usa l'immagine scelta nel CMS o la prima della galleria. |
 | `js/scheda.js` | La scheda del progetto. |
-| `js/galleria.js`, `js/inquadratura.js` | Le immagini della scheda: righe, sfalsamenti e ritagli. |
+| `js/galleria.js`, `js/inquadratura.js` | Le immagini e i video della scheda: righe, sfalsamenti e ritagli. |
 | `js/pagine.js` | Curriculum e Contatti. |
 | `js/contenuti.js` | Legge `contenuti.json` e converte i testi. |
 | `js/nodi.js`, `js/testi.js` | Elementi della pagina e animazione dei testi. |
@@ -39,7 +39,9 @@ Dopo l'accesso, in ogni pagina del sito c'è il pulsante **Modifica**. "Chiudi" 
 - Nei testi `*parole*` diventa corsivo e `[parole](indirizzo)` un link.
 - Le immagini JPG, PNG e WebP sono ridotte a 2400 px e convertite in WebP. Safari non può creare WebP: lì le foto restano JPG e i PNG restano come sono.
 - In ogni progetto, "Immagine nella griglia" sceglie quella mostrata in Lavori nella vista a griglia, con il suo ritaglio e il suo sfondo. Senza una scelta vale la prima della galleria.
-- Le immagini tolte si possono eliminare anche dal repository: il CMS lo chiede al salvataggio.
+- Nelle gallerie si possono caricare video MP4 (H.264) o WebM, fino a 35 MB. Il file resta com'è: va compresso prima. Il CMS ne ricava una copertina, usata durante il caricamento e nella griglia.
+- Un video può ripetersi da solo, muto, finché è in vista, oppure avere i comandi e l'audio.
+- Le immagini e i video tolti si possono eliminare anche dal repository: il CMS lo chiede al salvataggio.
 - Se i contenuti sono cambiati altrove, il CMS non li sovrascrive e lo segnala.
 
 **I commit del CMS nascono su GitHub.** Prima di lavorare in locale fai *Pull*, altrimenti la copia sul computer resta indietro.

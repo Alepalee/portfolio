@@ -3,10 +3,11 @@
    Ricevono { dati, modifica, struttura, sito, … } da editor.js e cambiano direttamente "dati":
    modifica() aggiorna l'anteprima, struttura(azione) ridisegna anche il pannello.
    ========================================================================== */
-import { linkValido } from "../contenuti.js";
+import { eVideo, immaginiFisse, linkValido } from "../contenuti.js";
 import { ZOOM_MASSIMO, coordinate, stileInquadratura } from "../inquadratura.js";
 import { area, areaRicca, bottone, campo, el, elenco, riga, scegliFile, scelta, sezione, spostamento } from "./campi.js";
 import { nomePulito } from "./immagini.js";
+import { eFileVideo } from "./video.js";
 
 const AIUTO_TESTO = "*parole* = corsivo, [parole](indirizzo) = link. Invio va a capo.";
 const righe = (testo) => testo.split("\n");
@@ -209,7 +210,7 @@ const inquadratura = (immagine, { modifica, struttura, indirizzo }) => {
         assegna(x + passo[0], y + passo[1]);
       },
     },
-    el("img", { src: indirizzo(immagine.src), alt: "", draggable: "false", width: immagine.larghezza, height: immagine.altezza }),
+    el("img", { src: indirizzo(immagine.poster || immagine.src), alt: "", draggable: "false", width: immagine.larghezza, height: immagine.altezza }),
     segno
   );
   // Alto al massimo 260 px. Gli SVG non hanno sempre una misura propria: vale quella scritta nei contenuti
@@ -225,7 +226,7 @@ const inquadratura = (immagine, { modifica, struttura, indirizzo }) => {
   return [
     el("p", { class: "cms-nota" }, "Clicca il punto dell'immagine da tenere in vista. Conta quando l'immagine è ritagliata o ingrandita."),
     riquadro,
-    campo("Ingrandimento", zoom),
+    !immagine.comandi && campo("Ingrandimento", zoom),
     (immagine.punto || immagine.zoom) &&
       bottone("Azzera inquadratura", () =>
         struttura(() => {
@@ -234,6 +235,15 @@ const inquadratura = (immagine, { modifica, struttura, indirizzo }) => {
         })
       ),
   ];
+};
+
+const IMMAGINI_E_VIDEO = "image/*,video/mp4,video/webm,.m4v,.mov";
+
+// Il nuovo file prende il posto del vecchio e ne conserva testo e inquadratura
+const sostituisci = (immagine, nuova) => {
+  ["larghezza", "altezza", "poster"].forEach((nome) => delete immagine[nome]);
+  if (!eVideo(nuova)) delete immagine.comandi;
+  Object.assign(immagine, nuova, { alt: immagine.alt });
 };
 
 const moduloImmagine = (galleria, r, i, contesto) => {
@@ -255,10 +265,21 @@ const moduloImmagine = (galleria, r, i, contesto) => {
       { class: "cms-gruppo" },
       bottone("←", indietro, { disabled: !indietro, "aria-label": "Sposta l'immagine indietro" }),
       bottone("→", avanti, { disabled: !avanti, "aria-label": "Sposta l'immagine avanti" }),
-      bottone("Sostituisci", () => scegliFile(false, (file) => aggiungiImmagini(file, ([nuova]) => Object.assign(immagine, nuova, { alt: immagine.alt })))),
+      bottone("Sostituisci", () => scegliFile(false, (file) => aggiungiImmagini(file, ([nuova]) => sostituisci(immagine, nuova)), IMMAGINI_E_VIDEO)),
       bottone("Elimina", () => struttura(() => immagini.splice(i, 1)))
     ),
-    campo("Testo alternativo", riga(immagine.alt || "", (testo) => ((immagine.alt = testo), modifica())), "Descrive l'immagine a chi non può vederla."),
+    eVideo(immagine) &&
+      campo(
+        "Riproduzione",
+        scelta([[false, "Automatica, senza audio"], [true, "Con i comandi e l'audio"]], Boolean(immagine.comandi), (valore) =>
+          struttura(() => {
+            imposta(immagine, "comandi", valore);
+            if (valore) delete immagine.zoom;
+          })
+        ),
+        "Automatica: il video si ripete finché è in vista."
+      ),
+    campo("Testo alternativo", riga(immagine.alt || "", (testo) => ((immagine.alt = testo), modifica())), `Descrive ${eVideo(immagine) ? "il video" : "l'immagine"} a chi non può vederl${eVideo(immagine) ? "o" : "a"}.`),
     el(
       "div",
       { class: "cms-due" },
@@ -270,10 +291,11 @@ const moduloImmagine = (galleria, r, i, contesto) => {
 };
 
 // Zona in cui si possono trascinare i file dal computer
-const ricevi = (azione) => ({
+const eFileImmagine = ({ type }) => type.startsWith("image/");
+const ricevi = (azione, accetta = eFileImmagine) => ({
   ondragover: (evento) => evento.dataTransfer.types.includes("Files") && evento.preventDefault(),
   ondrop: (evento) => {
-    const file = [...evento.dataTransfer.files].filter(({ type }) => type.startsWith("image/"));
+    const file = [...evento.dataTransfer.files].filter(accetta);
     if (!file.length) return;
     evento.preventDefault();
     evento.stopPropagation();
@@ -288,7 +310,7 @@ const FONDO_GRIGLIA = "#d9d9d9"; // --attesa-immagine in css/stile.css
 const moduloCopertina = (progetto, contesto) => {
   const { struttura, modifica, aggiungiImmagini, indirizzo } = contesto;
   const { copertina } = progetto;
-  const galleria = progetto.galleria.flatMap(({ immagini }) => immagini).filter(Boolean);
+  const galleria = immaginiFisse(progetto.galleria);
   const scegli = ({ src, larghezza, altezza }) => (progetto.copertina = { src, ...(larghezza && { larghezza }), ...(altezza && { altezza }) });
   const carica = ([file]) => aggiungiImmagini([file], ([nuova]) => scegli(nuova));
 
@@ -358,6 +380,7 @@ const moduloCopertina = (progetto, contesto) => {
 const moduloGalleria = (progetto, contesto) => {
   const { struttura, selezione, aggiungiImmagini, indirizzo } = contesto;
   const { galleria } = progetto;
+  const riceviTutto = (azione) => ricevi(azione, (file) => eFileImmagine(file) || eFileVideo(file));
   const inRiga = (dati) => (file) =>
     aggiungiImmagini(file, (nuove) =>
       nuove.forEach((nuova) => {
@@ -369,12 +392,13 @@ const moduloGalleria = (progetto, contesto) => {
   const nuoveRighe = (file) => aggiungiImmagini(file, (nuove) => galleria.push(...nuove.map((nuova) => ({ tipo: "intera", immagini: [nuova] }))));
 
   return sezione(
-    "Immagini",
+    "Immagini e video",
+    el("p", { class: "cms-nota" }, "Video in MP4 (H.264) o WebM, al massimo 35 MB. Sotto i 10 MB si caricano bene anche da telefono."),
     galleria.map((dati, r) => {
       const scelto = dati.immagini.findIndex((immagine) => immagine && immagine === selezione.attuale);
       return el(
         "div",
-        { class: "cms-riga", ...ricevi(inRiga(dati)) },
+        { class: "cms-riga", ...riceviTutto(inRiga(dati)) },
         el("div", { class: "cms-testata" }, el("h4", {}, `Riga ${r + 1}`), spostamento(galleria, r, struttura, `riga ${r + 1}`)),
         comandiRiga(dati, contesto),
         el(
@@ -386,22 +410,22 @@ const moduloGalleria = (progetto, contesto) => {
                   "button",
                   {
                     type: "button",
-                    class: "cms-miniatura",
+                    class: eVideo(immagine) ? "cms-miniatura cms-miniatura--video" : "cms-miniatura",
                     "aria-pressed": String(i === scelto),
-                    "aria-label": `Immagine ${i + 1} della riga ${r + 1}`,
+                    "aria-label": `${eVideo(immagine) ? "Video" : "Immagine"} ${i + 1} della riga ${r + 1}`,
                     onclick: () => selezione.scegli(i === scelto ? null : immagine, true),
                   },
-                  el("img", { src: indirizzo(immagine.src), alt: "", loading: "lazy" })
+                  el("img", { src: indirizzo(immagine.poster || immagine.src), alt: "", loading: "lazy" })
                 )
               : bottone("Vuoto ✕", () => struttura(() => dati.immagini.splice(i, 1)), { class: "cms-miniatura cms-miniatura--vuota", "aria-label": `Elimina lo spazio vuoto ${i + 1}` })
           ),
-          bottone("+", () => scegliFile(true, inRiga(dati)), { class: "cms-miniatura cms-miniatura--nuova", "aria-label": `Aggiungi immagini alla riga ${r + 1}` })
+          bottone("+", () => scegliFile(true, inRiga(dati), IMMAGINI_E_VIDEO), { class: "cms-miniatura cms-miniatura--nuova", "aria-label": `Aggiungi immagini o video alla riga ${r + 1}` })
         ),
         dati.tipo === "griglia" && bottone("+ Spazio vuoto", () => struttura(() => dati.immagini.push(null)), { class: "cms-bottone cms-bottone--piccolo" }),
         scelto >= 0 && moduloImmagine(galleria, r, scelto, contesto)
       );
     }),
-    el("div", { class: "cms-rilascio", ...ricevi(nuoveRighe) }, bottone("+ Nuove righe di immagini", () => scegliFile(true, nuoveRighe)), el("span", { class: "cms-nota" }, "o trascina qui i file"))
+    el("div", { class: "cms-rilascio", ...riceviTutto(nuoveRighe) }, bottone("+ Immagini o video", () => scegliFile(true, nuoveRighe, IMMAGINI_E_VIDEO)), el("span", { class: "cms-nota" }, "o trascina qui i file"))
   );
 };
 
