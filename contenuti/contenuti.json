@@ -1030,10 +1030,10 @@
           "tipo": "intera",
           "immagini": [
             {
-              "src": "images/pintify/Galleria/pintify-sito.webp",
+              "src": "images/pintify/Galleria/pintify1.webp",
               "alt": "Pintify",
-              "larghezza": 760,
-              "altezza": 419
+              "larghezza": 2400,
+              "altezza": 1800
             }
           ]
         }
