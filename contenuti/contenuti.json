@@ -995,7 +995,7 @@
       "id": "pintify",
       "nome": "Pintify",
       "tipologia": "Interfacce",
-      "descrizione": "Per il corso di Web Design abbiamo scelto la birra come argomento di un sito vetrina. Il nome, [Pintify](https://alepalee.github.io/Pintify/index.html), viene da *pint*, la pinta.\n\nSiamo partiti dalla ricerca: abbiamo studiato la birra e raccolto i contenuti, dalla storia, con la sua nascita e i paesi che la producono di più, alle tre grandi tipologie, Lager, Ale e Lambic, fino ai quattro ingredienti fondamentali, acqua, luppolo, lievito e cereali, e alle fasi della produzione.\n\nCon questo materiale abbiamo costruito la struttura del sito, scegliendo come organizzare gli argomenti e come collegare le pagine tra loro. Poi abbiamo messo a confronto diversi design system, fino a sceglierne uno definitivo. Con quello abbiamo prototipato le pagine su Figma e, infine, le abbiamo programmate in HTML, CSS e JavaScript.",
+      "descrizione": "Per il corso di Web Design abbiamo scelto la birra come argomento di un sito vetrina. \nIl nome, [Pintify](https://alepalee.github.io/Pintify/index.html), viene da *pint*, la pinta.\n\nSiamo partiti dalla ricerca: abbiamo studiato la birra e raccolto i contenuti, dalla storia, con la sua nascita e i paesi che la producono di più, alle tre grandi tipologie, Lager, Ale e Lambic, fino ai quattro ingredienti fondamentali, acqua, luppolo, lievito e cereali, e alle fasi della produzione.\n\nCon questo materiale abbiamo costruito la struttura del sito, scegliendo come organizzare gli argomenti e come collegare le pagine tra loro. Poi abbiamo messo a confronto diversi design system, \nfino a sceglierne uno definitivo. \nCon quello abbiamo prototipato le pagine su Figma e, infine, le abbiamo programmate in HTML, CSS e JavaScript.",
       "dati": [
         {
           "etichetta": "Anno",
@@ -1034,6 +1034,67 @@
               "alt": "Pintify",
               "larghezza": 2400,
               "altezza": 1800
+            },
+            {
+              "src": "images/pintify/Galleria/registrazione-schermo-2026-12-29-alle-13-53-52.webm",
+              "poster": "images/pintify/Galleria/registrazione-schermo-2026-12-29-alle-13-53-52-copertina.webp",
+              "larghezza": 3024,
+              "altezza": 1656,
+              "alt": "Pintify"
+            }
+          ]
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/pintify/Galleria/assets.webm",
+              "poster": "images/pintify/Galleria/assets-copertina.webp",
+              "larghezza": 720,
+              "altezza": 512,
+              "alt": "Pintify"
+            }
+          ]
+        },
+        {
+          "tipo": "griglia",
+          "immagini": [
+            {
+              "src": "images/pintify/Galleria/screenshot-2026-12-29-alle-14-59-29.webp",
+              "alt": "Pintify",
+              "larghezza": 680,
+              "altezza": 1482
+            },
+            {
+              "src": "images/pintify/Galleria/screenshot-2026-12-29-alle-14-59-01.webp",
+              "alt": "Pintify",
+              "larghezza": 680,
+              "altezza": 1482
+            }
+          ],
+          "colonne": 2
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/pintify/Galleria/pintify-video-verticale.webm",
+              "alt": "Pintify",
+              "poster": "images/pintify/Galleria/pintify-video-verticale-copertina.webp",
+              "larghezza": 680,
+              "altezza": 1480
+            }
+          ],
+          "larghezza": "50%"
+        },
+        {
+          "tipo": "intera",
+          "immagini": [
+            {
+              "src": "images/pintify/Galleria/cover.webp",
+              "larghezza": 1920,
+              "altezza": 1080,
+              "alt": "Pintify"
             }
           ]
         }
