@@ -242,7 +242,7 @@ const raggruppa = (elenco) => {
 const gruppiPerTipologia = (gruppi) => {
   const quanti = gruppi.reduce((totale, { voci }) => totale + voci.length, 0);
   // Altezza dell'elenco rispetto al suo corpo: css/stile.css la usa perché stia tutto nella finestra
-  radice.style.setProperty("--alto-elenco", (0.923 * quanti + 0.6535 * gruppi.length - 0.113).toFixed(3));
+  radice.style.setProperty("--alto-elenco", (0.999 * quanti + 0.7785 * gruppi.length - 0.113).toFixed(3));
   let numero = 0;
   return gruppi.map(({ nome, voci }) => {
     const gruppo = crea("section", "gruppo");

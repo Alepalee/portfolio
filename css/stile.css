@@ -206,6 +206,14 @@ a { color: inherit; text-decoration: none; }
   transition: color 0.16s linear;
 }
 
+/* Menu, lista dei lavori e contatti in Bookmania: è più grande di Garamond e ha la linea di base più in alto.
+   0.9em e top compensano. Una riga è alta 0.9 × 1.11 = 0.999em: se cambia, aggiornare --alto-elenco in js/sito.js */
+.elenco { font-variant-caps: normal; letter-spacing: -0.02em; }
+.menu { font-variant-caps: all-small-caps; font-weight: 600;} /* i contatti restano in maiuscoletto */
+:is(.menu, .elenco, .contatti) .voce { position: relative; top: 0.095em; }
+:is(.menu, .elenco, .contatti) .voce__testo { font-family: "bookmania", serif; font-size: 0.8em; line-height: 1.11; font-variant-numeric: oldstyle-nums; }
+:is(.menu, .elenco, .contatti) .mano { line-height: 0; }
+
 /* Distanza tra testo e mano: si riduce prima che un nome lungo debba andare a capo */
 .voce__testo { flex: 0 1 auto; }
 .voce::after { content: ""; order: 1; width: 0.28em; flex: 0 1000000 auto; }
@@ -318,7 +326,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* Tutto l'elenco sta nella finestra. Il primo titoletto parte dal margine superiore, come il titolo */
-.elenco { --rientro: calc(0.96 * var(--corpo-elenco)); font-size: var(--corpo-elenco); margin-top: -0.27em; letter-spacing: -0.059em; }
+.elenco { --rientro: calc(0.96 * var(--corpo-elenco)); font-size: var(--corpo-elenco); margin-top: -0.27em; }
 .elenco .voce { pointer-events: auto; }
 
 /* Spazio sopra i titoletti; quello sotto è il margine negativo di .gruppo__titolo */
@@ -326,14 +334,14 @@ a { color: inherit; text-decoration: none; }
 
 /* Tipologia dei progetti che seguono */
 .gruppo__titolo {
-  margin: 0 0 -0.7em;
+  margin: 0 0 -0.45em;
   color: var(--colore);
-  font: italic 400 0.5em / 1.755 "bookmania", serif;
-  font-variant-caps: normal;
-  letter-spacing: 0;
+  font: 600 0.5em / 1.755 "bookmania", serif;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.02em;
 }
 
-/* Numero progressivo sulla linea di base del nome, alto quanto il maiuscoletto */
+/* Numero progressivo sulla linea di base del nome */
 .voce__numero {
   flex: none;
   width: var(--rientro);
@@ -443,7 +451,9 @@ a { color: inherit; text-decoration: none; }
 /* Come le tipologie nella lista dei lavori (.gruppo__titolo) */
 .cv__titolo {
   color: var(--colore);
-  font: italic 400 calc(0.5 * var(--corpo-elenco)) / 1.106 "bookmania", serif;
+  font: 600 calc(0.5 * var(--corpo-elenco)) / 1.106 "bookmania", serif;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.02em;
 }
 .cv__voce { max-width: 30em; padding-left: 2.84em; }
 .cv__voce + .cv__voce { margin-top: 1.0833em; }
@@ -645,6 +655,7 @@ a { color: inherit; text-decoration: none; }
   }
   .menu ul { display: flex; justify-content: space-between; }
   .menu li { height: auto; min-width: 0; }
+  .menu .voce__testo { font-size: 0.74em; } /* lascia posto alla mano */
   .menu .voce { min-height: 48px; padding-top: 18px; pointer-events: auto; }
   /* Il tondo sporge dallo spazio del corsivo in misura diversa per ogni nome: così le distanze sono uguali */
   .menu li:not(:last-child) { margin-right: var(--sporgenza, 0); }
@@ -676,7 +687,7 @@ a { color: inherit; text-decoration: none; }
   .griglia li:is(:nth-child(4n + 2), :nth-child(4n + 3)) .tessera { background: #787878; }
   .tessera__testi { font-size: 5vw; }
   .gruppo + .gruppo { padding-top: 9px; }
-  .gruppo__titolo { margin: 0 0 -0.46em; font-size: 0.75em; line-height: 1.2; }
+  .gruppo__titolo { margin: 0 0 -0.3em; font-size: 0.75em; line-height: 1.2; }
   .voce__numero { font-size: 0.7em; }
   .elenco .voce { padding: 6px 0; }
 
