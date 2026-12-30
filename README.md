@@ -25,7 +25,7 @@ Il design precedente è conservato solo in locale, nella cartella `../PortfolioA
 | `admin.html`, `js/cms/`, `css/cms.css` | Il CMS. |
 | `404.html`, `js/vecchi-indirizzi.js` | Portano gli indirizzi del design precedente (`REBU.html`) al punto giusto del sito. |
 
-I font arrivano da Adobe Fonts (`ngo5dhk`): Bookmania e Garamond Premier Pro.
+I font arrivano da Adobe Fonts: Cormorant Unicase per il nome e Cormorant Garamond per il resto (`vvn1vez`), Garamond Premier Pro solo per la mano (`ngo5dhk`). Font, pesi e dimensioni di tutti i testi si cambiano nel blocco "Caratteri" all'inizio di `css/stile.css`.
 
 ## CMS
 

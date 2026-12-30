@@ -27,8 +27,8 @@ export const tessera = ({ id, nome, anno, tipologia, immagine }, indirizzo) => {
   if (immagine?.fondo) link.style.background = immagine.fondo;
   const testi = crea("span", "tessera__testi");
   testi.append(crea("span", "tessera__nome", pulito), " ");
-  if (anno) testi.append(crea("span", "tessera__dato", anno), " ");
-  if (tipologia) testi.append(crea("span", "tessera__dato", tipologia));
+  const dati = [anno, tipologia].filter(Boolean).join(" / ");
+  if (dati) testi.append(crea("span", "tessera__dato", dati));
   link.append(...(immagine ? [copertina(immagine)] : []), testi);
   voce.append(link);
   return voce;

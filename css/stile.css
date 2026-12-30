@@ -4,10 +4,99 @@
    Griglia: 10 colonne × 8 righe, spazi 24 px, margini 12 px.
    ========================================================================== */
 
+/* ==========================================================================
+   CARATTERI — tutto quello che riguarda i testi si cambia qui
+   font       un font di Adobe Fonts tra virgolette, poi le riserve: "bookmania", serif
+   peso       300 light, 400 regular, 500 medium, 600 semibold, 700 bold (se il font li ha)
+   maiuscole  normal = come scritto, uppercase = tutto maiuscolo, lowercase = tutto minuscolo, all-small-caps = tutto maiuscoletto
+   funzioni   funzioni speciali del font, normal = nessuna. Cormorant Garamond ha il maiuscoletto vero solo così:
+              maiuscole uppercase e funzioni "c2sc" (con all-small-caps il browser ne crea uno finto)
+   corpo      dimensione: cambiare il numero, non il resto. Per il telefono valgono i corpi del blocco successivo
+   scala      dimensione rispetto al testo intorno: 1 = uguale, 0.5 = metà
+   ========================================================================== */
 :root {
-  --colore: #12cd50;
+  /* Il tuo nome */
+  --font-titolo: "cormorant-unicase", serif;
+  --peso-titolo: 600;
+  --corpo-titolo: calc(227 * var(--u-titolo));
+  --interlinea-titolo: 0.657;
+  --lettere-titolo: lowercase; /* in Cormorant Unicase le lettere miste sono le minuscole; con Bookmania uppercase */
+  --funzioni-titolo: normal; /* con Bookmania "ss03" */
+
+  /* Menu, lista dei lavori, contatti e "Chiudi" */
+  --font-voci: "cormorant-unicase", serif;
+  --corpo-voci: calc(48 * var(--u-testo));
+  --scala-voci: 0.8; /* lista e contatti */
+  --scala-menu: var(--scala-voci);
+  --interlinea-voci: 1.1;
+  --peso-menu: 600;
+  --peso-lista: 600;
+  --peso-contatti: 600; /* anche "Chiudi" */
+  --maiuscole-menu: lowercase;
+  --maiuscole-lista: lowercase;
+  --maiuscole-contatti: lowercase; /* anche "Chiudi" */
+  --spaziatura-lista: -0.02em;
+
+  /* Titoletti colorati (lista e curriculum) e numeri dei progetti */
+  --font-titoletti: "cormorant-garamond", serif;
+  --peso-titoletti: 600;
+  --peso-numeri: 600;
+  --scala-titoletti: 0.5;
+  --scala-numeri: 0.5;
+  --maiuscole-titoletti: uppercase;
+  --funzioni-titoletti: "c2sc"; /* maiuscoletto */
+  --spaziatura-titoletti: 0.02em;
+
+  /* Testi da leggere: home, scheda, curriculum */
+  --font-testi: "cormorant-garamond", serif;
+  --peso-home: 500;
+  --peso-scheda: 500;
+  --peso-cv: 500;
+  --corpo-descrizione: calc(30 * var(--u-testo));
+  --corpo-scheda: calc(30 * var(--u-testo));
+  --corpo-cv: calc(30 * var(--u-testo));
+
+  /* Etichette della scheda (Anno, Docente...), grassetti del curriculum, nome nella griglia e nella scheda su telefono */
+  --font-etichette: var(--font-voci);
+  --peso-etichette: 600;
+  --peso-grassetti-cv: 700;
+  --scala-etichette: 0.7;
+  --maiuscole-etichette: lowercase;
+  --funzioni-etichette: "c2sc"; /* maiuscoletto */
+
+  /* "Lista / Griglia", anno e tipologia sulle immagini della griglia, barre del menu su telefono */
+  --font-dettagli: "cormorant-garamond", serif;
+  --stile-dettagli: italic; /* normal = tondo */
+  --peso-vista: 600;
+  --peso-dati-griglia: 400;
+  --corpo-vista: calc(0.45 * var(--corpo-voci));
+  --corpo-griglia: calc(34 * var(--u-testo));
+  --scala-dati-griglia: 0.7;
+}
+
+/* Le stesse misure sul telefono */
+@media (max-width: 700px) and (orientation: portrait) {
+  :root {
+    --corpo-titolo: 20.6vw;
+    --corpo-voci: 5.4vw;
+    --scala-menu: 1.15;
+    --scala-titoletti: 0.75;
+    --scala-numeri: 0.7;
+    --corpo-descrizione: 5.5vw;
+    --corpo-scheda: 5.5vw;
+    --corpo-cv: 4.6vw;
+    --corpo-vista: 4.6vw;
+    --corpo-griglia: 5vw;
+  }
+}
+
+/* ==========================================================================
+   MISURE E COLORI
+   ========================================================================== */
+:root {
+  --colore: #00e88b;
   --nero: #000;
-  --fondo: #faf5ee;
+  --fondo: #ffffff;
   --fondo-scheda: #ffffff;
   --attesa-immagine: #d9d9d9; /* al posto delle immagini, finché non sono caricate */
 
@@ -25,13 +114,11 @@
   --u-titolo: min(var(--u), var(--zona-bassa) / 340);
   --u-testo: min(var(--u), (3 * var(--riga) + 2 * var(--spazio)) / 288.75);
 
-  --corpo-titolo: calc(167 * var(--u-titolo));
-  --corpo-voci: calc(47 * var(--u-testo));
-  /* L'elenco è alto --alto-elenco volte il suo corpo (js/sito.js, secondo il numero di progetti): così non esce mai dalla finestra */
-  --corpo-elenco: min(var(--corpo-voci), (100svh - 2 * var(--margine)) / var(--alto-elenco, 14.5));
-  --corpo-descrizione: calc(34 * var(--u-testo));
-  --corpo-scheda: calc(34 * var(--u-testo));
-  --corpo-cv: calc(24 * var(--u-testo));
+  /* Altezza dell'elenco rispetto al suo corpo: righe più titoletti (--progetti e --gruppi da js/sito.js).
+     Se la finestra è bassa il corpo si riduce, così l'elenco non esce mai */
+  --alto-elenco: calc(var(--progetti, 13) * var(--scala-voci) * var(--interlinea-voci) + var(--gruppi, 4) * (0.126 + 1.305 * var(--scala-titoletti)) - 0.113);
+  --corpo-elenco: min(var(--corpo-voci), (100svh - 2 * var(--margine)) / var(--alto-elenco));
+  --corpo-titoletti: calc(var(--scala-titoletti) * var(--corpo-elenco));
 
   --rapido: 0.28s;
   --uscita: 0.14s;
@@ -55,7 +142,7 @@ html::-webkit-scrollbar { display: none; }
 body {
   margin: 0;
   color: var(--nero);
-  font-family: "garamond-premier-pro", "Garamond", serif;
+  font-family: var(--font-testi);
   font-kerning: normal;
   -webkit-tap-highlight-color: transparent;
 }
@@ -131,19 +218,21 @@ a { color: inherit; text-decoration: none; }
 /* ---------- Titolo ---------- */
 .nome {
   grid-area: 1 / 1 / span 3 / -1;
-  margin-top: 0.046em;
-  font: 400 var(--corpo-titolo) / 0.892 "bookmania", serif;
-  font-feature-settings: "ss03"; /* Commoncase Caps */
+  margin-top: -0.19em;
+  font: var(--peso-titolo) var(--corpo-titolo) / var(--interlinea-titolo) var(--font-titolo);
+  text-transform: var(--lettere-titolo);
+  font-feature-settings: var(--funzioni-titolo);
   white-space: nowrap;
   pointer-events: none;
 }
 
 .nome__link { color: var(--nero); transition: color var(--rapido) linear; }
 .nome__riga { display: block; }
+.nome__riga:first-child { margin-left: -0.03em; } /* la "a" ha più bianco a sinistra */
 .nome__riga--destra { width: fit-content; margin-left: auto; }
 .nome .sottolinea { --ascesa: 1.031; --distanza: 0.078; --spessore: 0.052em; }
 .nome__inizio, .nome__resto { pointer-events: auto; }
-.nome .mano { display: inline-block; margin-left: 0.43em; top: -0.025em; line-height: 0; }
+.nome .mano { display: inline-block; margin-left: 0.43em; top: -0.025em; font-size: 0.737em; line-height: 0; }
 
 [data-stato="home"] .nome__link,
 .nome__link:focus-visible { color: var(--colore); }
@@ -163,7 +252,7 @@ a { color: inherit; text-decoration: none; }
 .nome__resto span:nth-child(3) { --posto: 2; --dalla-fine: 1; }
 .nome__resto span:nth-child(4) { --posto: 3; --dalla-fine: 0; }
 
-[data-titolo="breve"] .nome { --rientro-mano: -2.56em; } /* la mano segue "ale." e si ferma prima della colonna del curriculum */
+[data-titolo="breve"] .nome { --rientro-mano: -2.36em; } /* la mano segue "ale." e si ferma prima della colonna del curriculum */
 [data-titolo="breve"] .nome__riga--destra { transform: translateX(calc(100% - 100vw + 2 * var(--margine))); }
 [data-titolo="breve"] .nome__resto { pointer-events: none; }
 [data-titolo="breve"] .nome__resto span { opacity: 0; transition: opacity 0.08s linear calc(var(--dalla-fine) * 0.025s); }
@@ -183,9 +272,7 @@ a { color: inherit; text-decoration: none; }
 .elenco,
 .contatti {
   font-size: var(--corpo-voci);
-  font-weight: 400;
   line-height: 0.923;
-  font-variant-caps: all-small-caps; /* smcp + c2sc: maiuscoletto forzato */
 }
 
 .menu {
@@ -204,12 +291,20 @@ a { color: inherit; text-decoration: none; }
   transition: color 0.16s linear;
 }
 
-/* Menu, lista dei lavori e contatti in Bookmania: è più grande di Garamond e ha la linea di base più in alto.
-   Il corpo ridotto e top compensano. Una riga è alta 0.8 × 1.11 = 0.888em: se cambia, aggiornare --alto-elenco in js/sito.js */
-.elenco { font-variant-caps: normal; letter-spacing: -0.02em; }
-.menu { font-variant-caps: all-small-caps; font-weight: 600;} /* i contatti restano in maiuscoletto */
+/* --maiuscole-... va in entrambe le proprietà: ognuna accetta solo i valori che conosce e ignora gli altri */
+.menu { font-weight: var(--peso-menu); font-variant-caps: var(--maiuscole-menu); text-transform: var(--maiuscole-menu); }
+.elenco { font-weight: var(--peso-lista); letter-spacing: var(--spaziatura-lista); }
+.contatti { font-weight: var(--peso-contatti); font-variant-caps: var(--maiuscole-contatti); text-transform: var(--maiuscole-contatti); }
+
 :is(.menu, .elenco, .contatti) .voce { position: relative; top: 0.095em; }
-:is(.menu, .elenco, .contatti) .voce__testo { font-family: "bookmania", serif; font-size: 0.8em; line-height: 1.11; font-variant-numeric: oldstyle-nums; }
+:is(.menu, .elenco, .contatti) .voce__testo {
+  font-family: var(--font-voci);
+  font-size: calc(var(--scala-voci) * 1em);
+  line-height: var(--interlinea-voci);
+  font-variant-numeric: oldstyle-nums;
+}
+.elenco .voce__testo { font-variant-caps: var(--maiuscole-lista); text-transform: var(--maiuscole-lista); }
+.menu .voce__testo { font-size: calc(var(--scala-menu) * 1em); }
 :is(.menu, .elenco, .contatti) .mano { line-height: 0; }
 
 /* Distanza tra testo e mano: si riduce prima che un nome lungo debba andare a capo */
@@ -238,7 +333,7 @@ a { color: inherit; text-decoration: none; }
   content: attr(data-testo);
   content: attr(data-testo) / "";
   display: inline-block;
-  margin-bottom: -0.08em; /* il corsivo scende di più: non deve allargare la riga */
+  margin: -0.2em 0 -0.08em; /* il corsivo sale e scende di più: non deve allargare la riga né spostare la linea di base */
   font-style: italic;
   clip-path: polygon(calc(100% + 0.5em) -20%, calc(100% + 0.5em) -20%, calc(100% + 0.5em) 120%, calc(100% + 0.08em) 120%);
 }
@@ -291,6 +386,19 @@ a { color: inherit; text-decoration: none; }
 .voce:focus-visible,
 .nome__link:focus-visible { outline: none; }
 
+/* ---------- Etichette ---------- */
+.scheda__dati dt,
+.scheda__etichetta,
+.scheda__nome,
+.tessera__nome,
+.cv__evidenza {
+  font-family: var(--font-etichette);
+  font-weight: var(--peso-etichette);
+  font-variant-caps: var(--maiuscole-etichette);
+  text-transform: var(--maiuscole-etichette);
+  font-feature-settings: var(--funzioni-etichette);
+}
+
 /* ---------- Descrizione ---------- */
 .descrizione {
   grid-area: 6 / 5 / span 3 / -1;
@@ -298,7 +406,7 @@ a { color: inherit; text-decoration: none; }
   width: 26em;
   margin-top: -0.055em;
   font-size: var(--corpo-descrizione);
-  font-weight: 500;
+  font-weight: var(--peso-home);
   line-height: 1.2;
 }
 .descrizione em { font-style: italic; line-height: 0; }
@@ -330,21 +438,29 @@ a { color: inherit; text-decoration: none; }
 /* Spazio sopra i titoletti; quello sotto è il margine negativo di .gruppo__titolo */
 .gruppo + .gruppo { padding-top: 0.126em; }
 
-/* Tipologia dei progetti che seguono */
-.gruppo__titolo {
-  margin: 0 0 -0.45em;
+/* Titoletti verdi: tipologie nella lista dei lavori e sezioni del curriculum */
+.gruppo__titolo,
+.cv__titolo {
   color: var(--colore);
-  font: 600 0.5em / 1.755 "bookmania", serif;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.02em;
+  font-family: var(--font-titoletti);
+  font-weight: var(--peso-titoletti);
+  font-size: var(--corpo-titoletti);
+  font-variant-caps: var(--maiuscole-titoletti);
+  text-transform: var(--maiuscole-titoletti);
+  font-feature-settings: var(--funzioni-titoletti);
+  letter-spacing: var(--spaziatura-titoletti);
 }
+
+/* Solo le distanze sono diverse */
+.gruppo__titolo { margin: 0 0 -0.45em; line-height: 1.755; }
+.cv__titolo { line-height: 1.106; }
 
 /* Numero progressivo sulla linea di base del nome */
 .voce__numero {
   flex: none;
   width: var(--rientro);
   color: var(--colore);
-  font: 400 0.5em / 0 "bookmania", serif; /* interlinea 0: non allarga la riga */
+  font: var(--peso-numeri) calc(var(--scala-numeri) * 1em) / 0 var(--font-titoletti); /* interlinea 0: non allarga la riga */
   font-variant-numeric: oldstyle-nums tabular-nums;
   letter-spacing: 0;
 }
@@ -356,7 +472,7 @@ a { color: inherit; text-decoration: none; }
   position: fixed;
   top: calc(var(--zona-bassa) + 4.2 * var(--corpo-voci));
   left: var(--margine);
-  font: italic 600 calc(0.45 * var(--corpo-voci)) / 1.2 "bookmania", serif;
+  font: var(--stile-dettagli) var(--peso-vista) var(--corpo-vista) / 1.2 var(--font-dettagli);
   white-space: nowrap;
 }
 .vista__scelta {
@@ -408,18 +524,17 @@ a { color: inherit; text-decoration: none; }
   padding: 0.5em;
   background: rgb(0 0 0 / 0.72);
   color: #fff;
-  font-size: calc(34 * var(--u-testo));
+  font-size: var(--corpo-griglia);
   opacity: 0;
   transition: opacity var(--rapido) var(--curva);
 }
 .tessera__nome {
   margin-bottom: 0.2em;
   line-height: 0.923;
-  font-variant-caps: all-small-caps;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
-.tessera__dato { color: var(--colore); font: italic 400 0.56em / 1.25 "bookmania", serif; }
+.tessera__dato { color: var(--colore); font: var(--stile-dettagli) var(--peso-dati-griglia) calc(var(--scala-dati-griglia) * 1em) / 1.25 var(--font-dettagli); }
 
 .tessera:is(:focus-visible, :active, [aria-current]) .tessera__testi,
 .tessera--senza-immagine .tessera__testi { opacity: 1; }
@@ -440,22 +555,15 @@ a { color: inherit; text-decoration: none; }
   /* Il primo titoletto parte dal margine superiore, come il titolo */
   margin-top: -0.25em;
   font-size: var(--corpo-cv);
-  font-weight: 500;
+  font-weight: var(--peso-cv);
   font-variant-numeric: oldstyle-nums;
   line-height: 1.0833;
   pointer-events: auto;
 }
 .cv__sezione + .cv__sezione { margin-top: 0.583em; }
-/* Come le tipologie nella lista dei lavori (.gruppo__titolo) */
-.cv__titolo {
-  color: var(--colore);
-  font: 600 calc(0.5 * var(--corpo-elenco)) / 1.106 "bookmania", serif;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.02em;
-}
 .cv__voce { max-width: 30em; padding-left: 2.84em; }
 .cv__voce + .cv__voce { margin-top: 1.0833em; }
-.cv__evidenza { font-style: normal; font-weight: 700; font-variant-caps: all-small-caps; }
+.cv__evidenza { font-style: normal; font-weight: var(--peso-grassetti-cv); }
 .cv__elenco li { position: relative; padding-left: 1.5em; }
 .cv__elenco li::before { content: "•"; position: absolute; left: 0.5em; }
 .cv a { transition: color 0.16s linear; }
@@ -475,6 +583,7 @@ a { color: inherit; text-decoration: none; }
   scrollbar-width: none;
   background: var(--fondo-scheda);
   font-size: var(--corpo-scheda);
+  font-weight: var(--peso-scheda);
   line-height: 1.096;
   outline: none;
   transition: transform var(--swipe) var(--curva-swipe);
@@ -518,10 +627,8 @@ a { color: inherit; text-decoration: none; }
 .scheda__dati dt,
 .scheda__etichetta {
   color: var(--colore);
-  font-size: 0.69em;
+  font-size: calc(var(--scala-etichette) * 1em);
   line-height: 1.344;
-  font-weight: 400;
-  font-variant-caps: all-small-caps;
 }
 
 .scheda__chiudi {
@@ -532,8 +639,9 @@ a { color: inherit; text-decoration: none; }
   background: none;
   color: inherit;
   cursor: pointer;
-  font: 400 var(--corpo-voci) / 0.923 "garamond-premier-pro", "Garamond", serif;
-  font-variant-caps: all-small-caps;
+  font: var(--peso-contatti) var(--corpo-voci) / 0.923 var(--font-voci);
+  font-variant-caps: var(--maiuscole-contatti);
+  text-transform: var(--maiuscole-contatti);
 }
 .scheda__chiudi::after { content: none; }
 .scheda__chiudi .mano { position: absolute; left: calc(100% + 0.28em); top: auto; }
@@ -627,19 +735,13 @@ a { color: inherit; text-decoration: none; }
   white-space: nowrap;
 }
 
-.avviso { font-variant-caps: normal; letter-spacing: 0; font-size: var(--corpo-descrizione); line-height: 1.2; }
+.avviso { font-variant-caps: normal; text-transform: none; letter-spacing: 0; font-size: var(--corpo-descrizione); line-height: 1.2; }
 
 /* ---------- Telefono in verticale ----------
    Titolo in alto, menu su una riga in basso, contenuto nel mezzo. */
 @media (max-width: 700px) and (orientation: portrait) {
   :root {
     --u: calc(100vw / 640);
-    --corpo-titolo: 15.2vw;
-    --corpo-voci: 5.4vw;
-    --corpo-descrizione: 5.5vw;
-    --corpo-scheda: 5.5vw;
-    --corpo-cv: 4.6vw;
-    --corpo-elenco: var(--corpo-voci);
     --fascia-menu: calc(48px + var(--margine) + env(safe-area-inset-bottom));
   }
 
@@ -662,13 +764,13 @@ a { color: inherit; text-decoration: none; }
     position: relative;
     top: 0.095em;
     margin-left: var(--sporgenza, 0); /* il tondo sporge dallo spazio del corsivo, in misura diversa per ogni nome */
-    font-family: "bookmania", serif;
+    font-family: var(--font-dettagli);
     font-weight: 400;
     text-align: center;
   }
+  .menu li:last-child { margin-right: var(--sporgenza, 0); }
   .menu .voce { min-height: 48px; padding-top: 18px; pointer-events: auto; }
   .menu .voce::after { content: none; }
-  .menu .voce__testo { font-size: 1.15em; }
   .menu .mano { display: none; }
 
   .descrizione {
@@ -680,10 +782,9 @@ a { color: inherit; text-decoration: none; }
 
   /* Elenco e curriculum cominciano sotto il titolo, che scorre via con loro */
   [data-titolo="breve"] .scena { position: relative; }
-  .lavori, .curriculum { padding-top: calc(var(--margine) + 1.8 * var(--corpo-titolo) + 28px); padding-bottom: calc(var(--fascia-menu) + 28px); }
+  .lavori, .curriculum { padding-top: calc(var(--margine) + 2 * var(--interlinea-titolo) * var(--corpo-titolo) + 28px); padding-bottom: calc(var(--fascia-menu) + 28px); }
   .lavori__area, .cv { grid-column: 1 / -1; }
   .cv__voce { max-width: none; padding-left: 1.2em; }
-  .cv__titolo { font-size: calc(0.75 * var(--corpo-elenco)); }
   .cv br { display: none; }
 
   .contatti { grid-area: 1 / 1 / -1 / -1; align-self: end; margin-bottom: calc(var(--fascia-menu) + 12px); }
@@ -691,15 +792,13 @@ a { color: inherit; text-decoration: none; }
   .contatti .voce { padding: 6px 0; }
   .elenco { margin-top: 0; --rientro: calc(1.15 * var(--corpo-voci)); }
   .lavori { align-content: start; }
-  .vista { position: static; grid-column: 1 / -1; margin-bottom: 18px; font-size: 4.6vw; }
+  .vista { position: static; grid-column: 1 / -1; margin-bottom: 18px; }
   .griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
   /* Due per riga: i grigi si alternano a scacchiera */
   .griglia li:nth-child(even) .tessera { background: var(--attesa-immagine); }
   .griglia li:is(:nth-child(4n + 2), :nth-child(4n + 3)) .tessera { background: #787878; }
-  .tessera__testi { font-size: 5vw; }
   .gruppo + .gruppo { padding-top: 9px; }
-  .gruppo__titolo { margin: 0 0 -0.3em; font-size: 0.75em; line-height: 1.2; }
-  .voce__numero { font-size: 0.7em; }
+  .gruppo__titolo { margin: 0 0 -0.3em; line-height: 1.2; }
   .elenco .voce { padding: 6px 0; }
 
   /* La scheda occupa tutto lo schermo: il nome compare in alto, "Chiudi" resta in basso al posto del menu */
@@ -714,7 +813,6 @@ a { color: inherit; text-decoration: none; }
     color: var(--colore);
     font-size: 1.35em;
     line-height: 1;
-    font-variant-caps: all-small-caps;
     letter-spacing: -0.059em;
   }
   .riga--coppia { flex-direction: column; align-items: stretch; }

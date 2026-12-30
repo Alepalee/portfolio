@@ -20,7 +20,7 @@ const TITOLI = { home: "Alessio Palermo", lavori: "Lavori — Alessio Palermo", 
 const TITOLO_BREVE = ["lavori", "curriculum"]; // qui il titolo si abbrevia in "ale. / pale"
 
 /* ---------- Entrata dei testi ---------- */
-const FONT = ["400 1em bookmania", "italic 400 1em bookmania", "500 1em garamond-premier-pro", "italic 500 1em garamond-premier-pro", "400 1em garamond-premier-pro", "italic 400 1em garamond-premier-pro", "600 1em garamond-premier-pro", "700 1em garamond-premier-pro"];
+const FONT = ["600 1em cormorant-unicase", "400 1em cormorant-unicase", "400 1em cormorant-garamond", "italic 400 1em cormorant-garamond", "500 1em cormorant-garamond", "italic 500 1em cormorant-garamond", "600 1em cormorant-garamond", "italic 600 1em cormorant-garamond", "700 1em cormorant-garamond", "600 1em garamond-premier-pro"];
 const attesa = (ms) => new Promise((fine) => setTimeout(fine, ms));
 const foglioPronto = (link) =>
   link.sheet ? null : new Promise((fine) => ["load", "error"].forEach((evento) => link.addEventListener(evento, fine, { once: true })));
@@ -241,8 +241,9 @@ const raggruppa = (elenco) => {
 
 const gruppiPerTipologia = (gruppi) => {
   const quanti = gruppi.reduce((totale, { voci }) => totale + voci.length, 0);
-  // Altezza dell'elenco rispetto al suo corpo: css/stile.css la usa perché stia tutto nella finestra
-  radice.style.setProperty("--alto-elenco", (0.888 * quanti + 0.7785 * gruppi.length - 0.113).toFixed(3));
+  // css/stile.css ne ricava l'altezza dell'elenco, perché stia tutto nella finestra
+  radice.style.setProperty("--progetti", quanti);
+  radice.style.setProperty("--gruppi", gruppi.length);
   let numero = 0;
   return gruppi.map(({ nome, voci }) => {
     const gruppo = crea("section", "gruppo");
