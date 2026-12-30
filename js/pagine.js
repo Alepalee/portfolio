@@ -48,7 +48,7 @@ export const paginaContatti = async () =>
       collegamento.target = "_blank";
       collegamento.rel = "noopener noreferrer";
     }
-    collegamento.append(...testoVoce(nome));
+    collegamento.append(testoVoce(nome));
     voce.append(collegamento);
     return voce;
   });

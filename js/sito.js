@@ -20,7 +20,14 @@ const TITOLI = { home: "Alessio Palermo", lavori: "Lavori — Alessio Palermo", 
 const TITOLO_BREVE = ["lavori", "curriculum"]; // qui il titolo si abbrevia in "ale. / pale"
 
 /* ---------- Entrata dei testi ---------- */
-const FONT = ["600 1em cormorant-unicase", "400 1em cormorant-unicase", "400 1em cormorant-garamond", "italic 400 1em cormorant-garamond", "500 1em cormorant-garamond", "italic 500 1em cormorant-garamond", "600 1em cormorant-garamond", "italic 600 1em cormorant-garamond", "700 1em cormorant-garamond", "600 1em garamond-premier-pro"];
+// I font e i pesi in uso si leggono dal blocco "Caratteri" del CSS
+const FONT = { titolo: ["titolo"], voci: ["menu", "lista", "contatti"], titoletti: ["titoletti", "numeri"], testi: ["home", "scheda", "cv"], etichette: ["etichette", "grassetti-cv"], dettagli: ["vista", "dati-griglia"] };
+const fontInUso = () => {
+  const stile = getComputedStyle(radice);
+  const valore = (nome) => stile.getPropertyValue(nome).trim();
+  const tondi = Object.entries(FONT).flatMap(([gruppo, pesi]) => pesi.map((peso) => `${valore(`--peso-${peso}`)} 1em ${valore(`--font-${gruppo}`)}`));
+  return [...new Set([...tondi, ...tondi.map((font) => `italic ${font}`)])];
+};
 const attesa = (ms) => new Promise((fine) => setTimeout(fine, ms));
 const foglioPronto = (link) =>
   link.sheet ? null : new Promise((fine) => ["load", "error"].forEach((evento) => link.addEventListener(evento, fine, { once: true })));
@@ -30,7 +37,7 @@ const foglioPronto = (link) =>
 const fogli = [...document.querySelectorAll('link[rel="stylesheet"]')];
 const fontPronti = (async () => {
   const caricamento = Promise.all(fogli.map(foglioPronto)).then(() =>
-    Promise.allSettled(FONT.map((font) => document.fonts.load(font)))
+    Promise.allSettled(fontInUso().map((font) => document.fonts.load(font)))
   );
   await Promise.race([caricamento, attesa(2500)]);
   await foglioPronto(document.querySelector('link[href="css/stile.css"]'));
@@ -50,7 +57,7 @@ const entraTitolo = async () => {
   entrata(titolo.map((elemento, i) => ({ elemento, per: "parole", inizio: i * 0.18, passo: 0 })));
   entrataRighe([...document.querySelectorAll(".menu li")], { inizio: 0.4, passo: 0.08, durata: 0.45 });
   await attesa(650);
-  delete radice.dataset.arrivo; // sottolineatura e mano, con le transizioni del CSS
+  delete radice.dataset.arrivo; // sottolineatura, con le transizioni del CSS
 };
 
 // Curriculum: titoletti, righe e punti elenco entrano uno dopo l'altro
@@ -222,7 +229,7 @@ const vocePerProgetto = ({ id, nome }, numero) => {
   link.href = indirizzo("lavori", id);
   link.dataset.progetto = id;
   link.dataset.nome = pulito;
-  link.append(crea("span", "voce__numero", String(numero).padStart(2, "0")), ...testoVoce(pulito));
+  link.append(crea("span", "voce__numero", String(numero).padStart(2, "0")), testoVoce(pulito));
   voce.append(link);
   return voce;
 };

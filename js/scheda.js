@@ -59,7 +59,7 @@ export const schede = ({ contenitore, pronti, chiudi, alTesto }) => {
     const testi = crea("div", "scheda__testi");
     const chiusura = crea("button", "voce scheda__chiudi");
     chiusura.type = "button";
-    chiusura.append(...testoVoce("Chiudi"));
+    chiusura.append(testoVoce("Chiudi"));
     chiusura.addEventListener("click", chiudi);
     const parti = [testi];
     try {

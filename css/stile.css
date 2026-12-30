@@ -6,11 +6,12 @@
 
 /* ==========================================================================
    CARATTERI — tutto quello che riguarda i testi si cambia qui
-   font       un font di Adobe Fonts tra virgolette, poi le riserve: "bookmania", serif
-   peso       300 light, 400 regular, 500 medium, 600 semibold, 700 bold (se il font li ha)
+   Le versioni precedenti (Helvetica Neue, Akzidenz e Garamond) sono conservate in css/caratteri
+   font       un font del computer o di Adobe Fonts tra virgolette, poi le riserve: "cormorant-garamond", serif
+   peso       300 light, 400 regular, 500 medium, 600 semibold, 700 bold
    maiuscole  normal = come scritto, uppercase = tutto maiuscolo, lowercase = tutto minuscolo, all-small-caps = tutto maiuscoletto
-   funzioni   funzioni speciali del font, normal = nessuna. Cormorant Garamond ha il maiuscoletto vero solo così:
-              maiuscole uppercase e funzioni "c2sc" (con all-small-caps il browser ne crea uno finto)
+   funzioni   funzioni speciali del font tra virgolette, normal = nessuna. Cormorant Garamond ha il maiuscoletto vero solo così:
+              maiuscole uppercase e funzioni "c2sc"
    corpo      dimensione: cambiare il numero, non il resto. Per il telefono valgono i corpi del blocco successivo
    scala      dimensione rispetto al testo intorno: 1 = uguale, 0.5 = metà
    ========================================================================== */
@@ -22,6 +23,20 @@
   --interlinea-titolo: 0.657;
   --lettere-titolo: lowercase; /* in Cormorant Unicase le lettere miste sono le minuscole; con Bookmania uppercase */
   --funzioni-titolo: normal; /* con Bookmania "ss03" */
+
+  /* Posizione del nome: dipende dal disegno del font */
+  --salita-titolo: -0.19em; /* sposta il nome in verticale */
+  --bianco-prima: 0.03em; /* bianco a sinistra di "a" e "p", tolto per allinearle al margine */
+  --bianco-seconda: 0px;
+  --altezza-titolo: 340; /* altezza del nome in px del design: nelle finestre basse si riduce in base a questa */
+
+  /* Sottolineatura al passaggio. L'ascesa è l'altezza del font sopra la linea di base: cambia solo con il font */
+  --ascesa-titolo: 0.9;
+  --distanza-linea-titolo: 0.08; /* dalla linea di base */
+  --spessore-linea-titolo: 0.045em;
+  --ascesa-voci: 0.9;
+  --distanza-linea-voci: 0.079;
+  --spessore-linea-voci: 0.058em;
 
   /* Menu, lista dei lavori, contatti e "Chiudi" */
   --font-voci: "cormorant-unicase", serif;
@@ -46,6 +61,7 @@
   --maiuscole-titoletti: uppercase;
   --funzioni-titoletti: "c2sc"; /* maiuscoletto */
   --spaziatura-titoletti: 0.02em;
+  --discesa-titoletti: 0px;
 
   /* Testi da leggere: home, scheda, curriculum */
   --font-testi: "cormorant-garamond", serif;
@@ -53,6 +69,7 @@
   --peso-scheda: 500;
   --peso-cv: 500;
   --corpo-descrizione: calc(30 * var(--u-testo));
+  --larghezza-descrizione: 26em;
   --corpo-scheda: calc(30 * var(--u-testo));
   --corpo-cv: calc(30 * var(--u-testo));
 
@@ -79,6 +96,7 @@
   :root {
     --corpo-titolo: 20.6vw;
     --corpo-voci: 5.4vw;
+    --scala-voci: 0.8;
     --scala-menu: 1.15;
     --scala-titoletti: 0.75;
     --scala-numeri: 0.7;
@@ -94,7 +112,7 @@
    MISURE E COLORI
    ========================================================================== */
 :root {
-  --colore: #00e88b;
+  --colore: #0fdeaa;
   --nero: #000;
   --fondo: #ffffff;
   --fondo-scheda: #ffffff;
@@ -111,7 +129,7 @@
   /* --u è 1 px del design. Segue la larghezza di 6 colonne (883,2 px nel riferimento)... */
   --u: calc((60vw - 24px) / 883.2);
   /* ...ma il titolo non invade la zona bassa e i testi non escono dalle ultime 3 righe */
-  --u-titolo: min(var(--u), var(--zona-bassa) / 340);
+  --u-titolo: min(var(--u), var(--zona-bassa) / var(--altezza-titolo));
   --u-testo: min(var(--u), (3 * var(--riga) + 2 * var(--spazio)) / 288.75);
 
   /* Altezza dell'elenco rispetto al suo corpo: righe più titoletti (--progetti e --gruppi da js/sito.js).
@@ -178,47 +196,20 @@ a { color: inherit; text-decoration: none; }
   row-gap: var(--spazio);
 }
 
-/* ---------- Mano e sottolineatura (comuni a titolo, menu e progetti) ---------- */
-
-/* Glifo originale di Garamond Premier Pro: ornamento 13 del punto elenco */
-.mano::before {
-  content: "•";
-  font-family: "garamond-premier-pro";
-  font-weight: 600;
-  font-style: normal;
-  font-variant-caps: normal;
-  font-feature-settings: "ornm" 13;
-  letter-spacing: 0;
-}
-
-.mano {
-  flex: none;
-  position: relative;
-  opacity: 0;
-  transform: translateX(0.9em);
-  transition: transform var(--rapido) var(--curva), opacity 0.14s linear;
-  pointer-events: none;
-}
-
-/* Sfondo invece di uno pseudo-elemento: segue anche i nomi su più righe.
-   --ascesa è l'altezza del font sopra la linea di base. */
-.sottolinea {
-  --ascesa: 0.923;
-  --distanza: 0.068;
-  --spessore: 0.058em;
+/* ---------- Sottolineatura (comune a titolo, menu e progetti) ----------
+   Si traccia da destra a sinistra. Sfondo invece di uno pseudo-elemento: segue anche i nomi su più righe. */
+.sottolinea,
+.nome__inizio {
   background: linear-gradient(currentColor, currentColor) no-repeat;
-  background-position: 100% calc((var(--ascesa) + var(--distanza)) * 1em);
-  background-size: 0% var(--spessore);
+  background-position: 100% calc((var(--ascesa, var(--ascesa-voci)) + var(--distanza, var(--distanza-linea-voci))) * 1em);
+  background-size: 0% var(--spessore, var(--spessore-linea-voci));
   transition: background-size var(--rapido) var(--curva);
 }
-
-/* PROVA: senza sottolineature. Per rimetterle, eliminare questa riga. */
-.sottolinea { background-image: none; }
 
 /* ---------- Titolo ---------- */
 .nome {
   grid-area: 1 / 1 / span 3 / -1;
-  margin-top: -0.19em;
+  margin-top: var(--salita-titolo);
   font: var(--peso-titolo) var(--corpo-titolo) / var(--interlinea-titolo) var(--font-titolo);
   text-transform: var(--lettere-titolo);
   font-feature-settings: var(--funzioni-titolo);
@@ -227,21 +218,19 @@ a { color: inherit; text-decoration: none; }
 }
 
 .nome__link { color: var(--nero); transition: color var(--rapido) linear; }
-.nome__riga { display: block; }
-.nome__riga:first-child { margin-left: -0.03em; } /* la "a" ha più bianco a sinistra */
-.nome__riga--destra { width: fit-content; margin-left: auto; }
-.nome .sottolinea { --ascesa: 1.031; --distanza: 0.078; --spessore: 0.052em; }
+.nome__riga { --bianco: var(--bianco-prima); display: block; } /* --bianco: la linea parte dove comincia la lettera */
+.nome__riga:first-child { margin-left: calc(-1 * var(--bianco-prima)); }
+.nome__riga--destra { --bianco: var(--bianco-seconda); width: fit-content; margin-left: auto; }
+.nome { --ascesa: var(--ascesa-titolo); --distanza: var(--distanza-linea-titolo); --spessore: var(--spessore-linea-titolo); }
 .nome__inizio, .nome__resto { pointer-events: auto; }
-.nome .mano { display: inline-block; margin-left: 0.43em; top: -0.025em; font-size: 0.737em; line-height: 0; }
 
 [data-stato="home"] .nome__link,
 .nome__link:focus-visible { color: var(--colore); }
 
+/* Nella home il nome resta sottolineato. Nel titolo abbreviato la linea si ferma a "ale." e "pale" */
 [data-stato="home"] .nome .sottolinea,
-.nome__link:focus-visible .sottolinea { background-size: 100% var(--spessore); }
-
-[data-stato="home"] .nome .mano,
-.nome__link:focus-visible .mano { opacity: 1; transform: none; }
+:root:not([data-titolo="breve"]) .nome__link:focus-visible .sottolinea,
+[data-titolo="breve"] .nome__link:focus-visible .nome__inizio { background-size: calc(100% - var(--bianco)) var(--spessore); }
 
 /* In Lavori e Curriculum resta "ale. / pale": le ultime lettere si cancellano da destra e la seconda riga
    scorre fino al margine sinistro. Quando torna intero le lettere si riscrivono una alla volta. */
@@ -252,16 +241,14 @@ a { color: inherit; text-decoration: none; }
 .nome__resto span:nth-child(3) { --posto: 2; --dalla-fine: 1; }
 .nome__resto span:nth-child(4) { --posto: 3; --dalla-fine: 0; }
 
-[data-titolo="breve"] .nome { --rientro-mano: -2.36em; } /* la mano segue "ale." e si ferma prima della colonna del curriculum */
-[data-titolo="breve"] .nome__riga--destra { transform: translateX(calc(100% - 100vw + 2 * var(--margine))); }
+[data-titolo="breve"] .nome__riga--destra { transform: translateX(calc(100% - 100vw + 2 * var(--margine) - var(--bianco-seconda))); }
 [data-titolo="breve"] .nome__resto { pointer-events: none; }
 [data-titolo="breve"] .nome__resto span { opacity: 0; transition: opacity 0.08s linear calc(var(--dalla-fine) * 0.025s); }
-[data-titolo="breve"] .nome .mano { transform: translateX(calc(var(--rientro-mano) + 0.9em)); }
-[data-titolo="breve"] .nome__link:focus-visible .mano { transform: translateX(var(--rientro-mano)); }
 
 /* Il punto di "ale." compare quando le lettere sono sparite, senza occupare spazio */
-.nome__inizio--punto { position: relative; }
-.nome__inizio--punto::after { content: "."; position: absolute; left: calc(100% - 0.012em); opacity: 0; transition: opacity 0.08s linear; }
+.nome__inizio--punto { --punto: 0em; position: relative; margin-right: calc(-1 * var(--punto)); padding-right: var(--punto); }
+[data-titolo="breve"] .nome__inizio--punto { --punto: 0.21em; } /* anche il punto è sottolineato */
+.nome__inizio--punto::after { content: "."; position: absolute; left: calc(100% - var(--punto) - 0.012em); opacity: 0; transition: opacity 0.08s linear; }
 [data-titolo="breve"]:not([data-arrivo]) .nome__inizio--punto::after { opacity: 1; transition: opacity 0.16s linear 0.16s; }
 
 /* Al primo caricamento il titolo è già nella forma giusta */
@@ -305,12 +292,8 @@ a { color: inherit; text-decoration: none; }
 }
 .elenco .voce__testo { font-variant-caps: var(--maiuscole-lista); text-transform: var(--maiuscole-lista); }
 .menu .voce__testo { font-size: calc(var(--scala-menu) * 1em); }
-:is(.menu, .elenco, .contatti) .mano { line-height: 0; }
 
-/* Distanza tra testo e mano: si riduce prima che un nome lungo debba andare a capo */
 .voce__testo { flex: 0 1 auto; }
-.voce::after { content: ""; order: 1; width: 0.28em; flex: 0 1000000 auto; }
-.voce .mano { order: 2; top: -0.036em; margin-right: -0.04em; letter-spacing: 0; }
 
 .voce:focus-visible,
 .voce:active,
@@ -318,16 +301,12 @@ a { color: inherit; text-decoration: none; }
 
 .voce:focus-visible .sottolinea,
 .voce:active .sottolinea,
-.voce[aria-current] .sottolinea { background-size: 100% var(--spessore); }
-
-.voce:focus-visible .mano,
-.voce:active .mano,
-.voce[aria-current] .mano { opacity: 1; transform: none; }
+.voce[aria-current] .sottolinea { background-size: 100% var(--spessore-linea-voci); }
 
 /* Menu e progetti: il corsivo si scopre da destra a sinistra insieme alla sottolineatura, con lo stesso ritmo.
    I due testi sono sovrapposti e ritagliati lungo un bordo comune, inclinato di 18° come il corsivo.
-   Lo spazio è sempre quello del corsivo, così linea e mano non si spostano. */
-.voce .sottolinea { --distanza: 0.079; position: relative; }
+   Lo spazio è sempre quello del corsivo, così la linea non si sposta. */
+.voce .sottolinea { position: relative; }
 
 .voce .sottolinea::before {
   content: attr(data-testo);
@@ -366,12 +345,9 @@ a { color: inherit; text-decoration: none; }
   .nome__link:hover,
   .voce:hover { color: var(--colore); }
 
-  .nome__link:hover .sottolinea,
-  .voce:hover .sottolinea { background-size: 100% var(--spessore); }
-
-  .nome__link:hover .mano,
-  .voce:hover .mano { opacity: 1; transform: none; }
-  [data-titolo="breve"] .nome__link:hover .mano { transform: translateX(var(--rientro-mano)); }
+  :root:not([data-titolo="breve"]) .nome__link:hover .sottolinea,
+  [data-titolo="breve"] .nome__link:hover .nome__inizio { background-size: calc(100% - var(--bianco)) var(--spessore); }
+  .voce:hover .sottolinea { background-size: 100% var(--spessore-linea-voci); }
 
   .voce:hover .sottolinea::before {
     clip-path: polygon(-0.08em -20%, calc(100% + 0.5em) -20%, calc(100% + 0.5em) 120%, -0.5em 120%);
@@ -382,7 +358,7 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
-/* Il focus da tastiera ha lo stesso aspetto dell'hover: colore, linea e mano */
+/* Il focus da tastiera ha lo stesso aspetto dell'hover: colore e linea */
 .voce:focus-visible,
 .nome__link:focus-visible { outline: none; }
 
@@ -402,8 +378,7 @@ a { color: inherit; text-decoration: none; }
 /* ---------- Descrizione ---------- */
 .descrizione {
   grid-area: 6 / 5 / span 3 / -1;
-  /* 26em: le righe si interrompono sempre negli stessi punti */
-  width: 26em;
+  width: var(--larghezza-descrizione);
   margin-top: -0.055em;
   font-size: var(--corpo-descrizione);
   font-weight: var(--peso-home);
@@ -432,7 +407,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* Tutto l'elenco sta nella finestra. Il primo titoletto parte dal margine superiore, come il titolo */
-.elenco { --rientro: calc(0.96 * var(--corpo-elenco)); font-size: var(--corpo-elenco); margin-top: -0.27em; }
+.elenco { --rientro: calc(0.96 * var(--corpo-elenco)); font-size: var(--corpo-elenco); margin-top: calc(-0.27em + var(--discesa-titoletti)); }
 .elenco .voce { pointer-events: auto; }
 
 /* Spazio sopra i titoletti; quello sotto è il margine negativo di .gruppo__titolo */
@@ -488,7 +463,7 @@ a { color: inherit; text-decoration: none; }
 }
 .vista__scelta::before { content: ""; position: absolute; inset: -0.6em -0.15em; } /* area del clic più grande del testo */
 .vista__scelta:is([aria-pressed="true"], :focus-visible) { color: var(--colore); }
-.vista__scelta:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.vista__scelta:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 0.2em;}
 @media (hover: hover) { .vista__scelta:hover { color: var(--colore); } }
 
 :root[data-vista="griglia"] .elenco,
@@ -553,7 +528,7 @@ a { color: inherit; text-decoration: none; }
 .cv {
   grid-column: 5 / -1;
   /* Il primo titoletto parte dal margine superiore, come il titolo */
-  margin-top: -0.25em;
+  margin-top: calc(-0.25em + var(--discesa-titoletti));
   font-size: var(--corpo-cv);
   font-weight: var(--peso-cv);
   font-variant-numeric: oldstyle-nums;
@@ -561,7 +536,7 @@ a { color: inherit; text-decoration: none; }
   pointer-events: auto;
 }
 .cv__sezione + .cv__sezione { margin-top: 0.583em; }
-.cv__voce { max-width: 30em; padding-left: 2.84em; }
+.cv__voce { max-width: 30em; padding-left: 1.84em; }
 .cv__voce + .cv__voce { margin-top: 1.0833em; }
 .cv__evidenza { font-style: normal; font-weight: var(--peso-grassetti-cv); }
 .cv__elenco li { position: relative; padding-left: 1.5em; }
@@ -643,8 +618,6 @@ a { color: inherit; text-decoration: none; }
   font-variant-caps: var(--maiuscole-contatti);
   text-transform: var(--maiuscole-contatti);
 }
-.scheda__chiudi::after { content: none; }
-.scheda__chiudi .mano { position: absolute; left: calc(100% + 0.28em); top: auto; }
 
 /* ---------- Galleria della scheda ----------
    Righe e inquadrature sono quelle scelte nel CMS (js/galleria.js). */
@@ -711,14 +684,13 @@ a { color: inherit; text-decoration: none; }
 
 /* ---------- Arrivo sulla pagina ----------
    "attesa": titolo e menu nascosti finché i font non sono pronti (al massimo 4 s, anche senza script).
-   "testi": entrano le parole. Poi l'attributo sparisce e si tracciano linea e mano. */
+   "testi": entrano le parole. Poi l'attributo sparisce e si traccia la linea del nome o della pagina attuale. */
 @media (scripting: enabled) {
   [data-arrivo="attesa"] :is(.nome, .menu) { visibility: hidden; animation: comunque-visibile 0s 4s forwards; }
 }
 @keyframes comunque-visibile { to { visibility: visible; } }
 
-[data-stato][data-arrivo] :is(.nome, .voce[aria-current]) .sottolinea { background-size: 0% var(--spessore); }
-[data-stato][data-arrivo] :is(.nome, .voce[aria-current]) .mano { opacity: 0; transform: translateX(0.9em); }
+[data-stato][data-arrivo] :is(.nome, .voce[aria-current]) .sottolinea { background-size: 0% var(--spessore, var(--spessore-linea-voci)); }
 
 /* Testi divisi da js/testi.js */
 .diviso { white-space: nowrap; }
@@ -753,7 +725,7 @@ a { color: inherit; text-decoration: none; }
     background: linear-gradient(to bottom, rgb(255 255 255 / 0), rgb(255 255 255 / 0.85) 24px, var(--fondo) 40px);
     pointer-events: none;
   }
-  /* Voci grandi, separate da una barra al centro dello spazio che resta. Non c'è posto per la mano */
+  /* Voci grandi, separate da una barra al centro dello spazio che resta. */
   .menu ul { display: flex; }
   .menu li { display: flex; align-items: last baseline; height: auto; }
   .menu li:not(:last-child) { flex: 1 0 auto; }
@@ -770,8 +742,6 @@ a { color: inherit; text-decoration: none; }
   }
   .menu li:last-child { margin-right: var(--sporgenza, 0); }
   .menu .voce { min-height: 48px; padding-top: 18px; pointer-events: auto; }
-  .menu .voce::after { content: none; }
-  .menu .mano { display: none; }
 
   .descrizione {
     grid-area: 1 / 1 / -1 / -1;
@@ -829,7 +799,6 @@ a { color: inherit; text-decoration: none; }
     padding: 34px var(--margine) calc(var(--margine) + 6px + env(safe-area-inset-bottom));
     background: linear-gradient(to bottom, rgb(243 243 243 / 0), rgb(243 243 243 / 0.85) 24px, var(--fondo-scheda) 40px);
   }
-  .scheda__chiudi .mano { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

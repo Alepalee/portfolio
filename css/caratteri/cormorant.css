@@ -1,0 +1,97 @@
+/* Cormorant Unicase per il nome e le voci, Cormorant Garamond per il resto
+   Impostazioni conservate, non collegate al sito. Per usarle, in index.html aggiungere dopo css/stile.css:
+   <link rel="stylesheet" href="css/caratteri/cormorant.css">
+   Prendono il posto di quelle del blocco "Caratteri" di css/stile.css. */
+@import url("https://use.typekit.net/vvn1vez.css");
+
+:root {
+  /* Il tuo nome */
+  --font-titolo: "cormorant-unicase", serif;
+  --peso-titolo: 600;
+  --corpo-titolo: calc(227 * var(--u-titolo));
+  --interlinea-titolo: 0.657;
+  --lettere-titolo: lowercase; /* in Cormorant Unicase le lettere miste sono le minuscole; con Bookmania uppercase */
+  --funzioni-titolo: normal; /* con Bookmania "ss03" */
+
+  /* Posizione del nome: dipende dal disegno del font */
+  --salita-titolo: -0.19em; /* sposta il nome in verticale */
+  --bianco-prima: 0.03em; /* bianco a sinistra di "a" e "p", tolto per allinearle al margine */
+  --bianco-seconda: 0px;
+  --altezza-titolo: 340; /* altezza del nome in px del design: nelle finestre basse si riduce in base a questa */
+
+  /* Sottolineatura al passaggio. L'ascesa è l'altezza del font sopra la linea di base: cambia solo con il font */
+  --ascesa-titolo: 0.9;
+  --distanza-linea-titolo: 0.08; /* dalla linea di base */
+  --spessore-linea-titolo: 0.045em;
+  --ascesa-voci: 0.9;
+  --distanza-linea-voci: 0.079;
+  --spessore-linea-voci: 0.058em;
+
+  /* Menu, lista dei lavori, contatti e "Chiudi" */
+  --font-voci: "cormorant-unicase", serif;
+  --corpo-voci: calc(48 * var(--u-testo));
+  --scala-voci: 0.8; /* lista e contatti */
+  --scala-menu: var(--scala-voci);
+  --interlinea-voci: 1.1;
+  --peso-menu: 600;
+  --peso-lista: 600;
+  --peso-contatti: 600; /* anche "Chiudi" */
+  --maiuscole-menu: lowercase;
+  --maiuscole-lista: lowercase;
+  --maiuscole-contatti: lowercase; /* anche "Chiudi" */
+  --spaziatura-lista: -0.02em;
+
+  /* Titoletti colorati (lista e curriculum) e numeri dei progetti */
+  --font-titoletti: "cormorant-garamond", serif;
+  --peso-titoletti: 600;
+  --peso-numeri: 600;
+  --scala-titoletti: 0.5;
+  --scala-numeri: 0.5;
+  --maiuscole-titoletti: uppercase;
+  --funzioni-titoletti: "c2sc"; /* maiuscoletto */
+  --spaziatura-titoletti: 0.02em;
+  --discesa-titoletti: 0px;
+
+  /* Testi da leggere: home, scheda, curriculum */
+  --font-testi: "cormorant-garamond", serif;
+  --peso-home: 500;
+  --peso-scheda: 500;
+  --peso-cv: 500;
+  --corpo-descrizione: calc(30 * var(--u-testo));
+  --larghezza-descrizione: 26em;
+  --corpo-scheda: calc(30 * var(--u-testo));
+  --corpo-cv: calc(30 * var(--u-testo));
+
+  /* Etichette della scheda (Anno, Docente...), grassetti del curriculum, nome nella griglia e nella scheda su telefono */
+  --font-etichette: var(--font-voci);
+  --peso-etichette: 600;
+  --peso-grassetti-cv: 700;
+  --scala-etichette: 0.7;
+  --maiuscole-etichette: lowercase;
+  --funzioni-etichette: "c2sc"; /* maiuscoletto */
+
+  /* "Lista / Griglia", anno e tipologia sulle immagini della griglia, barre del menu su telefono */
+  --font-dettagli: "cormorant-garamond", serif;
+  --stile-dettagli: italic; /* normal = tondo */
+  --peso-vista: 600;
+  --peso-dati-griglia: 400;
+  --corpo-vista: calc(0.45 * var(--corpo-voci));
+  --corpo-griglia: calc(34 * var(--u-testo));
+  --scala-dati-griglia: 0.7;
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  :root {
+    --corpo-titolo: 20.6vw;
+    --corpo-voci: 5.4vw;
+    --scala-voci: 0.8;
+    --scala-menu: 1.15;
+    --scala-titoletti: 0.75;
+    --scala-numeri: 0.7;
+    --corpo-descrizione: 5.5vw;
+    --corpo-scheda: 5.5vw;
+    --corpo-cv: 4.6vw;
+    --corpo-vista: 4.6vw;
+    --corpo-griglia: 5vw;
+  }
+}

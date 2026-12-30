@@ -1,0 +1,97 @@
+/* Helvetica Neue LT Pro per tutti i testi. Pesi: 200, 300, 400, 500, 700
+   Impostazioni conservate, non collegate al sito. Per usarle, in index.html aggiungere dopo css/stile.css:
+   <link rel="stylesheet" href="css/caratteri/helvetica-neue.css">
+   Prendono il posto di quelle del blocco "Caratteri" di css/stile.css. */
+@import url("https://use.typekit.net/zfo5wna.css");
+
+:root {
+  /* Il tuo nome */
+  --font-titolo: "helvetica-neue-lt-pro", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+  --peso-titolo: 700;
+  --corpo-titolo: calc(230 * var(--u-titolo));
+  --interlinea-titolo: 0.8;
+  --lettere-titolo: normal; /* uppercase = maiuscolo */
+  --funzioni-titolo: normal;
+
+  /* Posizione del nome: dipende dal disegno del font */
+  --salita-titolo: -0.046em; /* sposta il nome in verticale */
+  --bianco-prima: 0em; /* bianco a sinistra di "A" e "P", tolto per allinearle al margine. In minuscolo 0.032em e 0.054em */
+  --bianco-seconda: 0.069em;
+  --altezza-titolo: 380; /* altezza del nome in px del design: nelle finestre basse si riduce in base a questa */
+
+  /* Sottolineatura al passaggio. L'ascesa è l'altezza del font sopra la linea di base: cambia solo con il font */
+  --ascesa-titolo: 0.973;
+  --distanza-linea-titolo: 0.023; /* dalla linea di base */
+  --spessore-linea-titolo: 0.04em;
+  --ascesa-voci: 0.973;
+  --distanza-linea-voci: 0.079;
+  --spessore-linea-voci: 0.058em;
+
+  /* Menu, lista dei lavori, contatti e "Chiudi" */
+  --font-voci: "helvetica-neue-lt-pro", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+  --corpo-voci: calc(48 * var(--u-testo));
+  --scala-voci: 0.8; /* lista e contatti */
+  --scala-menu: var(--scala-voci);
+  --interlinea-voci: 1.1;
+  --peso-menu: 700;
+  --peso-lista: 500;
+  --peso-contatti: 700; /* anche "Chiudi" */
+  --maiuscole-menu: uppercase;
+  --maiuscole-lista: normal;
+  --maiuscole-contatti: uppercase; /* anche "Chiudi" */
+  --spaziatura-lista: -0.02em;
+
+  /* Titoletti colorati (lista e curriculum) e numeri dei progetti */
+  --font-titoletti: "helvetica-neue-lt-pro", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+  --peso-titoletti: 700;
+  --peso-numeri: 700;
+  --scala-titoletti: 0.36;
+  --scala-numeri: 0.36;
+  --maiuscole-titoletti: uppercase;
+  --funzioni-titoletti: normal;
+  --spaziatura-titoletti: 0.02em;
+  --discesa-titoletti: calc(0.175 * var(--corpo-titoletti)); /* porta il primo titoletto all'altezza del nome */
+
+  /* Testi da leggere: home, scheda, curriculum */
+  --font-testi: "helvetica-neue-lt-pro", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+  --peso-home: 400;
+  --peso-scheda: 400;
+  --peso-cv: 400;
+  --corpo-descrizione: calc(26 * var(--u-testo));
+  --larghezza-descrizione: 30em; /* home: le righe si interrompono sempre negli stessi punti */
+  --corpo-scheda: calc(26 * var(--u-testo));
+  --corpo-cv: calc(26 * var(--u-testo));
+
+  /* Etichette della scheda (Anno, Docente...), grassetti del curriculum, nome nella griglia e nella scheda su telefono */
+  --font-etichette: var(--font-voci);
+  --peso-etichette: 700;
+  --peso-grassetti-cv: 700;
+  --scala-etichette: 0.7;
+  --maiuscole-etichette: normal;
+  --funzioni-etichette: normal;
+
+  /* "Lista / Griglia", anno e tipologia sulle immagini della griglia, barre del menu su telefono */
+  --font-dettagli: "helvetica-neue-lt-pro", "Helvetica Neue", "Helvetica", "Arial", sans-serif;
+  --stile-dettagli: italic; /* normal = tondo */
+  --peso-vista: 700;
+  --peso-dati-griglia: 400;
+  --corpo-vista: calc(0.4 * var(--corpo-voci));
+  --corpo-griglia: calc(34 * var(--u-testo));
+  --scala-dati-griglia: 0.7;
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  :root {
+    --corpo-titolo: 17vw;
+    --corpo-voci: 5.4vw;
+    --scala-voci: 0.76;
+    --scala-menu: 0.94;
+    --scala-titoletti: 0.55;
+    --scala-numeri: 0.55;
+    --corpo-descrizione: 4.8vw;
+    --corpo-scheda: 4.8vw;
+    --corpo-cv: 4.1vw;
+    --corpo-vista: 4.3vw;
+    --corpo-griglia: 5vw;
+  }
+}

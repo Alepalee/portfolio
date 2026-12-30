@@ -25,7 +25,9 @@ Il design precedente è conservato solo in locale, nella cartella `../PortfolioA
 | `admin.html`, `js/cms/`, `css/cms.css` | Il CMS. |
 | `404.html`, `js/vecchi-indirizzi.js` | Portano gli indirizzi del design precedente (`REBU.html`) al punto giusto del sito. |
 
-I font arrivano da Adobe Fonts: Cormorant Unicase per il nome e Cormorant Garamond per il resto (`vvn1vez`), Garamond Premier Pro solo per la mano (`ngo5dhk`). Font, pesi e dimensioni di tutti i testi si cambiano nel blocco "Caratteri" all'inizio di `css/stile.css`.
+I font arrivano da Adobe Fonts: Cormorant Unicase per il nome e le voci, Cormorant Garamond per il resto (`vvn1vez`). Font, pesi e dimensioni di tutti i testi si cambiano nel blocco "Caratteri" all'inizio di `css/stile.css`.
+
+Le versioni precedenti sono conservate in `css/caratteri/`: `helvetica-neue.css` (Helvetica Neue LT Pro), `akzidenz.css` (Akzidenz-Grotesk Next), `cormorant.css` (Cormorant Unicase e Cormorant Garamond) e `garamond.css` (Bookmania e Garamond Premier Pro). Per usarne una, aggiungi il suo `<link>` in `index.html` dopo `css/stile.css`. Ognuna funziona solo se i suoi font sono nel progetto Adobe indicato nel file: al 30 dicembre 2026 ci sono solo il Cormorant (`vvn1vez`) e l'Helvetica Neue (`zfo5wna`); l'Akzidenz non è più in `zfo5wna` e `ngo5dhk` non risponde. Se li rimetti in un progetto nuovo, cambia il codice nella riga `@import` del file.
 
 ## CMS
 

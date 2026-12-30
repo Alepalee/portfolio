@@ -1,0 +1,97 @@
+/* Bookmania per il nome, Garamond Premier Pro per il resto
+   Impostazioni conservate, non collegate al sito. Per usarle, in index.html aggiungere dopo css/stile.css:
+   <link rel="stylesheet" href="css/caratteri/garamond.css">
+   Prendono il posto di quelle del blocco "Caratteri" di css/stile.css. */
+@import url("https://use.typekit.net/ngo5dhk.css");
+
+:root {
+  /* Il tuo nome */
+  --font-titolo: "bookmania", serif, sans-serif;
+  --peso-titolo: 600;
+  --corpo-titolo: calc(167 * var(--u-titolo));
+  --funzioni-titolo: "ss03"; /* unicase, solo con Bookmania; normal per toglierlo */
+  --interlinea-titolo: 0.892;
+  --lettere-titolo: uppercase;
+
+  /* Posizione del nome: dipende dal disegno del font */
+  --salita-titolo: 0.046em; /* sposta il nome in verticale */
+  --bianco-prima: 0px; /* bianco a sinistra di "a" e "p", tolto per allinearle al margine */
+  --bianco-seconda: 0px;
+  --altezza-titolo: 340; /* altezza del nome in px del design: nelle finestre basse si riduce in base a questa */
+
+  /* Sottolineatura al passaggio. L'ascesa è l'altezza del font sopra la linea di base: cambia solo con il font */
+  --ascesa-titolo: 1.031;
+  --distanza-linea-titolo: 0.078; /* dalla linea di base */
+  --spessore-linea-titolo: 0.052em;
+  --ascesa-voci: 0.923;
+  --distanza-linea-voci: 0.079;
+  --spessore-linea-voci: 0.058em;
+
+  /* Menu, lista dei lavori, contatti e "Chiudi" */
+  --font-voci: "garamond-premier-pro", serif, sans-serif;
+  --corpo-voci: calc(48 * var(--u-testo));
+  --scala-voci: 0.8; /* lista e contatti */
+  --scala-menu: var(--scala-voci);
+  --interlinea-voci: 1.1;
+  --peso-menu: 600;
+  --peso-lista: 400;
+  --peso-contatti: 400; /* anche "Chiudi" */
+  --maiuscole-menu: normal;
+  --maiuscole-lista: uppercase;
+  --maiuscole-contatti: all-small-caps; /* anche "Chiudi" */
+  --spaziatura-lista: -0.02em;
+
+  /* Titoletti verdi (lista e curriculum) e numeri dei progetti */
+  --font-titoletti: "garamond-premier-pro", serif, sans-serif;
+  --peso-titoletti: 600;
+  --peso-numeri: 400;
+  --scala-titoletti: 0.5;
+  --scala-numeri: 0.5;
+  --maiuscole-titoletti: all-small-caps;
+  --funzioni-titoletti: normal;
+  --spaziatura-titoletti: 0.02em;
+  --discesa-titoletti: 0px;
+
+  /* Testi da leggere: home, scheda, curriculum */
+  --font-testi: "garamond-premier-pro", serif, sans-serif;
+  --peso-home: 500;
+  --peso-scheda: 400;
+  --peso-cv: 500;
+  --corpo-descrizione: calc(34 * var(--u-testo));
+  --larghezza-descrizione: 26em;
+  --corpo-scheda: calc(34 * var(--u-testo));
+  --corpo-cv: calc(24 * var(--u-testo));
+
+  /* Etichette della scheda (Anno, Docente...), grassetti del curriculum, nome nella griglia e nella scheda su telefono */
+  --font-etichette: var(--font-testi);
+  --peso-etichette: 600;
+  --peso-grassetti-cv: 700;
+  --scala-etichette: 0.69;
+  --maiuscole-etichette: all-small-caps;
+  --funzioni-etichette: normal;
+
+  /* "Lista / Griglia", anno e tipologia sulle immagini della griglia, barre del menu su telefono */
+  --font-dettagli: "garamond-premier-pro", serif, sans-serif;
+  --stile-dettagli: italic; /* normal = tondo */
+  --peso-vista: 600;
+  --peso-dati-griglia: 400;
+  --corpo-vista: calc(0.45 * var(--corpo-voci));
+  --corpo-griglia: calc(34 * var(--u-testo));
+  --scala-dati-griglia: 0.56;
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  :root {
+    --corpo-titolo: 15.2vw;
+    --corpo-voci: 5.4vw;
+    --scala-voci: 0.8;
+    --scala-menu: 1.15;
+    --scala-titoletti: 0.75;
+    --scala-numeri: 0.7;
+    --corpo-descrizione: 5.5vw;
+    --corpo-scheda: 5.5vw;
+    --corpo-cv: 4.6vw;
+    --corpo-vista: 4.6vw;
+    --corpo-griglia: 5vw;
+  }
+}
