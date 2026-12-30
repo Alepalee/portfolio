@@ -195,8 +195,6 @@ a { color: inherit; text-decoration: none; }
   left: var(--margine);
   padding-top: 0.075em;
 }
-.menu li,
-.contatti li { height: 1.021em; } /* 48 px nel design */
 
 .voce {
   display: flex;
