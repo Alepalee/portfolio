@@ -427,6 +427,8 @@ a { color: inherit; text-decoration: none; }
    La scelta sta a sinistra, sulla riga del menu. */
 .vista {
   grid-area: 1 / 1 / auto / span var(--colonne-scheda);
+  position: relative;
+  top: calc(0.095 * var(--corpo-voci)); /* come le voci del menu: stessa linea di base */
   font: var(--stile-dettagli) var(--peso-vista) var(--corpo-vista) / 1.2 var(--font-dettagli);
   white-space: nowrap;
 }
@@ -505,7 +507,7 @@ a { color: inherit; text-decoration: none; }
 .ritratto {
   grid-column: 1 / span 2;
   display: block;
-  width: 100%;
+  width: 50%; /* di due colonne; su telefono, di mezza pagina */
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
@@ -659,7 +661,7 @@ a { color: inherit; text-decoration: none; }
    Solo in Lavori e Curriculum. */
 :root:is([data-stato="home"], [data-stato="contatti"]) .piede { display: none; }
 .piede { padding: var(--spazio) var(--margine); background: var(--colore); overflow: clip; }
-.piede .nome__link { color: #fff; }
+.piede .nome { color: #fff; }
 .piede__riga {
   display: flex;
   flex-wrap: wrap;
@@ -747,7 +749,7 @@ a { color: inherit; text-decoration: none; }
   }
   .menu li:last-child { margin-right: var(--sporgenza, 0); }
   .menu .voce { min-height: 48px; padding-top: 12px; }
-  .vista { grid-area: 2 / 1 / auto / -1; padding: 6px 0 12px; }
+  .vista { grid-area: 2 / 1 / auto / -1; top: 0; padding: 6px 0 12px; }
   :root:not([data-stato="lavori"]) .vista { display: none; }
 
   .lavori { min-height: 0; }
