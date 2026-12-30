@@ -6,7 +6,7 @@
 import { home, progetti } from "./contenuti.js";
 import { tessera } from "./griglia.js";
 import { crea, testoRicco, testoVoce } from "./nodi.js";
-import { paginaContatti, paginaCurriculum } from "./pagine.js";
+import { linkPiede, paginaContatti, paginaCurriculum } from "./pagine.js";
 import { schede } from "./scheda.js";
 import { animazioniAttive, entrata, entrataRighe } from "./testi.js";
 
@@ -16,8 +16,8 @@ const contenitoreElenco = document.querySelector("[data-elenco]");
 const contenitoreGriglia = document.querySelector("[data-griglia]");
 const contenitoreCurriculum = document.querySelector("[data-curriculum]");
 const contenitoreContatti = document.querySelector("[data-contatti]");
+const contenitorePiede = document.querySelector("[data-piede]");
 const TITOLI = { home: "Alessio Palermo", lavori: "Lavori — Alessio Palermo", curriculum: "Curriculum — Alessio Palermo", contatti: "Contatti — Alessio Palermo" };
-const TITOLO_BREVE = ["lavori", "curriculum"]; // qui il titolo si abbrevia in "ale. / pale"
 
 /* ---------- Entrata dei testi ---------- */
 // I font e i pesi in uso si leggono dal blocco "Caratteri" del CSS
@@ -47,12 +47,13 @@ const concludi = {}; // per stato: chi esce finisce l'animazione mentre sfuma, c
 
 const entraTitolo = async () => {
   await fontPronti;
+  if (conSezione(radice.dataset.stato)) portaA(inizioContenuti(), "instant"); // un indirizzo diretto si apre sul contenuto
   inizioArrivo = performance.now();
   if (!animazioniAttive()) {
     delete radice.dataset.arrivo;
     return;
   }
-  const titolo = [...document.querySelectorAll(".nome .sottolinea")];
+  const titolo = [...document.querySelectorAll(".testa .nome .sottolinea")];
   radice.dataset.arrivo = "testi";
   entrata(titolo.map((elemento, i) => ({ elemento, per: "parole", inizio: i * 0.18, passo: 0 })));
   entrataRighe([...document.querySelectorAll(".menu li")], { inizio: 0.4, passo: 0.08, durata: 0.45 });
@@ -71,16 +72,48 @@ const entraContenuto = (ritardo) => {
   const { stato } = radice.dataset;
   concludi[stato]?.();
   if (!animazioniAttive()) return;
-  concludi[stato] =
-    stato === "home"
-      ? entrata([{ elemento: contenitoreDescrizione, per: "parole", inizio: ritardo, passo: 0.018 }])
-      : entrataRighe([...RIGHE[stato]()], { inizio: ritardo, passo: 0.022, durata: 0.28 });
+  if (RIGHE[stato]) concludi[stato] = entrataRighe([...RIGHE[stato]()], { inizio: ritardo, passo: 0.022, durata: 0.28 });
 };
 
 // Al primo caricamento il contenuto segue il titolo; se arriva più tardi entra subito
-const contenutoCaricato = (stato) => {
-  if (radice.dataset.stato !== stato) return;
-  entraContenuto(Math.max(0, 0.5 - (performance.now() - inizioArrivo) / 1000));
+const contenutoCaricato = (parte) => {
+  const ritardo = Math.max(0, 0.5 - (performance.now() - inizioArrivo) / 1000);
+  if (parte === "home") {
+    if (animazioniAttive()) concludi.home = entrata([{ elemento: contenitoreDescrizione, per: "parole", inizio: ritardo, passo: 0.018 }]);
+  } else if (radice.dataset.stato === parte) entraContenuto(ritardo);
+};
+
+/* ---------- Scorrimento ----------
+   Scegliendo una voce la pagina si allunga sotto il menu e scorre fino a portarlo in alto. */
+history.scrollRestoration = "manual";
+const testa = document.querySelector(".testa");
+const conSezione = (stato) => stato === "lavori" || stato === "curriculum"; // Home e Contatti stanno nella prima schermata
+const inizioContenuti = () => testa.offsetHeight;
+const portaA = (top, behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth") => window.scrollTo({ top, behavior });
+
+// La pagina si accorcia solo dopo essere tornati in alto, altrimenti farebbe un salto
+let fineChiusura;
+const tornaSu = () => {
+  if (!scrollY) return;
+  const fine = () => {
+    clearTimeout(fineChiusura);
+    removeEventListener("scrollend", fine);
+    delete radice.dataset.chiude;
+  };
+  radice.dataset.chiude = "";
+  clearTimeout(fineChiusura);
+  fineChiusura = setTimeout(fine, 1500); // dove "scrollend" non c'è
+  portaA(0);
+  addEventListener("scrollend", fine);
+};
+
+// La scheda appena aperta deve vedersi tutta: né sotto il menu né già spinta via dal piede
+const inquadraScheda = () => {
+  if (telefono.matches) return;
+  const inizio = inizioContenuti();
+  const fine = document.querySelector(".schede").getBoundingClientRect().bottom + scrollY - innerHeight;
+  const meta = Math.max(inizio, Math.min(scrollY, fine));
+  if (Math.abs(meta - scrollY) > 1) portaA(meta);
 };
 
 /* ---------- Stati ---------- */
@@ -112,10 +145,10 @@ const segnaAperto = () => {
   document.title = link ? `${link.dataset.nome} — Alessio Palermo` : TITOLI[radice.dataset.stato];
 };
 
-// Ciò che la scheda copre non deve ricevere il focus: titolo, menu e scelta della vista, e sul telefono anche l'elenco
+// Sul telefono la scheda copre tutto: il resto non deve ricevere il focus
 const copri = () => {
-  document.querySelectorAll(".scena, .menu, .vista").forEach((parte) => (parte.inert = Boolean(aperto)));
-  document.querySelector(".lavori").inert = Boolean(aperto) && telefono.matches;
+  const coperto = Boolean(aperto) && telefono.matches;
+  document.querySelectorAll(".testa, .barra, .lavori__area, .piede").forEach((parte) => (parte.inert = coperto));
 };
 telefono.addEventListener("change", copri);
 
@@ -144,7 +177,7 @@ const cambiaVista = (vista) => {
   } catch {
     // senza memoria del browser la scelta vale fino alla chiusura della pagina
   }
-  window.scrollTo(0, 0);
+  if (scrollY > inizioContenuti()) portaA(inizioContenuti(), "instant");
   accordaCorsivi(); // la lista nascosta non si può misurare
   entraContenuto(0);
 };
@@ -153,7 +186,7 @@ document.querySelectorAll("[data-scegli-vista]").forEach((scelta) => scelta.addE
 
 const vai = (stato, id = null) => {
   history.pushState(null, "", indirizzo(stato, id));
-  mostra({ stato, id });
+  passaA({ stato, id });
 };
 const chiudiScheda = () => vai("lavori");
 
@@ -164,18 +197,24 @@ const pannello = schede({
   alTesto: () => accordaCorsivi(),
 });
 
+// Mostra lo stato e porta la pagina nel punto giusto
+const passaA = (dove) => {
+  const prima = radice.dataset.stato;
+  if (!conSezione(dove.stato)) tornaSu();
+  mostra(dove);
+  if (dove.id) inquadraScheda();
+  else if (dove.stato !== prima && conSezione(dove.stato)) portaA(inizioContenuti());
+};
+
 const mostra = ({ stato, id }) => {
   const cambia = stato !== radice.dataset.stato;
-  const breve = TITOLO_BREVE.includes(stato);
   radice.dataset.stato = stato;
-  radice.dataset.titolo = breve ? "breve" : "intero";
   document.querySelectorAll(".menu [data-vai]").forEach((voce) => {
     if (voce.dataset.vai === stato) voce.setAttribute("aria-current", "page");
     else voce.removeAttribute("aria-current");
   });
   if (cambia) accordaCorsivi();
-  // Dopo l'uscita del contenuto precedente (--uscita nel CSS); lavori e curriculum aspettano anche che il titolo si abbrevi
-  if (cambia) entraContenuto(breve ? 0.24 : 0.14);
+  if (cambia) entraContenuto(0.14); // dopo l'uscita del contenuto precedente (--uscita nel CSS)
 
   const precedente = aperto;
   aperto = id;
@@ -203,10 +242,9 @@ document.addEventListener("click", (evento) => {
     return;
   }
   if (stato === radice.dataset.stato) {
-    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    portaA(conSezione(stato) ? inizioContenuti() : 0);
     return;
   }
-  if (stato !== "home") window.scrollTo(0, 0);
   vai(stato);
 });
 
@@ -214,7 +252,7 @@ document.addEventListener("keydown", (evento) => {
   if (evento.key === "Escape" && aperto) chiudiScheda();
 });
 
-window.addEventListener("popstate", () => mostra(statoDaIndirizzo()));
+window.addEventListener("popstate", () => passaA(statoDaIndirizzo()));
 
 /* ---------- Contenuti ---------- */
 const mostraDescrizione = async () => {
@@ -247,10 +285,6 @@ const raggruppa = (elenco) => {
 };
 
 const gruppiPerTipologia = (gruppi) => {
-  const quanti = gruppi.reduce((totale, { voci }) => totale + voci.length, 0);
-  // css/stile.css ne ricava l'altezza dell'elenco, perché stia tutto nella finestra
-  radice.style.setProperty("--progetti", quanti);
-  radice.style.setProperty("--gruppi", gruppi.length);
   let numero = 0;
   return gruppi.map(({ nome, voci }) => {
     const gruppo = crea("section", "gruppo");
@@ -303,7 +337,7 @@ const PARTI = {
   home: mostraDescrizione,
   lavori: mostraElenco,
   curriculum: () => mostraPagina(paginaCurriculum, contenitoreCurriculum),
-  contatti: () => mostraPagina(paginaContatti, contenitoreContatti),
+  contatti: () => Promise.all([mostraPagina(paginaContatti, contenitoreContatti), mostraPagina(linkPiede, contenitorePiede)]),
 };
 
 const conErrore = async (stato, contenitore, tag) => {

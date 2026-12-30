@@ -39,16 +39,20 @@ export const paginaCurriculum = async () =>
 
 /* ---------- Contatti ---------- */
 
-export const paginaContatti = async () =>
-  (await contatti()).map(({ nome, link }) => {
-    const voce = crea("li");
-    const collegamento = crea("a", "voce");
-    collegamento.href = link;
-    if (/^https?:/.test(link)) {
-      collegamento.target = "_blank";
-      collegamento.rel = "noopener noreferrer";
-    }
-    collegamento.append(testoVoce(nome));
-    voce.append(collegamento);
-    return voce;
-  });
+const voceContatto = ({ nome, link }) => {
+  const voce = crea("li");
+  const collegamento = crea("a", "voce");
+  collegamento.href = link;
+  if (/^https?:/.test(link)) {
+    collegamento.target = "_blank";
+    collegamento.rel = "noopener noreferrer";
+  }
+  collegamento.append(testoVoce(nome));
+  voce.append(collegamento);
+  return voce;
+};
+
+export const paginaContatti = async () => (await contatti()).map(voceContatto);
+
+// In fondo alla pagina: i profili Instagram
+export const linkPiede = async () => (await contatti()).filter(({ link }) => /instagram\.com/.test(link)).map(voceContatto);

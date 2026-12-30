@@ -32,6 +32,7 @@
   --corpo-voci: calc(48 * var(--u-testo));
   --scala-voci: 0.8; /* lista e contatti */
   --scala-menu: var(--scala-voci);
+  --scala-piede: 1.5; /* copyright e link in fondo alla pagina */
   --interlinea-voci: 1.1;
   --peso-menu: 500;
   --peso-lista: 500;

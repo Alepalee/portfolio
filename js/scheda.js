@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SCHEDA DEL PROGETTO — entra da sinistra sopra le prime colonne
+   SCHEDA DEL PROGETTO — entra da sinistra, accanto alla lista o alla griglia
    Ogni progetto ha la sua scheda: scegliendone un altro, la nuova scorre sopra la precedente.
    Il movimento è in css/stile.css (.scheda); quale progetto mostrare lo decide js/sito.js.
    ========================================================================== */
