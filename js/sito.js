@@ -6,7 +6,7 @@
 import { home, progetti } from "./contenuti.js";
 import { tessera } from "./griglia.js";
 import { crea, testoRicco, testoVoce } from "./nodi.js";
-import { linkPiede, paginaContatti, paginaCurriculum } from "./pagine.js";
+import { paginaContatti, paginaCurriculum } from "./pagine.js";
 import { schede } from "./scheda.js";
 import { animazioniAttive, entrata, entrataRighe } from "./testi.js";
 
@@ -16,7 +16,6 @@ const contenitoreElenco = document.querySelector("[data-elenco]");
 const contenitoreGriglia = document.querySelector("[data-griglia]");
 const contenitoreCurriculum = document.querySelector("[data-curriculum]");
 const contenitoreContatti = document.querySelector("[data-contatti]");
-const contenitorePiede = document.querySelector("[data-piede]");
 const TITOLI = { home: "Alessio Palermo", lavori: "Lavori — Alessio Palermo", curriculum: "Curriculum — Alessio Palermo", contatti: "Contatti — Alessio Palermo" };
 
 /* ---------- Entrata dei testi ---------- */
@@ -107,7 +106,7 @@ const tornaSu = () => {
   addEventListener("scrollend", fine);
 };
 
-// La scheda appena aperta deve vedersi tutta: né sotto il menu né già spinta via dal piede
+// La scheda appena aperta deve vedersi tutta: né sotto il menu né già spinta via dalla fine dei lavori
 const inquadraScheda = () => {
   if (telefono.matches) return;
   const inizio = inizioContenuti();
@@ -148,7 +147,7 @@ const segnaAperto = () => {
 // Sul telefono la scheda copre tutto: il resto non deve ricevere il focus
 const copri = () => {
   const coperto = Boolean(aperto) && telefono.matches;
-  document.querySelectorAll(".testa, .barra, .lavori__area, .piede").forEach((parte) => (parte.inert = coperto));
+  document.querySelectorAll(".testa, .barra, .lavori__area").forEach((parte) => (parte.inert = coperto));
 };
 telefono.addEventListener("change", copri);
 
@@ -337,7 +336,7 @@ const PARTI = {
   home: mostraDescrizione,
   lavori: mostraElenco,
   curriculum: () => mostraPagina(paginaCurriculum, contenitoreCurriculum),
-  contatti: () => Promise.all([mostraPagina(paginaContatti, contenitoreContatti), mostraPagina(linkPiede, contenitorePiede)]),
+  contatti: () => mostraPagina(paginaContatti, contenitoreContatti),
 };
 
 const conErrore = async (stato, contenitore, tag) => {

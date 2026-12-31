@@ -2,7 +2,7 @@
 
 Sito statico in HTML, CSS e JavaScript, senza compilazione. GitHub Pages lo pubblica dal ramo `main` del repository `Alepalee/portfolio`: <https://alepalee.github.io/portfolio/>.
 
-È una pagina sola con più stati: Home, `#lavori`, `#lavori/REBU` (uno per ogni progetto), `#curriculum` e `#contatti`. Il menu sta sotto la descrizione: Lavori e Curriculum si aprono lì sotto, e il menu resta in alto mentre si scorre; i contatti prendono il posto della descrizione. In fondo a Lavori e Curriculum c'è il piede, con i profili Instagram presi dai contatti.
+È una pagina sola con più stati: Home, `#lavori`, `#lavori/REBU` (uno per ogni progetto), `#curriculum` e `#contatti`. Il menu sta sotto la descrizione: Lavori e Curriculum si aprono lì sotto, e il menu resta in alto mentre si scorre; i contatti prendono il posto della descrizione.
 
 Il design precedente è conservato solo in locale, nella cartella `../PortfolioAlt2`, e nella cronologia di Git. Lì il CMS è disattivato, perché scriverebbe in questo repository.
 

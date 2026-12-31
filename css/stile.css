@@ -43,7 +43,6 @@
   --corpo-voci: calc(48 * var(--u-testo));
   --scala-voci: 0.8; /* lista e contatti */
   --scala-menu: var(--scala-voci);
-  --scala-piede: 1.5; /* copyright e link in fondo alla pagina */
   --interlinea-voci: 1.1;
   --peso-menu: 600;
   --peso-lista: 600;
@@ -97,7 +96,7 @@
   :root {
     --corpo-titolo: 20.6vw;
     --corpo-voci: 5.4vw;
-    --scala-voci: 0.8;
+    --scala-voci: 1.05;
     --scala-menu: 1.15;
     --scala-titoletti: 0.75;
     --scala-numeri: 0.7;
@@ -136,7 +135,7 @@
   --corpo-titoletti: calc(var(--scala-titoletti) * var(--corpo-voci));
 
   --alto-barra: calc(var(--corpo-voci) + 5 * var(--margine)); /* menu, con lo spazio che lo separa dai contenuti */
-  --respiro: calc(4 * var(--spazio)); /* tra i contenuti e il fondo della pagina */
+  --respiro: calc(4 * var(--spazio)); /* sotto i contenuti, in fondo alla pagina */
 
   --rapido: 0.28s;
   --uscita: 0.14s;
@@ -170,7 +169,7 @@ ul, ol { list-style: none; }
 a { color: inherit; text-decoration: none; }
 
 /* ---------- Struttura ----------
-   Prima schermata: .testa e, in fondo, il menu (.barra). Sotto si apre la sezione scelta, poi il piede. */
+   Prima schermata: .testa e, in fondo, il menu (.barra). Sotto si apre la sezione scelta. */
 .sito { overflow-x: clip; } /* "clip" e non "hidden", che bloccherebbe lo sticky */
 
 .testa,
@@ -382,10 +381,11 @@ a { color: inherit; text-decoration: none; }
 
 /* ---------- Lavori ----------
    A sinistra la scheda, a destra la lista o la griglia: cominciano alla stessa altezza. */
-.lavori { min-height: calc(100svh - var(--alto-barra) + var(--respiro)); }
+.lavori { min-height: calc(100svh - var(--alto-barra)); padding-bottom: 0; } /* la scheda arriva in fondo alla finestra */
 .lavori > * { grid-row: 1; }
 
 .lavori__area {
+  padding-bottom: var(--respiro);
   grid-column: calc(var(--colonne-scheda) + 1) / -1;
 }
 
@@ -657,27 +657,6 @@ a { color: inherit; text-decoration: none; }
 .immagine--pronta { background: none; }
 .immagine--pronta :is(img, video) { opacity: 1; }
 
-/* ---------- Piede ----------
-   Solo in Lavori e Curriculum. */
-:root:is([data-stato="home"], [data-stato="contatti"]) .piede { display: none; }
-.piede { padding: var(--spazio) var(--margine); background: var(--colore); overflow: clip; }
-.piede .nome { color: #fff; }
-.piede__riga {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.2em 1em;
-  margin-top: 0.7em;
-  font: var(--peso-contatti) calc(var(--scala-piede) * var(--corpo-voci)) / 1 var(--font-voci);
-  text-transform: var(--maiuscole-contatti);
-}
-.piede__riga p { text-transform: uppercase; font-variant-numeric: lining-nums; }
-.piede__link { margin-left: auto; }
-.piede__link li { display: flex; justify-content: flex-end; align-items: baseline; margin-right: var(--sporgenza, 0); }
-.piede__link li + li::before { content: "—"; content: "—" / ""; margin-right: 0.25em; }
-.piede__link .sottolinea { background-size: 100% var(--spessore-linea-voci); } /* sempre sottolineati */
-.piede__link .voce:is(:hover, :focus-visible, :active) { color: #fff; }
-
 /* ---------- Passaggio tra gli stati ----------
    Prima esce il contenuto attuale (--uscita), poi entra l'altro, animato da js/testi.js.
    "display" cambia alla fine dell'uscita, così lo stato nascosto non occupa spazio. */
@@ -760,7 +739,7 @@ a { color: inherit; text-decoration: none; }
   .cv br { display: none; }
 
   .contatti { align-self: end; }
-  .contatti .voce { padding: 6px 0; }
+  .contatti .voce { padding: 2px 0; }
   .elenco { margin-top: 0; --rientro: calc(1.15 * var(--corpo-voci)); }
   .griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Due per riga: i grigi si alternano a scacchiera */
@@ -768,7 +747,7 @@ a { color: inherit; text-decoration: none; }
   .griglia li:is(:nth-child(4n + 2), :nth-child(4n + 3)) .tessera { background: #787878; }
   .gruppo + .gruppo { padding-top: 9px; }
   .gruppo__titolo { margin: 0 0 -0.3em; line-height: 1.2; }
-  .elenco .voce { padding: 6px 0; }
+  .elenco .voce { padding: 2px 0; }
 
   /* La scheda occupa tutto lo schermo: il nome compare in alto, "Chiudi" resta in basso */
   .scheda { position: fixed; z-index: 3; inset: 0; height: auto; padding: var(--margine) var(--margine) 0; overscroll-behavior: contain; }

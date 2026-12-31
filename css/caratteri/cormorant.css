@@ -32,7 +32,6 @@
   --corpo-voci: calc(48 * var(--u-testo));
   --scala-voci: 0.8; /* lista e contatti */
   --scala-menu: var(--scala-voci);
-  --scala-piede: 1.5; /* copyright e link in fondo alla pagina */
   --interlinea-voci: 1.1;
   --peso-menu: 600;
   --peso-lista: 600;
@@ -85,7 +84,7 @@
   :root {
     --corpo-titolo: 20.6vw;
     --corpo-voci: 5.4vw;
-    --scala-voci: 0.8;
+    --scala-voci: 1.05;
     --scala-menu: 1.15;
     --scala-titoletti: 0.75;
     --scala-numeri: 0.7;

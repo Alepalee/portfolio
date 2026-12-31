@@ -53,6 +53,3 @@ const voceContatto = ({ nome, link }) => {
 };
 
 export const paginaContatti = async () => (await contatti()).map(voceContatto);
-
-// In fondo alla pagina: i profili Instagram
-export const linkPiede = async () => (await contatti()).filter(({ link }) => /instagram\.com/.test(link)).map(voceContatto);
