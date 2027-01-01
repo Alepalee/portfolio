@@ -20,7 +20,7 @@ const TITOLI = { home: "Alessio Palermo", lavori: "Lavori — Alessio Palermo", 
 
 /* ---------- Entrata dei testi ---------- */
 // I font e i pesi in uso si leggono dal blocco "Caratteri" del CSS
-const FONT = { titolo: ["titolo"], voci: ["menu", "lista", "contatti"], titoletti: ["titoletti", "numeri"], testi: ["home", "scheda", "cv"], etichette: ["etichette", "grassetti-cv"], dettagli: ["vista", "dati-griglia"] };
+const FONT = { titolo: ["titolo"], menu: ["menu"], lista: ["lista"], contatti: ["contatti"], titoletti: ["titoletti", "numeri"], testi: ["home", "scheda", "cv"], etichette: ["etichette", "grassetti-cv"], dettagli: ["vista", "dati-griglia"] };
 const fontInUso = () => {
   const stile = getComputedStyle(radice);
   const valore = (nome) => stile.getPropertyValue(nome).trim();
@@ -52,7 +52,7 @@ const entraTitolo = async () => {
     delete radice.dataset.arrivo;
     return;
   }
-  const titolo = [...document.querySelectorAll(".testa .nome .sottolinea")];
+  const titolo = [...document.querySelectorAll(".testa .nome__riga")];
   radice.dataset.arrivo = "testi";
   entrata(titolo.map((elemento, i) => ({ elemento, per: "parole", inizio: i * 0.18, passo: 0 })));
   entrataRighe([...document.querySelectorAll(".menu li")], { inizio: 0.4, passo: 0.08, durata: 0.45 });
@@ -240,11 +240,9 @@ document.addEventListener("click", (evento) => {
     vai("lavori", id === aperto ? null : id); // un secondo clic sul progetto aperto chiude la scheda
     return;
   }
-  if (stato === radice.dataset.stato) {
-    portaA(conSezione(stato) ? inizioContenuti() : 0);
-    return;
-  }
-  vai(stato);
+  const attuale = stato === radice.dataset.stato;
+  if (attuale && stato === "home") return portaA(0);
+  vai(attuale ? "home" : stato); // un secondo clic sulla voce attiva la chiude e torna alla schermata iniziale
 });
 
 document.addEventListener("keydown", (evento) => {

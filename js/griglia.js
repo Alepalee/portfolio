@@ -1,6 +1,6 @@
 /* ==========================================================================
    GRIGLIA DEI LAVORI — un riquadro per progetto, con l'immagine scelta nel CMS o la prima della galleria
-   Nome, anno e tipologia compaiono al passaggio, sopra l'immagine scurita (css/stile.css, .tessera).
+   Nome, anno e tipologia compaiono al passaggio, sopra l'immagine nella tonalità dello sfondo (css/stile.css, .tessera).
    ========================================================================== */
 import { crea } from "./nodi.js";
 
