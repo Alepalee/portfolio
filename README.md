@@ -39,6 +39,7 @@ Le versioni precedenti sono conservate in `css/caratteri/`: `helvetica-neue.css`
 Dopo l'accesso, in ogni pagina del sito c'è il pulsante **Modifica**. "Chiudi" nasconde il pannello, "Esci" dimentica anche il token.
 
 - Il token è personale (fine-grained), limitato a questo repository, con permesso *Contents: Read and write*. Resta solo nel browser.
+- I titoletti si rinominano, si spostano, si aggiungono e si eliminano in Lavori e in Curriculum. Nei lavori, eliminandone uno si sceglie sotto quale altro spostare i suoi progetti; uno senza progetti resta nel CMS ma nel sito non si vede. Nel curriculum si eliminano anche le voci, dopo una conferma: per togliere solo il titoletto basta lasciarlo vuoto.
 - Nei testi `*parole*` diventa corsivo e `[parole](indirizzo)` un link.
 - Le immagini JPG, PNG e WebP sono ridotte a 2400 px e convertite in WebP. Safari non può creare WebP: lì le foto restano JPG e i PNG restano come sono.
 - In ogni progetto, "Immagine nella griglia" sceglie quella mostrata in Lavori nella vista a griglia, con il suo ritaglio e il suo sfondo. Senza una scelta vale la prima della galleria.

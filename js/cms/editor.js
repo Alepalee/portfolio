@@ -8,7 +8,7 @@ import { bottone, el } from "./campi.js";
 import { caricaFile, dimentica, indirizzoGrezzo, leggiTesto, salva, situazione, verificaAccesso } from "./github.js";
 import { prepara } from "./immagini.js";
 import { eFileVideo, preparaVideo } from "./video.js";
-import { completaLink, moduloContatti, moduloCurriculum, moduloHome, moduloLavori, moduloProgetto } from "./moduli.js";
+import { completaLink, moduloContatti, moduloCurriculum, moduloHome, moduloLavori, moduloProgetto, raggruppa } from "./moduli.js";
 
 const PAGINE = [["home", "Home"], ["lavori", "Lavori"], ["curriculum", "Curriculum"], ["contatti", "Contatti"]];
 
@@ -178,6 +178,7 @@ const ripulisci = (contenuti) => {
       .filter(({ titolo, testo, dati: elenco }) => titolo || testo || elenco?.length);
     progetto.galleria = progetto.galleria.filter(({ immagini }) => immagini.some(Boolean));
   });
+  pulito.titoletti = pulito.titoletti.map((nome) => nome.trim()).filter(Boolean);
   pulito.curriculum = pulito.curriculum
     .map(({ titolo, voci: elenco }) => ({
       titolo: titolo.trim(),
@@ -191,7 +192,7 @@ const ripulisci = (contenuti) => {
 const problema = ({ progetti, contatti }) => {
   if (progetti.some(({ nome }) => !nome)) return "C'è un progetto senza nome.";
   const senza = progetti.find(({ tipologia }) => !tipologia);
-  if (senza) return `Manca la tipologia di "${senza.nome}".`;
+  if (senza) return `Manca il titoletto di "${senza.nome}".`;
   const contatto = contatti.find(({ nome, link }) => !nome || !linkValido(link));
   return contatto && `Controlla il contatto "${contatto.nome || contatto.link}": servono un nome e un link valido.`;
 };
@@ -277,6 +278,7 @@ const apri = async () => {
       await verificaAccesso();
       const attuale = await leggiVersione();
       dati = JSON.parse(await leggiTesto(attuale, FILE));
+      raggruppa(dati);
       originale = JSON.stringify(dati);
       occupati = new Map([...attuale.file].filter(([percorso]) => percorso.startsWith("images/")).map(([percorso, { sha }]) => [percorso, sha]));
       mostraNelSito();

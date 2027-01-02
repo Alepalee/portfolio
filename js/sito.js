@@ -20,7 +20,7 @@ const TITOLI = { home: "Alessio Palermo", lavori: "Lavori — Alessio Palermo", 
 
 /* ---------- Entrata dei testi ---------- */
 // I font e i pesi in uso si leggono dal blocco "Caratteri" del CSS
-const FONT = { titolo: ["titolo"], menu: ["menu"], lista: ["lista"], contatti: ["contatti"], titoletti: ["titoletti", "numeri"], testi: ["home", "scheda", "cv"], etichette: ["etichette", "grassetti-cv"], dettagli: ["vista", "dati-griglia"] };
+const FONT = { titolo: ["titolo"], menu: ["menu"], lista: ["lista"], contatti: ["contatti"], titoletti: ["titoletti", "numeri"], testi: ["home", "scheda"], etichette: ["etichette"], dettagli: ["vista", "dati-griglia"] };
 const fontInUso = () => {
   const stile = getComputedStyle(radice);
   const valore = (nome) => stile.getPropertyValue(nome).trim();
@@ -307,7 +307,10 @@ const accordaCorsivi = () => {
       corsivo: riga.offsetWidth,
       tondo: tondo.offsetWidth,
       corpo: parseFloat(getComputedStyle(voce).fontSize),
-      suPiuRighe: voce.querySelector(".voce__testo").offsetHeight > tondo.offsetHeight * 1.6,
+      // Il corsivo va a capo, oppure ci starebbe ma il tondo, più largo, uscirebbe dalla colonna
+      suPiuRighe:
+        voce.querySelector(".voce__testo").offsetHeight > tondo.offsetHeight * 1.6 ||
+        riga.getBoundingClientRect().left + tondo.offsetWidth > voce.parentElement.getBoundingClientRect().right + 1,
     };
   });
   misure.forEach(({ voce, riga, corsivo, tondo, corpo, suPiuRighe }) => {

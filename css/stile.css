@@ -37,7 +37,7 @@
     --altezza-titolo: 340; /* altezza del nome in px del design: nelle finestre basse si riduce in base a questa */
   
     /* Riquadri di nome e menu: si aprono al passaggio e sulla voce attiva. Sono alti quanto l'interlinea del testo */
-    --testo-titolo: var(--primario); /* senza riquadro */
+    --testo-titolo: var(--colore); /* senza riquadro */
     --testo-titolo-attivo: var(--fondo); /* sul riquadro */
     --riquadro-titolo: var(--colore);
   
@@ -55,9 +55,9 @@
     --scala-menu: 0.8; /* rispetto a --corpo-voci */
     --interlinea-menu: 1.1;
     --maiuscole-menu: uppercase;
-    --spaziatura-menu: normal;
+    --spaziatura-menu: -0.02em;
   
-    /* Voci della lista dei lavori */
+    /* Voci della lista dei lavori e testo del curriculum */
     --font-lista: "zenon", serif;
     --peso-lista: 400;
     --scala-lista: 0.8; /* rispetto a --corpo-voci */
@@ -73,47 +73,46 @@
     --maiuscole-contatti: lowercase;
     --spaziatura-contatti: normal;
   
-    /* Titoletti colorati (lista e curriculum) e numeri dei progetti */
+    /* Titoletti colorati (lista e curriculum), numeri dei progetti e date del curriculum */
     --font-titoletti: "sets-grotesk-m", sans-serif;
     --peso-titoletti: 800;
     --peso-numeri: 600;
     --scala-titoletti: 0.6;
-    --scala-numeri: 0.5;
+    --scala-numeri: 0.7;
+    --maiuscole-numeri: all-small-caps; /* normal = minuscole normali; all-small-caps rimpicciolisce anche cifre e iniziali */
     --maiuscole-titoletti: all-small-caps;
     --funzioni-titoletti: "c2sc"; /* maiuscoletto */
     --spaziatura-titoletti: 0.02em;
     --discesa-titoletti: 0px;
   
-    /* Filetto sotto i titoletti del curriculum */
-    --colore-filetto: #ffffff;
+    /* Filetto sotto i titoletti della lista e del curriculum */
+    --colore-filetto: var(--primario);
     --spessore-filetto: 0.097em; /* come le aste del font: da rivedere se cambiano font o peso dei titoletti */
-    --lunghezza-filetto: 100%; /* rispetto al titoletto */
+    --lunghezza-filetto: 2000%; /* rispetto al titoletto */
     --distanza-filetto: -0.032em; /* sopra il filetto: si aggiunge allo spazio già compreso nella riga, quindi può essere negativa */
-    --respiro-filetto: 0.5em; /* sotto il filetto */
+    --respiro-filetto: 0.4em; /* sotto il filetto */
+    --respiro-titoletti: calc(0.4 * var(--corpo-voci)); /* sopra i titoletti, dopo l'ultima voce: lavori e curriculum */
   
-    /* Testi da leggere: home, scheda, curriculum */
+    /* Testi da leggere: home e scheda. Il curriculum segue le opzioni della lista */
     --font-testi: "zenon", "cormorant-garamond", serif;
-    --peso-home: 400;
-    --peso-scheda: 400;
-    --peso-cv: 400;
+    --peso-home: 300;
+    --peso-scheda: 300;
     --corpo-descrizione: calc(28 * var(--u-testo));
     --larghezza-descrizione: 34em;
     --discesa-descrizione: 1fr; /* 1fr = a metà tra nome e menu; più è alto, più la descrizione (con i contatti) scende */
     --corpo-scheda: calc(22 * var(--u-testo));
-    --corpo-cv: calc(28 * var(--u-testo));
   
-    /* Etichette della scheda (Anno, Docente...), grassetti del curriculum, nome nella griglia e nella scheda su telefono */
-    --font-etichette: "sets-grotesk-m", sans-serif;
-    --peso-etichette: 800;
-    --peso-grassetti-cv: 800;
-    
+    /* Etichette della scheda (Anno, Docente...). I nomi dei progetti seguono le opzioni della lista */
+    --font-etichette: "zenon", sans-serif;
+    --peso-etichette: 400;
     --maiuscole-etichette: all-small-caps;
-    --funzioni-etichette: "c2sc"; /* maiuscoletto */
+    --funzioni-etichette: normal;
+    --scala-etichette: 0.8;
   
     /* "Lista / Griglia", anno e tipologia sulle immagini della griglia, barre del menu su telefono */
-    --font-dettagli: "zenon", "cormorant-garamond", serif;
-    --stile-dettagli: italic; /* normal = tondo */
-    --peso-vista: 400;
+    --font-dettagli: "sets-grotesk-m", sans-serif;
+    --stile-dettagli: normal; /* normal = tondo */
+    --peso-vista: 800;
     --peso-dati-griglia: 600;
     --corpo-vista: calc(0.4 * var(--corpo-voci));
     --corpo-griglia: calc(40 * var(--u-testo));
@@ -125,15 +124,14 @@
     :root {
       --corpo-titolo: 19.4vw; /* il massimo perché "PALERMO" maiuscolo stia nei margini */
       --corpo-voci: 5.4vw;
-      --scala-lista: 1.05;
+      --scala-lista: 0.98; /* il massimo perché il nome più lungo stia su una riga */
       --scala-contatti: 1.05;
       --scala-menu: 0.95;
       --scala-titoletti: 0.75;
-      --scala-numeri: 0.7;
+      --scala-numeri: 0.9;
       --corpo-descrizione: 5.5vw;
       --discesa-descrizione: 6fr;
       --corpo-scheda: 5.5vw;
-      --corpo-cv: 4.6vw;
       --corpo-vista: 4.6vw;
       --corpo-griglia: 5vw;
     }
@@ -143,12 +141,12 @@
      MISURE E COLORI
      ========================================================================== */
   :root {
-    --colore: #b0ffff;
-    --primario: #ffffff;
-    --fondo: #000000;
+    --colore: #7fc2e4;
+    --primario: #000000;
+    --fondo: hsl(180, 17%, 91%);
     --fondo-scheda: var(--fondo);
-    --testo-scheda: #f7f5e6; /* testo delle schede dei lavori; etichette, linee e link al passaggio usano --colore */
-    --attesa-immagine: #ffffff; /* al posto delle immagini, finché non sono caricate */
+    --testo-scheda: #000000; /* testo delle schede dei lavori; etichette, linee e link al passaggio usano --colore */
+    --attesa-immagine: #ffffff; /* al posto delle immagini, finché non sono car ficate */
   
     --margine: 12px;
     --spazio: 24px;
@@ -349,6 +347,7 @@
   .elenco { font-weight: var(--peso-lista); letter-spacing: var(--spaziatura-lista); }
   .elenco .voce__testo {
     font-family: var(--font-lista);
+    letter-spacing: var(--spaziatura-lista);
     font-size: calc(var(--scala-lista) * 1em);
     line-height: var(--interlinea-lista);
     font-variant-caps: var(--maiuscole-lista);
@@ -440,17 +439,24 @@
   .voce:focus-visible,
   .nome__link:focus-visible { outline: none; }
   
-  /* ---------- Etichette ---------- */
+ /* ---------- Etichette ---------- */
   .scheda__dati dt,
-  .scheda__etichetta,
-  .scheda__nome,
-  .tessera__nome,
-  .cv__evidenza {
+  .scheda__etichetta {
     font-family: var(--font-etichette);
     font-weight: var(--peso-etichette);
     font-variant-caps: var(--maiuscole-etichette);
     text-transform: var(--maiuscole-etichette);
     font-feature-settings: var(--funzioni-etichette);
+  }
+  
+  /* Nomi dei progetti nella griglia e nella scheda su telefono: come nella lista */
+  .scheda__nome,
+  .tessera__nome {
+    font-family: var(--font-lista);
+    font-weight: var(--peso-lista);
+    font-variant-caps: var(--maiuscole-lista);
+    text-transform: var(--maiuscole-lista);
+    letter-spacing: var(--spaziatura-lista);
   }
   
   /* ---------- Descrizione ---------- */
@@ -486,13 +492,14 @@
   /* Il primo titoletto parte dallo stesso filo della scheda e della griglia */
   .elenco { --rientro: calc(0.86 * var(--corpo-voci)); margin-top: calc(-0.27em + var(--discesa-titoletti)); }
   
-  /* Spazio sopra i titoletti; quello sotto è il margine negativo di .gruppo__titolo */
-  .gruppo + .gruppo { padding-top: 0.126em; }
+  /* Spazio sopra i titoletti; quello sotto è il margine di .gruppo__titolo.
+     Le voci della lista sono abbassate di 0.095em e su telefono hanno 2px sotto: qui si compensa, così lavori e curriculum coincidono */
+  .gruppo + .gruppo { padding-top: calc(var(--respiro-titoletti) + 0.095 * var(--corpo-voci)); }
   
   /* Titoletti verdi: tipologie nella lista dei lavori e sezioni del curriculum */
   .gruppo__titolo,
   .cv__titolo {
-    color: var(--colore);
+    color: var(--primario);
     font-family: var(--font-titoletti);
     font-weight: var(--peso-titoletti);
     font-size: var(--corpo-titoletti);
@@ -502,27 +509,35 @@
     letter-spacing: var(--spaziatura-titoletti);
   }
   
-  /* Solo le distanze sono diverse */
-  .gruppo__titolo { margin: 0 0 -0.45em; line-height: 1.755; }
-  .cv__titolo { width: fit-content; margin-bottom: var(--respiro-filetto); line-height: 1.106; }
+  /* Il testo che segue ha già del bianco sopra le lettere: per questo sotto il filetto lo spazio è ridotto di 0.4em */
+  .gruppo__titolo,
+  .cv__titolo {
+    width: fit-content;
+    margin-bottom: calc(var(--respiro-filetto) - 0.4em);
+    padding-top: 0.325em;
+    line-height: 1.106;
+  }
+  .cv__titolo + .cv__voce { padding-top: calc(0.095 * var(--corpo-voci)); } /* come le voci della lista, abbassate per allinearle */
+  .gruppo__titolo::after,
   .cv__titolo::after {
     content: "";
     display: block;
     width: var(--lunghezza-filetto);
-    height: var(--spessore-filetto);
     margin-top: var(--distanza-filetto);
-    background: var(--colore-filetto);
+    border-top: var(--spessore-filetto) solid var(--colore-filetto); /* un bordo ha sempre lo stesso numero di pixel, uno sfondo no */
   }
   
-  /* Numero progressivo sulla linea di base del nome */
-  .voce__numero {
-    flex: none;
-    width: var(--rientro);
+  /* Numeri dei progetti e date del curriculum: stesso aspetto, sulla linea di base del testo */
+  .voce__numero,
+  .cv__evidenza {
     color: var(--colore);
-    font: var(--peso-numeri) calc(var(--scala-numeri) * 1em) / 0 var(--font-titoletti); /* interlinea 0: non allarga la riga */
+    font: var(--peso-numeri) calc(var(--scala-numeri) * var(--corpo-voci)) / 0 var(--font-titoletti); /* interlinea 0: non allarga la riga */
+    font-variant-caps: var(--maiuscole-numeri);
     font-variant-numeric: oldstyle-nums tabular-nums;
     letter-spacing: 0;
+    text-transform: none;
   }
+  .voce__numero { flex: none; width: var(--rientro); }
   .voce--lunga .voce__numero { align-self: flex-start; position: relative; top: 0.116em; line-height: 1.026; }
   
   /* ---------- Lista o griglia ----------
@@ -606,11 +621,13 @@
   }
   .tessera__nome {
     margin-bottom: 0.2em;
-    line-height: 0.723;
-    letter-spacing: -0.03em;
+    line-height: 0.95;
     overflow-wrap: anywhere;
   }
-  .tessera__dato { font: var(--stile-dettagli) var(--peso-dati-griglia) calc(var(--scala-dati-griglia) * 1em) / 1.25 var(--font-dettagli); }
+  .tessera__dato { 
+    font: var(--stile-dettagli) var(--peso-dati-griglia) calc(var(--scala-dati-griglia) * 1em) / 1.25 var(--font-dettagli); 
+    color: var(--colore);
+  }
   
   .tessera:is(:focus-visible, :active, [aria-current]) .tessera__testi,
   .tessera--senza-immagine .tessera__testi { opacity: 1; }
@@ -643,16 +660,21 @@
   .cv {
     grid-column: calc(var(--colonne-scheda) + 1) / -1;
     /* Il primo titoletto parte dallo stesso filo del ritratto */
-    margin-top: calc(-0.25em + var(--discesa-titoletti));
-    font-size: var(--corpo-cv);
-    font-weight: var(--peso-cv);
+    margin-top: calc(-0.27 * var(--corpo-voci) + var(--discesa-titoletti));
+    font-family: var(--font-lista);
+    font-size: calc(var(--scala-lista) * var(--corpo-voci));
+    font-weight: var(--peso-lista);
+    font-variant-caps: var(--maiuscole-lista);
+    text-transform: var(--maiuscole-lista);
     font-variant-numeric: oldstyle-nums;
-    line-height: 1;
+    letter-spacing: var(--spaziatura-lista);
+    line-height: var(--interlinea-lista);
   }
-  .cv__sezione + .cv__sezione { margin-top: 0.583em; }
+  .cv__sezione + .cv__sezione { margin-top: var(--respiro-titoletti); }
   .cv__voce { max-width: 30em; padding-left: 1em; }
   .cv__voce + .cv__voce { margin-top: 1.0833em; }
-  .cv__evidenza { font-style: normal; font-weight: var(--peso-grassetti-cv); color: var(--colore);}
+  /* Etichetta su una riga sua ("Avanzate"): un carattere invisibile le dà la stessa riga del testo */
+  p.cv__evidenza::before { content: "\200b"; font: var(--peso-lista) calc(var(--scala-lista) * var(--corpo-voci)) / var(--interlinea-lista) var(--font-lista); }
   .cv__elenco li { position: relative; padding-left: 1.5em; }
   .cv__elenco li::before { content: "•"; position: absolute; left: 0.5em; }
   .cv a { transition: color 0.16s linear; }
@@ -732,7 +754,9 @@
     background: none;
     color: inherit;
     cursor: pointer;
-    font: var(--peso-contatti) var(--corpo-voci) / 0.923 var(--font-contatti);
+    font-family: "sets-grotesk-m";
+    font-size: x-large;
+    font-weight: 800;
     letter-spacing: var(--spaziatura-contatti);
     font-variant-caps: var(--maiuscole-contatti);
     text-transform: uppercase;
@@ -885,8 +909,9 @@
     /* Due per riga: i grigi si alternano a scacchiera */
     .griglia li:nth-child(even) .tessera { background: var(--attesa-immagine); }
     .griglia li:is(:nth-child(4n + 2), :nth-child(4n + 3)) .tessera { background: #787878; }
-    .gruppo + .gruppo { padding-top: 9px; }
-    .gruppo__titolo { margin: 0 0 -0.3em; line-height: 1.2; }
+    .gruppo + .gruppo { padding-top: calc(var(--respiro-titoletti) + 0.095 * var(--corpo-voci) - 2px); }
+    .cv__titolo + .cv__voce { padding-top: calc(0.095 * var(--corpo-voci) + 2px); } /* come .elenco .voce */
+    .gruppo__titolo, .cv__titolo { padding-top: 0.047em; }
     .elenco .voce { padding: 2px 0; }
   
     /* La scheda occupa tutto lo schermo: il nome compare in alto, "Chiudi" resta in basso */
@@ -901,7 +926,6 @@
       color: var(--colore);
       font-size: 2.55em;
       line-height: 0.7;
-      letter-spacing: normal;
       text-align: left;
     }
     .riga--coppia { flex-direction: column; align-items: stretch; }

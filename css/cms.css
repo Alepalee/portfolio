@@ -84,6 +84,8 @@
 .cms h4 { font-size: 15px; }
 .cms-testata { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .cms-testata :is(h3, h4) { margin: 0; }
+.cms .cms-titoletto input { flex: 1; font-weight: 600; font-size: 17px; }
+.cms-conferma:not([hidden]) { margin-bottom: 12px; padding: 12px; border: 1px solid #b00020; border-radius: 8px; }
 .cms-voce { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
 .cms-voce__campi { flex: 1; min-width: 0; }
 .cms-elenco > .cms-voce:has(> .cms-voce__campi > .cms-campo) { flex-direction: column-reverse; align-items: stretch; padding: 12px; border: 1px solid var(--cms-linea); border-radius: 8px; }

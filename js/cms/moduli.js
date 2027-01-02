@@ -21,26 +21,126 @@ export const moduloHome = ({ dati, modifica }) => [
 ];
 
 /* ---------- Lavori ---------- */
-const chiave = (tipologia) => (tipologia || "Altro").toLowerCase();
+const chiave = (tipologia) => (tipologia || "Altro").trim().toLowerCase();
 
-// I progetti restano sempre raggruppati, come nella pagina
-const gruppi = (progetti) => {
+// I titoletti con i loro progetti. "dati.titoletti" ne conserva l'ordine e anche quelli senza progetti, che nel sito non
+// compaiono; il titoletto di un progetto è la sua "tipologia".
+const gruppi = ({ progetti, titoletti = [] }) => {
   const mappa = new Map();
-  progetti.forEach((voce) => {
-    if (!mappa.has(chiave(voce.tipologia))) mappa.set(chiave(voce.tipologia), []);
-    mappa.get(chiave(voce.tipologia)).push(voce);
-  });
+  [...titoletti, ...progetti.map(({ tipologia }) => tipologia)].forEach((nome) => mappa.has(chiave(nome)) || mappa.set(chiave(nome), { nome, voci: [] }));
+  progetti.forEach((voce) => mappa.get(chiave(voce.tipologia)).voci.push(voce));
   return [...mappa.values()];
 };
-const tipologie = (progetti) => el("datalist", { id: "cms-tipologie" }, gruppi(progetti).map(([{ tipologia }]) => el("option", { value: tipologia })));
+const applica = (dati, elenchi) => {
+  dati.titoletti = elenchi.map(({ nome }) => nome);
+  dati.progetti = elenchi.flatMap(({ voci }) => voci);
+};
+// I progetti restano sempre raggruppati, come nella pagina
+export const raggruppa = (dati) => applica(dati, gruppi(dati));
 
-export const moduloLavori = ({ dati, struttura, sito, eliminaProgetto }) => {
-  const elenchi = gruppi(dati.progetti);
+const sposta = (voci, gruppo) => {
+  voci.forEach((voce) => (voce.tipologia = gruppo.nome));
+  gruppo.voci.push(...voci);
+};
+
+const opzioniTipologie = (elenchi) => elenchi.map(({ nome }) => el("option", { value: nome }));
+const tipologie = (dati) => el("datalist", { id: "cms-tipologie" }, opzioniTipologie(gruppi(dati)));
+
+// Il titoletto di un gruppo: nome, ordine ed eliminazione. I progetti non si eliminano mai da qui.
+const moduloTitoletto = (elenchi, g, { dati, modifica, struttura }) => {
+  const gruppo = elenchi[g];
+  let prima = gruppo.nome;
+  const altri = elenchi.filter((altro) => altro !== gruppo);
   const riordina = (azione) =>
     struttura(() => {
       azione();
-      dati.progetti = elenchi.flat();
+      applica(dati, elenchi);
     });
+  const togli = () => elenchi.splice(elenchi.indexOf(gruppo), 1);
+  const rinomina = (nome) => {
+    gruppo.nome = nome;
+    gruppo.voci.forEach((voce) => (voce.tipologia = nome));
+    applica(dati, elenchi);
+    modifica();
+  };
+
+  const nome = riga(prima, rinomina, {
+    "aria-label": `Titoletto ${g + 1}`,
+    placeholder: "Titoletto",
+    onchange: () => {
+      const scritto = nome.value.trim();
+      const uguale = altri.find((altro) => chiave(altro.nome) === chiave(scritto));
+      if (scritto && uguale && confirm(`Il titoletto "${uguale.nome}" esiste già. Unire i due gruppi?`))
+        return riordina(() => {
+          sposta(gruppo.voci, uguale);
+          togli();
+        });
+      // Senza nome, o con quello di un altro, il titoletto riprende il suo
+      nome.value = scritto && !uguale ? scritto : prima;
+      rinomina((prima = nome.value));
+      // Non si ridisegna il pannello: si perderebbe il clic che ha fatto uscire dal campo
+      document.getElementById("cms-tipologie")?.replaceChildren(...opzioniTipologie(elenchi));
+    },
+  });
+
+  // Se ci sono progetti, prima si sceglie dove metterli
+  const conferma = el("div", { class: "cms-conferma", hidden: true });
+  const elimina = () => {
+    if (!gruppo.voci.length) return riordina(togli);
+    let destinazione = altri[0];
+    const dove = scelta(altri.map((altro, i) => [i, altro.nome]), 0, (i) => (destinazione = altri[i]));
+    conferma.replaceChildren(
+      campo(gruppo.voci.length === 1 ? "Sposta il suo progetto sotto" : `Sposta i suoi ${gruppo.voci.length} progetti sotto`, dove),
+      el(
+        "div",
+        { class: "cms-gruppo" },
+        bottone("Elimina il titoletto", () =>
+          riordina(() => {
+            sposta(gruppo.voci, destinazione);
+            togli();
+          }), { class: "cms-bottone cms-bottone--elimina" }),
+        bottone("Annulla", () => (conferma.hidden = true))
+      )
+    );
+    conferma.hidden = false;
+    dove.focus();
+  };
+  const ultimo = !altri.length && gruppo.voci.length > 0;
+
+  return [
+    el(
+      "div",
+      { class: "cms-testata cms-titoletto" },
+      nome,
+      el(
+        "div",
+        { class: "cms-gruppo cms-comandi" },
+        ...spostamento(elenchi, g, riordina, `titoletto ${g + 1}`, false).childNodes,
+        bottone("✕", elimina, { disabled: ultimo, title: ultimo && "I progetti devono avere un titoletto: prima aggiungine un altro", "aria-label": `Elimina: titoletto ${g + 1}` })
+      )
+    ),
+    conferma,
+  ];
+};
+
+export const moduloLavori = (contesto) => {
+  const { dati, struttura, sito, eliminaProgetto } = contesto;
+  const elenchi = gruppi(dati);
+  const riordina = (azione) =>
+    struttura(() => {
+      azione();
+      applica(dati, elenchi);
+    });
+  const trova = (nome) => elenchi.find((gruppo) => chiave(gruppo.nome) === chiave(nome));
+
+  const titoletto = riga("", () => titoletto.setCustomValidity(""), { required: true });
+  const nuovoTitoletto = (evento) => {
+    evento.preventDefault();
+    const scritto = titoletto.value.trim();
+    if (scritto && !trova(scritto)) return riordina(() => elenchi.push({ nome: scritto, voci: [] }));
+    titoletto.setCustomValidity(scritto ? "Questo titoletto esiste già." : "Scrivi un nome.");
+    titoletto.reportValidity();
+  };
 
   const nome = riga("", () => {}, { required: true });
   const tipologia = riga("", () => {}, { required: true, list: "cms-tipologie" });
@@ -50,48 +150,65 @@ export const moduloLavori = ({ dati, struttura, sito, eliminaProgetto }) => {
     const base = nomePulito(nome.value, "progetto");
     let id = base;
     for (let n = 2; dati.progetti.some((voce) => voce.id.toLowerCase() === id); n += 1) id = `${base}-${n}`;
+    const gruppo = trova(tipologia.value);
     const voce = {
       id,
       nome: nome.value.trim(),
-      tipologia: tipologia.value.trim(),
+      tipologia: gruppo?.nome ?? tipologia.value.trim(),
       descrizione: "",
       dati: [{ etichetta: "Anno", valori: [anno.value.trim()] }],
       sezioni: [],
       galleria: [],
     };
-    struttura(() => (dati.progetti = gruppi([...dati.progetti]).flatMap((gruppo) => (chiave(gruppo[0].tipologia) === chiave(voce.tipologia) ? [voce, ...gruppo] : gruppo))));
-    if (!dati.progetti.includes(voce)) struttura(() => dati.progetti.push(voce));
+    riordina(() => (gruppo ? gruppo.voci.unshift(voce) : elenchi.push({ nome: voce.tipologia, voci: [voce] })));
     sito.vai("lavori", id);
   };
+
+  // In un titoletto vuoto si può portare un progetto esistente
+  const riempi = (gruppo) => [
+    el("p", { class: "cms-nota" }, "Senza progetti: nel sito non si vede."),
+    dati.progetti.length > 0 &&
+      scelta([[null, "Sposta qui un progetto…"], ...dati.progetti.map((voce) => [voce, voce.nome])], null, (voce) =>
+        voce &&
+        riordina(() => {
+          const origine = elenchi.find(({ voci }) => voci.includes(voce));
+          origine.voci.splice(origine.voci.indexOf(voce), 1);
+          sposta([voce], gruppo);
+        })
+      ),
+  ];
 
   return [
     ...elenchi.map((gruppo, g) =>
       sezione(
         "",
-        el("div", { class: "cms-testata" }, el("h3", {}, gruppo[0].tipologia || "Altro"), spostamento(elenchi, g, riordina, gruppo[0].tipologia, false)),
-        gruppo.map((voce, i) =>
-          el(
-            "div",
-            { class: "cms-voce" },
-            bottone(voce.nome, () => sito.vai("lavori", voce.id), { class: "cms-progetto" }),
-            el(
-              "div",
-              { class: "cms-gruppo cms-comandi" },
-              ...spostamento(gruppo, i, riordina, voce.nome, false).childNodes,
-              bottone("✕", () => eliminaProgetto(voce), { "aria-label": `Elimina: ${voce.nome}` })
+        moduloTitoletto(elenchi, g, contesto),
+        gruppo.voci.length
+          ? gruppo.voci.map((voce, i) =>
+              el(
+                "div",
+                { class: "cms-voce" },
+                bottone(voce.nome, () => sito.vai("lavori", voce.id), { class: "cms-progetto" }),
+                el(
+                  "div",
+                  { class: "cms-gruppo cms-comandi" },
+                  ...spostamento(gruppo.voci, i, riordina, voce.nome, false).childNodes,
+                  bottone("✕", () => eliminaProgetto(voce), { "aria-label": `Elimina: ${voce.nome}` })
+                )
+              )
             )
-          )
-        )
+          : riempi(gruppo)
       )
     ),
+    sezione("Nuovo titoletto", el("form", { onsubmit: nuovoTitoletto }, campo("Nome", titoletto), el("button", { class: "cms-bottone", type: "submit" }, "Aggiungi titoletto"))),
     sezione(
       "Nuovo progetto",
       el(
         "form",
         { onsubmit: nuovo },
         campo("Nome", nome),
-        el("div", { class: "cms-due" }, campo("Tipologia", tipologia), campo("Anno", anno)),
-        tipologie(dati.progetti),
+        el("div", { class: "cms-due" }, campo("Titoletto", tipologia), campo("Anno", anno)),
+        tipologie(dati),
         el("button", { class: "cms-bottone", type: "submit" }, "Crea progetto")
       )
     ),
@@ -438,9 +555,9 @@ export const moduloProgetto = (progetto, contesto) => {
       "",
       campo("Nome", riga(progetto.nome, cambia("nome"))),
       campo(
-        "Tipologia",
-        el("div", {}, riga(progetto.tipologia, cambia("tipologia"), { list: "cms-tipologie", onchange: () => struttura(() => (dati.progetti = gruppi(dati.progetti).flat())) }), tipologie(dati.progetti)),
-        "È il titoletto dell'elenco. Una nuova tipologia crea un nuovo gruppo."
+        "Titoletto",
+        el("div", {}, riga(progetto.tipologia, cambia("tipologia"), { list: "cms-tipologie", onchange: () => struttura(() => raggruppa(dati)) }), tipologie(dati)),
+        "Il gruppo in cui sta il progetto. Un nome nuovo crea un nuovo titoletto; per rinominarli o eliminarli vai in Lavori."
       ),
       campo("Descrizione", areaRicca(progetto.descrizione, cambia("descrizione")), AIUTO_TESTO)
     ),
@@ -470,10 +587,13 @@ export const moduloProgetto = (progetto, contesto) => {
 export const moduloCurriculum = ({ dati, modifica, struttura }) => [
   elenco(dati.curriculum, {
     struttura,
-    nome: "sezione",
-    aggiungi: [["Sezione", () => ({ titolo: "", voci: [{ etichetta: "", testo: "" }] })]],
+    nome: "titoletto",
+    conferma: ({ titolo, voci }) =>
+      !voci.some(({ etichetta, testo }) => etichetta.trim() || testo.trim()) ||
+      confirm(`Eliminare il titoletto "${titolo}" e tutte le sue voci?\n\nPer togliere solo il titoletto, lascia vuoto il suo nome.`),
+    aggiungi: [["Titoletto", () => ({ titolo: "", voci: [{ etichetta: "", testo: "" }] })]],
     disegna: (parte) => [
-      campo("Titolo", riga(parte.titolo, (testo) => ((parte.titolo = testo), modifica()))),
+      campo("Titoletto", riga(parte.titolo, (testo) => ((parte.titolo = testo), modifica()))),
       elenco(parte.voci, {
         struttura,
         nome: "voce",

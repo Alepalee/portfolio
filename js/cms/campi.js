@@ -80,21 +80,21 @@ export const scelta = (opzioni, valore, alCambio) =>
   );
 
 /* Elenco di voci che si possono spostare, eliminare e aggiungere.
-   "disegna(voce, i)" restituisce i campi di una voce; "struttura()" va chiamata quando l'elenco cambia. */
-export const spostamento = (elenco, i, struttura, nome, elimina = true) =>
+   "disegna(voce, i)" restituisce i campi di una voce; "struttura()" va chiamata quando l'elenco cambia; "conferma(voce)" può fermare un'eliminazione. */
+export const spostamento = (elenco, i, struttura, nome, elimina = true, conferma = () => true) =>
   el(
     "div",
     { class: "cms-gruppo cms-comandi" },
     bottone("↑", () => struttura(() => elenco.splice(i - 1, 0, ...elenco.splice(i, 1))), { disabled: i === 0, "aria-label": `Sposta su: ${nome}` }),
     bottone("↓", () => struttura(() => elenco.splice(i + 1, 0, ...elenco.splice(i, 1))), { disabled: i === elenco.length - 1, "aria-label": `Sposta giù: ${nome}` }),
-    elimina && bottone("✕", () => struttura(() => elenco.splice(i, 1)), { "aria-label": `Elimina: ${nome}` })
+    elimina && bottone("✕", () => conferma(elenco[i]) && struttura(() => elenco.splice(i, 1)), { "aria-label": `Elimina: ${nome}` })
   );
 
-export const elenco = (voci, { disegna, struttura, nome, aggiungi = [] }) =>
+export const elenco = (voci, { disegna, struttura, nome, conferma, aggiungi = [] }) =>
   el(
     "div",
     { class: "cms-elenco" },
-    voci.map((voce, i) => el("div", { class: "cms-voce" }, el("div", { class: "cms-voce__campi" }, disegna(voce, i)), spostamento(voci, i, struttura, `${nome} ${i + 1}`))),
+    voci.map((voce, i) => el("div", { class: "cms-voce" }, el("div", { class: "cms-voce__campi" }, disegna(voce, i)), spostamento(voci, i, struttura, `${nome} ${i + 1}`, true, conferma))),
     el("div", { class: "cms-gruppo" }, aggiungi.map(([testo, nuova]) => bottone(`+ ${testo}`, () => struttura(() => voci.push(nuova())))))
   );
 
