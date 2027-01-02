@@ -32,7 +32,7 @@
     /* Posizione del nome: dipende dal disegno del font */
     --interlinea-titolo: 0.9;
     --salita-titolo: 0em; /* sposta il nome in verticale */
-    --colonna-alessio: 5; /* colonna da cui comincia ogni nome, da 1 a 10. Per il telefono c'è il blocco successivo */
+    --colonna-alessio: 5; /* colonna da cui comincia ogni nome, da 1 a 10. Su telefono i due nomi finiscono sullo stesso filo */
     --colonna-palermo: 1;
     --altezza-titolo: 340; /* altezza del nome in px del design: nelle finestre basse si riduce in base a questa */
   
@@ -98,6 +98,7 @@
     --peso-cv: 400;
     --corpo-descrizione: calc(28 * var(--u-testo));
     --larghezza-descrizione: 34em;
+    --discesa-descrizione: 1fr; /* 1fr = a metà tra nome e menu; più è alto, più la descrizione (con i contatti) scende */
     --corpo-scheda: calc(22 * var(--u-testo));
     --corpo-cv: calc(28 * var(--u-testo));
   
@@ -122,16 +123,15 @@
   /* Le stesse misure sul telefono */
   @media (max-width: 700px) and (orientation: portrait) {
     :root {
-      --corpo-titolo: 20.6vw;
-      --colonna-alessio: 3;
-      --colonna-palermo: 1;
+      --corpo-titolo: 19.4vw; /* il massimo perché "PALERMO" maiuscolo stia nei margini */
       --corpo-voci: 5.4vw;
       --scala-lista: 1.05;
       --scala-contatti: 1.05;
-      --scala-menu: 1.15;
+      --scala-menu: 0.95;
       --scala-titoletti: 0.75;
       --scala-numeri: 0.7;
       --corpo-descrizione: 5.5vw;
+      --discesa-descrizione: 6fr;
       --corpo-scheda: 5.5vw;
       --corpo-cv: 4.6vw;
       --corpo-vista: 4.6vw;
@@ -228,10 +228,9 @@
   }
   
   .testa {
-    /* La descrizione sta al centro tra il nome e il menu. Lo spazio tra le righe vale quanto quello che la barra
-       ha già sopra le voci: così le due distanze sono uguali */
-    grid-template-rows: auto 1fr;
-    row-gap: var(--sopra-menu);
+    /* Quanto sta in basso la descrizione lo decide --discesa-descrizione. Lo spazio sotto il nome (.nome) vale quanto
+       quello che la barra ha già sopra le voci: così con 1fr le due distanze sono uguali */
+    grid-template-rows: auto var(--discesa-descrizione) auto 1fr;
     min-height: calc(100svh - var(--alto-menu));
     padding-block: var(--margine) 0;
   }
@@ -240,6 +239,10 @@
      data-chiude (js/sito.js) la conserva finché non si è tornati su */
   .corpo { display: flex; flex-direction: column; }
   :root:is([data-stato="lavori"], [data-stato="curriculum"], [data-chiude]) .corpo { min-height: 100svh; }
+  @supports (height: 100lvh) {
+    /* Su telefono la finestra cresce quando la barra del browser si ritira: la pagina deve bastare anche allora */
+    :root:is([data-stato="lavori"], [data-stato="curriculum"], [data-chiude]) .corpo { min-height: 100lvh; }
+  }
   .pagina { flex: 1 0 auto; }
   
   .barra {
@@ -281,7 +284,7 @@
   /* ---------- Titolo ---------- */
   .nome {
     grid-column: 1 / -1;
-    margin-top: var(--salita-titolo);
+    margin: var(--salita-titolo) 0 var(--sopra-menu);
     font: var(--peso-titolo) var(--corpo-titolo) / var(--interlinea-titolo) var(--font-titolo);
     font-variant-caps: var(--lettere-titolo); /* dopo "font", che altrimenti la azzera */
     text-transform: var(--lettere-titolo);
@@ -306,7 +309,10 @@
     pointer-events: auto;
   }
   .nome__riga--alessio { --colonna: var(--colonna-alessio); }
-  .nome__riga--palermo { --colonna: var(--colonna-palermo); }
+  .nome__riga--palermo {
+    --colonna: var(--colonna-palermo);
+    margin-top: -1px; /* i riquadri si sovrappongono appena: altrimenti su alcuni schermi tra i due si vede un filetto */
+  }
   [data-stato="home"] .testa .nome__riga,
   .nome__link:focus-visible .nome__riga,
   .menu .voce:is(:focus-visible, :active, [aria-current]) .voce__testo { background-size: 100% 100%; color: var(--testo-titolo-attivo); }
@@ -461,7 +467,8 @@
   
   /* ---------- Contatti ----------
      Nello spazio della descrizione, che resta occupato: il menu non si sposta. */
-  .descrizione, .contatti { grid-row: 2; align-self: center; }
+  .descrizione, .contatti { grid-row: 3; align-self: last baseline; } /* l'ultimo contatto sta sull'ultima riga della descrizione */
+  .contatti .voce { top: 0; }
   .contatti { grid-column: calc(var(--colonne-scheda) + 1) / -1; }
   .descrizione { transition: opacity var(--rapido) linear; }
   [data-stato="contatti"] .descrizione { opacity: 0; visibility: hidden; transition: none; }
@@ -833,6 +840,11 @@
       --respiro: 56px;
     }
   
+    /* "Alessio" finisce esattamente dove finisce "Palermo" */
+    .nome__link { display: block; width: fit-content; }
+    .nome__riga--alessio { margin-left: auto; }
+    .nome__riga--palermo { margin-left: 0; }
+  
 
     .descrizione { grid-column: 1 / -1; width: auto; }
   
@@ -856,11 +868,12 @@
     }
     .menu li:last-child { margin-right: var(--sporgenza, 0); }
     .menu .voce { min-height: 48px; padding-top: 12px; }
-    .vista { grid-area: 2 / 1 / auto / -1; top: 0; padding: 6px 0 12px; }
+    .vista { grid-area: 2 / 1 / auto / -1; top: 0; padding: 20px 0 0; } /* il primo valore è la distanza dal menu */
     :root:not([data-stato="lavori"]) .vista { display: none; }
   
     .lavori { min-height: 0; }
-    .lavori, .curriculum { padding-top: 22px; }
+    .lavori { padding-top: 14px; } /* distanza tra "Lista / Griglia" e i lavori */
+    .curriculum { padding-top: 22px; }
     .lavori__area, .cv, .contatti { grid-column: 1 / -1; }
     .ritratto { grid-column: 1 / span 5; margin-bottom: 28px; }
     .cv__voce { max-width: none; padding-left: 1.2em; }
@@ -886,9 +899,10 @@
       clip-path: none;
       margin: 4px 0 20px;
       color: var(--colore);
-      font-size: 1.35em;
-      line-height: 1;
-      letter-spacing: -0.059em;
+      font-size: 2.55em;
+      line-height: 0.7;
+      letter-spacing: normal;
+      text-align: left;
     }
     .riga--coppia { flex-direction: column; align-items: stretch; }
     .riga--coppia > .immagine { flex: none; }

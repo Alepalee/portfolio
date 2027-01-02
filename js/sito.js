@@ -202,7 +202,8 @@ const passaA = (dove) => {
   if (!conSezione(dove.stato)) tornaSu();
   mostra(dove);
   if (dove.id) inquadraScheda();
-  else if (dove.stato !== prima && conSezione(dove.stato)) portaA(inizioContenuti());
+  // Da una sezione all'altra il menu è già in alto: la nuova comincia subito dal suo inizio, senza scorrere
+  else if (dove.stato !== prima && conSezione(dove.stato)) portaA(inizioContenuti(), conSezione(prima) ? "instant" : undefined);
 };
 
 const mostra = ({ stato, id }) => {
