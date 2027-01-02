@@ -233,7 +233,7 @@
       "id": "tesi2",
       "nome": "Il mon(d)o a larghezza fissa V.2",
       "tipologia": "Editorial",
-      "descrizione": "Riprogettazione funzionale di un libro di 96 pagine, pensato per una tiratura di 1000 copie e per la produzione industriale. Dall'analisi del testo e del suo pubblico nascono la collocazione in libreria e la casa editrice di riferimento, poi la griglia, le gerarchie tipografiche, il ritmo delle pagine e un intervento a doppia pagina. Ho seguito l'intero processo produttivo: scelta della carta e del sistema di stampa, calcolo dei costi, stampa, rilegatura e confezionamento.",
+      "descrizione": "Riprogettazione funzionale di un libro di 96 pagine, \npensato per una tiratura di 1000 copie e per la produzione industriale. Dall'analisi del testo e del suo pubblico nascono la collocazione in libreria e la casa editrice di riferimento, poi la griglia, le gerarchie tipografiche, il ritmo delle pagine e un intervento a doppia pagina. Ho seguito l'intero processo produttivo: scelta della carta e del sistema di stampa, calcolo dei costi, stampa, rilegatura e confezionamento.",
       "dati": [
         {
           "etichetta": "Anno",
@@ -627,7 +627,7 @@
       "id": "POV",
       "nome": "POV – Points of View",
       "tipologia": "Branding",
-      "descrizione": "Identità visiva per il PRIN (Progetti di Rilevante Interesse Nazionale) vinto dall'Accademia di Belle Arti di Catania come capofila, con il Conservatorio \"Vincenzo Bellini\" di Catania e l'Accademia di Belle Arti di Urbino come soggetti attuatori.\nLa ricerca indaga il rapporto tra pratiche artistiche, autorappresentazione e benessere psicologico nella popolazione studentesca AFAM, aprendo spazi sicuri in cui raccontarsi e collaborare attraverso linguaggi artistici e multimediali.\nL'identità si fonda sul carattere Scatterplot VF, usato come metafora: ogni punto è un individuo che si disperde e si aggrega nello spazio accademico. La dispersione rappresenta la molteplicità di prospettive e discipline, l'aggregazione il sistema interconnesso della comunità, in cui l'apporto di ciascuno resta riconoscibile.",
+      "descrizione": "Identità visiva per il PRIN (Progetti di Rilevante Interesse Nazionale) vinto dall'Accademia di Belle Arti di Catania come capofila, con il Conservatorio \"Vincenzo Bellini\" di Catania e l'Accademia di Belle Arti di Urbino come soggetti attuatori.\nLa ricerca indaga il rapporto tra pratiche artistiche, autorappresentazione e benessere psicologico nella popolazione studentesca AFAM, aprendo spazi sicuri\nin cui raccontarsi e collaborare attraverso linguaggi \nartistici e multimediali.\nL'identità si fonda sul carattere Scatterplot VF, usato come metafora: ogni punto è un individuo che si disperde e si aggrega nello spazio accademico. La dispersione rappresenta la molteplicità di prospettive e discipline, l'aggregazione il sistema interconnesso della comunità, in cui l'apporto di ciascuno resta riconoscibile.",
       "dati": [
         {
           "etichetta": "Anno",
